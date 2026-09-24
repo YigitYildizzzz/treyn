@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no">
 <title>TREYN · Your travel archive</title>
 <meta name="description" content="Flights, trains, buses and stays from any booking site, collected into one personal archive. Forward a ticket, confirm what we read, and the record is yours.">
 
@@ -69,7 +70,9 @@
     </div>
 
     <div class="device enter enter-3">
-      <img src="assets/shots/journeys.webp" width="828" height="1800" fetchpriority="high"
+      <!-- Screenshot names carry a hash of their content. /assets/shots is cached for a year
+           as immutable, so a changed image must get a new name, never overwrite the old one. -->
+      <img src="assets/shots/journeys.44f2a925.webp" width="828" height="1800" fetchpriority="high"
            alt="The TREYN app showing an upcoming journey from Istanbul to Paris and Amsterdam, with a route line and the first flight of the trip.">
     </div>
   </div>
@@ -143,7 +146,7 @@
              of rail travel does not disappear behind one long-haul flight.</p>
         </div>
         <div class="cell-shot">
-          <img src="assets/shots/atlas.webp" width="828" height="1800" loading="lazy"
+          <img src="assets/shots/atlas.b8eccdba.webp" width="828" height="1800" decoding="async"
                alt="The Atlas screen: a map of Europe with dashed route lines converging on Istanbul, above totals for journeys, countries and nights.">
         </div>
       </article>
@@ -167,7 +170,7 @@
              references, no addresses: a pass is visible on a locked phone in someone else's hand.</p>
         </div>
         <div class="cell-shot">
-          <img src="assets/shots/card.webp" width="828" height="1800" loading="lazy"
+          <img src="assets/shots/card.c5738181.webp" width="828" height="1800" decoding="async"
                alt="The membership card screen: a deep green card with a brass member number, above rows for subscription, travel status and reward credit.">
         </div>
       </article>
@@ -181,7 +184,7 @@
 
       <article class="cell rise">
         <h3>Yours to take</h3>
-        <p>Export everything as JSON and calendar files, on any plan, at any time. Stop paying and
+        <p>Export everything as JSON, on any plan, at any time. Stop paying and
            your records stay readable. We do not hold memories hostage.</p>
       </article>
     </div>
@@ -295,7 +298,7 @@
 
     <div class="price-lead rise">
       <div>
-        <span class="price-tag">Most people want this</span>
+        <span class="price-tag">Recommended</span>
         <div class="price-name">Plus</div>
         <div class="price-year">$24.99 a year</div>
         <div class="price-month">or $2.99 monthly. Annual saves 30%.</div>
