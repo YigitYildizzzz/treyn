@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · TREYN</title>
+<meta name="description" content="What TREYN collects, why, how long it is kept, and how to get rid of it.">
+<meta name="robots" content="index, follow">
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="13.5 14.5 78 70">
+    <g stroke="currentColor" stroke-width="5.6" stroke-linecap="round" fill="none">
+      <path d="M22 76 Q28.3 24.68 80 24"/><path d="M22 76 Q47 44.76 84 60"/>
+    </g>
+    <circle cx="80" cy="24" r="9.5" fill="currentColor"/>
+    <circle cx="84" cy="60" r="7.5" fill="currentColor"/>
+    <circle cx="22" cy="76" r="8.5" fill="var(--brass)"/>
+  </symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a href="/" class="logo" aria-label="TREYN home">
+      <svg class="logo-mark" viewBox="13.5 14.5 78 70" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span class="wordmark">TREYN</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <a href="/#contact" class="btn btn-primary btn-sm">Get early access</a>
+  </div>
+</header>
+
+<main class="legal">
+  <div class="wrap">
+    <p class="eyebrow">Privacy</p>
+    <h1>What we collect, and what we don't</h1>
+    <p class="lede">
+      TREYN holds your travel history. That is about as personal as a dataset gets, so this
+      page is written to be read rather than to be defensible.
+    </p>
+    <p class="stamp">Last updated 21 September 2026 · TREYN</p>
+
+    <h2>The short version</h2>
+    <ul class="plain">
+      <li>Your archive is private by default. Nothing is shared until you choose to share it.</li>
+      <li>We never sell your data, and we never use it to build advertising profiles.</li>
+      <li>We never use your travel data or mailbox contents to train AI models.</li>
+      <li>You can export everything and delete everything, on any plan, at any time.</li>
+    </ul>
+
+    <h2>What we hold</h2>
+
+    <h3>Your account</h3>
+    <p>
+      An email address, a display name if you set one, your language and time zone, and an
+      import address we generate for you. That address is random and can be replaced at any
+      time from the app.
+    </p>
+
+    <h3>Your travel records</h3>
+    <p>
+      Journeys, segments, stays, operators, service numbers, dates and places - whatever
+      was on the documents you gave us, as you confirmed it. Each field also carries where
+      it came from and how confident we were, which is what lets the app show you exactly
+      which values still need checking.
+    </p>
+    <p>
+      Booking references are stored under a keyed digest rather than in the clear, so they
+      can be matched against each other without being readable in the database.
+    </p>
+
+    <h3>Documents you send</h3>
+    <p>
+      The original file or email you forwarded. <strong>Raw originals are deleted 30 days
+      after you confirm the draft</strong> unless you tell us to keep them. The structured
+      record we extracted stays in your archive until you delete it.
+    </p>
+
+    <h3>Technical logs</h3>
+    <p>
+      Request logs with personal fields reduced, kept for 30 days for debugging and abuse
+      investigation. Financial records are kept for the period the law requires.
+    </p>
+
+    <h2 id="google">Gmail, in plain terms</h2>
+    <p>
+      If you connect Gmail, Google asks you to grant the <code>gmail.readonly</code> scope.
+      Here is the part most apps leave out:
+    </p>
+    <div class="callout-box">
+      <p>
+        <strong>That scope grants read access to your entire mailbox.</strong> We search
+        only for travel confirmations, but our search narrows what <em>we</em> look at - it
+        does not narrow what Google granted. There is no permission that says "only travel
+        emails". Anyone who implies otherwise is describing something that does not exist.
+      </p>
+    </div>
+    <p>What we actually do with it:</p>
+    <ul class="plain">
+      <li>We query for messages matching known travel senders and subjects.</li>
+      <li>We read only the messages that query returns.</li>
+      <li>We keep the extracted travel record, and the message body only for as long as
+          the import needs it.</li>
+      <li>We do not read, index or retain the rest of your mailbox.</li>
+      <li>We do not use any of it for advertising, profiling, or training AI models.</li>
+    </ul>
+    <p>
+      TREYN's use of information received from Google APIs adheres to the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy">Google
+      API Services User Data Policy</a>, including the Limited Use requirements. You can
+      revoke our access at any time from the app or from your
+      <a href="https://myaccount.google.com/permissions">Google account permissions page</a>.
+    </p>
+
+    <h2>Who else touches your data</h2>
+    <p>
+      We use third parties to run the service. Each one only receives what its job requires:
+    </p>
+    <table class="legal-table">
+      <thead><tr><th>Who</th><th>What for</th><th>What they see</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Our AI partner</td>
+          <td>Reading booking documents</td>
+          <td>The document text you sent for extraction</td>
+        </tr>
+        <tr>
+          <td>Our email provider</td>
+          <td>Receiving forwarded mail</td>
+          <td>Messages you forward to your import address</td>
+        </tr>
+        <tr>
+          <td>Our hosting and database provider</td>
+          <td>Running the service</td>
+          <td>Encrypted storage of everything above</td>
+        </tr>
+        <tr>
+          <td>App marketplaces</td>
+          <td>Subscriptions and wallet passes</td>
+          <td>Purchase records. They never see your travel data</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fine">
+      Document extraction sends text to a third-party model provider. We ask for your
+      explicit consent before that happens, and no provider is permitted to train on your
+      content.
+    </p>
+
+    <h2>Where your data lives</h2>
+    <p>
+      TREYN operates from Türkiye and serves users in the EU and elsewhere, so data is
+      transferred internationally. We rely on the transfer mechanisms required under KVKK
+      and, for EU users, the GDPR. Choosing a cloud region does not by itself satisfy those
+      obligations, and we do not pretend it does.
+    </p>
+
+    <h2>Your rights</h2>
+    <ul class="plain">
+      <li><strong>Export.</strong> Everything, as JSON and calendar files, from the app. On
+          any plan, including the free one.</li>
+      <li><strong>Correct.</strong> Any field, at any time. Your correction is never
+          silently overwritten by a later sync - a conflict is shown to you.</li>
+      <li><strong>Delete.</strong> A single record, or your whole account. Account deletion
+          removes your records, files, connection grants, shares and card.</li>
+      <li><strong>Object and restrict.</strong> Write to us and we will act on it.</li>
+    </ul>
+    <div class="callout-box">
+      <p>
+        <strong>Deleting your account is not the same as cancelling your subscription.</strong>
+        Subscriptions are managed by the app marketplace you bought them from and must be
+        cancelled there. We show
+        you how to do both, and we will not use one to quietly extend the other.
+      </p>
+    </div>
+
+    <h2>What we will never do</h2>
+    <ul class="plain">
+      <li>Sell your data, or share it with data brokers.</li>
+      <li>Turn your archive into an advertising profile.</li>
+      <li>Ask for your password to a booking site. You sign in on the provider's own screen.</li>
+      <li>Publish anything from your archive without you choosing to.</li>
+      <li>Lock your records behind a payment. If you stop paying, your archive stays
+          readable and exportable.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>TREYN is not intended for anyone under 16, and we do not knowingly collect their data.</p>
+
+    <h2>Changes</h2>
+    <p>
+      If this policy changes in a way that affects how your data is used, we will tell you
+      in the app before the change takes effect - not by quietly editing this page.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Privacy questions and data requests: <a href="mailto:privacy@treyn.app">privacy@treyn.app</a>.
+      We answer within 3 business days, usually much sooner.
+    </p>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <a href="/" class="logo">
+          <svg class="logo-mark" viewBox="13.5 14.5 78 70" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span class="wordmark">TREYN</span>
+        </a>
+        <p class="footer-blurb">Wherever you booked it, carry your own travel history with you.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/#how">How it works</a></li>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#pricing">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="mailto:partners@treyn.app">Partnerships</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-legal">© 2026 TREYN</p>
+  </div>
+</footer>
+
+</body>
+</html>

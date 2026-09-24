@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TREYN · Your travel archive</title>
+<meta name="description" content="Flights, trains, buses and stays from any booking site, collected into one personal archive. Forward a ticket, confirm what we read, and the record is yours.">
+
+<meta property="og:title" content="TREYN · Your travel archive">
+<meta property="og:description" content="Book it anywhere. Keep it forever.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://treyn.app">
+<meta property="og:image" content="https://treyn.app/assets/og-mark.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="13.5 14.5 78 70">
+    <g stroke="currentColor" stroke-width="5.6" stroke-linecap="round" fill="none">
+      <path d="M22 76 Q28.3 24.68 80 24"/><path d="M22 76 Q47 44.76 84 60"/>
+    </g>
+    <circle cx="80" cy="24" r="9.5" fill="currentColor"/>
+    <circle cx="84" cy="60" r="7.5" fill="currentColor"/>
+    <circle cx="22" cy="76" r="8.5" fill="var(--brass)"/>
+  </symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a href="/" class="logo" aria-label="TREYN home">
+      <svg class="logo-mark" viewBox="13.5 14.5 78 70" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span class="wordmark">TREYN</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#membership">Membership</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+    <a href="#early" class="btn btn-primary btn-sm">Get early access</a>
+  </div>
+</header>
+
+<main>
+
+<!-- 1 · HERO · asymmetric split -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow enter enter-1">Your travel archive</p>
+      <h1 class="enter enter-2">Book it anywhere.<br>Keep it forever.</h1>
+      <p class="lede enter enter-3">
+        Flights, trains, buses and stays from any booking site, collected into one personal
+        archive you actually own.
+      </p>
+      <div class="hero-actions enter enter-4">
+        <a href="#early" class="btn btn-primary">Get early access</a>
+        <a href="#how" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+
+    <div class="device enter enter-3">
+      <img src="assets/shots/journeys.webp" width="828" height="1800" fetchpriority="high"
+           alt="The TREYN app showing an upcoming journey from Istanbul to Paris and Amsterdam, with a route line and the first flight of the trip.">
+    </div>
+  </div>
+</section>
+
+<!-- 2 · STATEMENT · full-width editorial -->
+<section class="statement">
+  <div class="wrap">
+    <p class="big rise">
+      Your last trip is in five different places. An airline app, a hotel confirmation, a rail
+      booking, a bus ticket you screenshotted, and an email you can no longer find.
+    </p>
+    <p class="after rise">
+      Six months later the only thing you remember for certain is that the hotel was good.
+    </p>
+  </div>
+</section>
+
+<!-- 3 · HOW · vertical flow on a rail -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <h2>Three steps, two minutes</h2>
+      <p>No account to connect and no password to hand over. Your first record takes one email.</p>
+    </div>
+
+    <ol class="steps">
+      <li class="step rise">
+        <span class="step-n" aria-hidden="true">1</span>
+        <div>
+          <h3>Send</h3>
+          <p>Forward a booking email to your own TREYN address, or pick a ticket PDF straight from
+             your phone. Anything a provider sent you works.</p>
+          <span class="addr">you@in.treyn.app</span>
+        </div>
+      </li>
+      <li class="step rise">
+        <span class="step-n" aria-hidden="true">2</span>
+        <div>
+          <h3>Confirm</h3>
+          <p>We show you exactly what we read and flag anything we were not sure about. Nothing
+             enters your archive until you approve it.</p>
+        </div>
+      </li>
+      <li class="step rise">
+        <span class="step-n" aria-hidden="true">3</span>
+        <div>
+          <h3>Collect</h3>
+          <p>Maps, distances and a yearly summary build themselves as the archive grows. The more
+             you travel, the more it is worth having.</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- 4 · FEATURES · bento, six cells for six features -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <h2>What you get</h2>
+      <p>Built for the traveller who takes a train to the airport and a bus from the station.</p>
+    </div>
+
+    <div class="bento">
+      <article class="cell wide rise">
+        <div class="cell-body">
+          <h3>Your own atlas</h3>
+          <p>Every place you have been, drawn from your real records rather than check-ins.
+             Distance is measured great-circle and labelled as such, broken down by mode so a year
+             of rail travel does not disappear behind one long-haul flight.</p>
+        </div>
+        <div class="cell-shot">
+          <img src="assets/shots/atlas.webp" width="828" height="1800" loading="lazy"
+               alt="The Atlas screen: a map of Europe with dashed route lines converging on Istanbul, above totals for journeys, countries and nights.">
+        </div>
+      </article>
+
+      <article class="cell rise">
+        <h3>Every mode, one timeline</h3>
+        <p>Flights, trains, buses, ferries and stays on a single schedule. Real operator, real
+           service number, planned and actual times kept apart.</p>
+      </article>
+
+      <article class="cell rise">
+        <h3>Works without a signal</h3>
+        <p>Your next trip and the documents you kept open on a plane, in a tunnel, on a foreign
+           SIM. The moment you need a ticket is rarely the moment you have five bars.</p>
+      </article>
+
+      <article class="cell wide rise">
+        <div class="cell-body">
+          <h3>A card in your wallet</h3>
+          <p>Apple Wallet, carrying your membership and nothing else. No room numbers, no booking
+             references, no addresses: a pass is visible on a locked phone in someone else's hand.</p>
+        </div>
+        <div class="cell-shot">
+          <img src="assets/shots/card.webp" width="828" height="1800" loading="lazy"
+               alt="The membership card screen: a deep green card with a brass member number, above rows for subscription, travel status and reward credit.">
+        </div>
+      </article>
+
+      <article class="cell dark rise">
+        <h3>Private by default</h3>
+        <p>Nothing is shared until you choose to share it, and a shared summary drops booking
+           codes and seat numbers. You sign in to any connected service on that provider's own
+           screen, never ours.</p>
+      </article>
+
+      <article class="cell rise">
+        <h3>Yours to take</h3>
+        <p>Export everything as JSON and calendar files, on any plan, at any time. Stop paying and
+           your records stay readable. We do not hold memories hostage.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · MEMBERSHIP · offset composition -->
+<section id="membership" class="member">
+  <div class="wrap member-grid">
+    <div class="card-stage rise">
+      <div class="treyn-card">
+        <svg class="guilloche" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1">
+            <path d="M-40 118 Q200 20 440 30"/><path d="M-40 144 Q200 46 440 56"/>
+            <path d="M-40 170 Q200 72 440 82"/><path d="M-40 196 Q200 98 440 108"/>
+            <path d="M-40 222 Q200 124 440 134"/><path d="M-40 248 Q200 150 440 160"/>
+          </g>
+        </svg>
+        <div class="card-top">
+          <div class="card-brand">TREYN</div>
+          <svg class="card-mark" viewBox="13.5 14.5 78 70" aria-hidden="true"><use href="#i-mark"/></svg>
+        </div>
+        <div class="card-holder">WINDOW SEAT, ALWAYS</div>
+        <div class="card-number">0000 0000 0001</div>
+        <div class="card-bottom">
+          <div>
+            <div class="card-status-label">Status</div>
+            <div class="card-status">Explorer</div>
+          </div>
+          <div class="card-plan">Plus</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rise">
+      <p class="eyebrow">Membership</p>
+      <h2 style="font-size:clamp(27px,4.4vw,40px);margin-bottom:14px">Three figures, three meanings</h2>
+      <p class="lede">
+        Most loyalty programmes blend your plan, your status and your points into one number, and
+        the moment they do, nobody can tell what they have actually earned. We keep them apart.
+      </p>
+
+      <div class="rows">
+        <div class="row">
+          <div><b>Subscription</b><small>The feature plan you bought</small></div>
+          <div class="val navy">Plus</div>
+        </div>
+        <div class="row">
+          <div><b>Travel status</b><small>Your qualifying travel history</small></div>
+          <div class="val brass">Explorer</div>
+        </div>
+        <div class="row">
+          <div><b>Reward credit</b><small>Balance you can spend on offers</small></div>
+          <div class="val quiet">0</div>
+        </div>
+      </div>
+
+      <p class="fine" style="margin-top:18px">
+        A subscription never earns status on its own. Paid plans multiply what qualifying
+        travel earns, and status never converts to credit.
+      </p>
+    </div>
+  </div>
+
+  <div class="wrap ladder-wrap rise">
+    <h3 class="ladder-head">Four tiers, earned by travelling</h3>
+    <ol class="ladder">
+      <li class="rung">
+        <span class="chip chip-passenger" aria-hidden="true"></span>
+        <span class="rung-name">Passenger</span>
+        <span class="rung-perk">The archive, the atlas and your Wallet card</span>
+        <span class="rung-at">0</span>
+      </li>
+      <li class="rung">
+        <span class="chip chip-explorer" aria-hidden="true"></span>
+        <span class="rung-name">Explorer</span>
+        <span class="rung-perk">New features before general release, extra card designs</span>
+        <span class="rung-at">150</span>
+      </li>
+      <li class="rung">
+        <span class="chip chip-cartographer" aria-hidden="true"></span>
+        <span class="rung-name">Cartographer</span>
+        <span class="rung-perk">Airport and hotel partner offers, priority support</span>
+        <span class="rung-at">500</span>
+      </li>
+      <li class="rung">
+        <span class="chip chip-archivist" aria-hidden="true"></span>
+        <span class="rung-name">Archivist</span>
+        <span class="rung-perk">Named support, and with 777 a printed edition of your year</span>
+        <span class="rung-at">1200</span>
+      </li>
+    </ol>
+    <p class="fine ladder-fine">
+      Points come from travel we can back with a booking. A journey you typed in yourself
+      stays in your archive and on your map, but it does not count towards a tier; a trip that
+      mixes modes earns more than one that does not. Your tier reflects the last twelve months.
+      Partner offers are switched on by a paid plan: Plus unlocks them, and 777 adds a
+      complimentary lounge visit each year. The tier programme and its partners open with the
+      public release.
+    </p>
+  </div>
+</section>
+
+<!-- 6 · PRICING · one featured plan, two compact -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <h2>Plans</h2>
+      <p>A paid plan funds the automation. Your archive stays readable and exportable either way.</p>
+    </div>
+
+    <div class="price-lead rise">
+      <div>
+        <span class="price-tag">Most people want this</span>
+        <div class="price-name">Plus</div>
+        <div class="price-year">$24.99 a year</div>
+        <div class="price-month">or $2.99 monthly. Annual saves 30%.</div>
+      </div>
+      <ul>
+        <li>30 automatic documents a month</li>
+        <li>Advanced archive filters</li>
+        <li>Offline document pack</li>
+        <li>Detailed yearly summary</li>
+        <li>Extra card designs</li>
+      </ul>
+    </div>
+
+    <div class="price-rest rise">
+      <div class="price-row">
+        <b>Member</b>
+        <span>Free</span>
+        <em>Unlimited manual archive, map, Wallet card, full export, 5 automatic documents a month.</em>
+      </div>
+      <div class="price-row">
+        <b>777</b>
+        <span>$77.77 a year</span>
+        <em>100 automatic documents, family sharing, bulk history import, priority support.</em>
+      </div>
+    </div>
+
+    <p class="fine rise" style="margin-top:22px">
+      Final prices are set per country in the App Store and may differ from the figures above.
+    </p>
+  </div>
+</section>
+
+<!-- 7 · CLOSE · full-width band -->
+<section id="early" class="close">
+  <div class="wrap rise">
+    <h2>Be first into the beta</h2>
+    <p>
+      We send TestFlight invitations in small batches, starting with travellers who mix rail,
+      road and air. Tell us where you are going next.
+    </p>
+    <form class="signup" action="/api/early-access" method="POST">
+      <div class="field">
+        <label for="su-name">Your name</label>
+        <input id="su-name" name="name" type="text" autocomplete="name"
+               required minlength="2" maxlength="80" placeholder="Ada Lovelace">
+      </div>
+
+      <div class="field">
+        <label for="su-email">Email</label>
+        <input id="su-email" name="email" type="email" autocomplete="email"
+               required maxlength="160" placeholder="you@example.com">
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="updates" value="yes" checked>
+        <span>Send me my TestFlight link and tell me what we ship next.</span>
+      </label>
+
+      <details class="ugc">
+        <summary>I make videos and would like a paid partnership</summary>
+        <div class="ugc-body">
+          <p>
+            We pay creators to film how they actually travel. Leave at least one handle and
+            we will come to you with the terms before you film anything.
+          </p>
+          <div class="handles">
+            <div class="field">
+              <label for="su-yt">YouTube</label>
+              <input id="su-yt" name="youtube" type="text" maxlength="120" placeholder="@channel">
+            </div>
+            <div class="field">
+              <label for="su-ig">Instagram</label>
+              <input id="su-ig" name="instagram" type="text" maxlength="120" placeholder="@handle">
+            </div>
+            <div class="field">
+              <label for="su-tt">TikTok</label>
+              <input id="su-tt" name="tiktok" type="text" maxlength="120" placeholder="@handle">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <p class="hp" aria-hidden="true">
+        <label for="su-company">Company</label>
+        <input id="su-company" name="company" type="text" tabindex="-1" autocomplete="off">
+      </p>
+
+      <button type="submit" class="btn btn-primary">Request early access</button>
+      <p class="form-fine">We use your address for the beta and nothing else. One click unsubscribes.</p>
+    </form>
+    <div class="mails">
+      <a href="mailto:partners@treyn.app?subject=Partnership">Partnerships</a>
+      <a href="mailto:investors@treyn.app?subject=Investment">Investors</a>
+      <a href="mailto:hello@treyn.app">General enquiries</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <a href="/" class="logo">
+          <svg class="logo-mark" viewBox="13.5 14.5 78 70" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span class="wordmark">TREYN</span>
+        </a>
+        <p class="footer-blurb">Wherever you booked it, carry your own travel history with you.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#membership">Membership</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="mailto:partners@treyn.app">Partnerships</a></li>
+          <li><a href="mailto:investors@treyn.app">Investors</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-legal">
+      The TREYN card represents our own membership. It is not an identity document, a passport, a
+      travel ticket, a hotel status or a payment card. Brand names on this page describe supported
+      import routes only and imply no partnership or endorsement.
+      <br><br>© 2026 TREYN
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

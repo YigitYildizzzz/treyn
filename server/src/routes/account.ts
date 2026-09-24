@@ -1,0 +1,233 @@
+import { Hono } from "hono";
+import { query, queryOne, transaction } from "../db.ts";
+import { currentUser, effectiveEntitlement, liveEntitlements, requireAuth } from "../auth.ts";
+import { generateImportAddress, hashSessionToken } from "../lib/crypto.ts";
+import { billingAnchorDay } from "../domain/billing-anchor.ts";
+import { evaluate, periodStart } from "../domain/quota.ts";
+import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
+import { walletAvailable } from "./wallet.ts";
+
+/**
+ * The account screen's own data.
+ *
+ * Everything this returns was previously typed into the app as a constant — a name, an
+ * address, "11 of 30" — which looked right and described nobody. A settings screen is the
+ * one place a person goes to check what is true about their account, so it is the worst
+ * possible place to show a plausible invention.
+ */
+export const account = new Hono();
+
+account.use("*", requireAuth);
+
+account.get("/", async (c) => {
+  const user = currentUser(c);
+
+  const profile = await queryOne<{
+    email: string;
+    display_name: string | null;
+    import_address: string;
+    created_at: string;
+  }>(
+    `SELECT email, display_name, import_address, created_at FROM users WHERE id = $1`,
+    [user.id],
+  );
+  if (!profile) return c.json({ error: "not_found" }, 404);
+
+  const anchorDay = await billingAnchorDay(user.id);
+  const period = periodStart(new Date(), anchorDay);
+  const usage = await queryOne<{ used: number }>(
+    `SELECT used FROM quota_usage WHERE user_id = $1 AND period_start = $2`,
+    [user.id, period],
+  );
+  const quota = evaluate({ plan: user.plan, used: usage?.used ?? 0, periodStart: period });
+
+  // The same entitlement plan resolution chose, so the screen names what is actually
+  // paying for the plan it shows.
+  const entitlement = effectiveEntitlement(await liveEntitlements(user.id));
+  // A subscription whose payment is being retried is still live, but its date has passed:
+  // "Renews 1 September" on the 20th would be a claim about the past. Apple shows the
+  // person its own billing-problem sheet; this just stops saying something untrue.
+  const renewsAt =
+    entitlement?.valid_until && new Date(entitlement.valid_until) > new Date()
+      ? new Date(entitlement.valid_until).toISOString()
+      : null;
+
+  // Settled here, on the way to showing it. Nothing fires at the moment a flight lands,
+  // so the card is brought up to date whenever somebody looks at it — which is the only
+  // moment the answer matters. Idempotent, so a card opened twice costs nothing extra.
+  await reconcileTravelAwards(user.id, user.plan);
+  const status = await travelStanding(user.id);
+
+  const [counts] = await query<{ journeys: string; segments: string; stays: string }>(
+    `SELECT
+       (SELECT count(*) FROM journeys WHERE owner_id = $1 AND deleted_at IS NULL) AS journeys,
+       (SELECT count(*) FROM segments WHERE owner_id = $1 AND deleted_at IS NULL) AS segments,
+       (SELECT count(*) FROM stays    WHERE owner_id = $1 AND deleted_at IS NULL) AS stays`,
+    [user.id],
+  );
+
+  return c.json({
+    email: profile.email,
+    displayName: profile.display_name,
+    importAddress: profile.import_address,
+    memberSince: profile.created_at,
+    plan: user.plan,
+    // Named so the app can say "earned by inviting friends" rather than "Plus", which
+    // would leave somebody wondering what they are paying for.
+    planSource: entitlement?.store === "treyn" ? "referral" : entitlement ? "store" : "free",
+    planRenewsAt: renewsAt,
+    quota: {
+      used: quota.state.used,
+      allowance: quota.state.allowance,
+      remaining: quota.state.remaining,
+      resetsOnDay: anchorDay,
+      periodStart: quota.state.periodStart,
+    },
+    archive: {
+      journeys: Number(counts?.journeys ?? 0),
+      records: Number(counts?.segments ?? 0) + Number(counts?.stays ?? 0),
+    },
+    // What this server can do for the account right now, so the app never offers a
+    // button that only fails once pressed.
+    capabilities: {
+      wallet: walletAvailable(),
+    },
+    status: {
+      tier: status.tier,
+      points: status.points,
+      next: status.next,
+      pointsToNext: status.pointsToNext,
+      progress: status.progress,
+    },
+  });
+});
+
+/**
+ * End this session on this device.
+ *
+ * Revokes the one token rather than every token the account has: signing out of a phone
+ * must not sign somebody out of their iPad, and "sign out everywhere" is a different
+ * button with a different meaning.
+ */
+account.post("/sign-out", async (c) => {
+  const user = currentUser(c);
+  const token = c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+
+  await query(
+    `UPDATE sessions SET revoked_at = now()
+      WHERE user_id = $1 AND token_hash = $2 AND revoked_at IS NULL`,
+    [user.id, hashSessionToken(token)],
+  );
+
+  return c.json({ ok: true });
+});
+
+/**
+ * Issue a new inbound address and retire the old one.
+ *
+ * The address is unguessable precisely so that nobody can post into somebody's archive,
+ * which makes a leaked one a spam funnel aimed at one person. Replacing it has to be
+ * something they can do themselves, immediately, rather than a support request.
+ */
+account.post("/import-address/reset", async (c) => {
+  const user = currentUser(c);
+
+  // Retried on the vanishingly unlikely collision rather than failing: the person asked
+  // for a new address because the old one is a problem right now.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const address = generateImportAddress();
+    const updated = await query<{ import_address: string }>(
+      `UPDATE users SET import_address = $2
+        WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE import_address = $2)
+        RETURNING import_address`,
+      [user.id, address],
+    );
+    if (updated[0]) return c.json({ importAddress: updated[0].import_address });
+  }
+  return c.json({ error: "could_not_allocate" }, 503);
+});
+
+/**
+ * Everything in the archive, as one JSON document.
+ *
+ * Promised on the website, and the promise is the point: an archive you cannot take with
+ * you is not yours. Built from the same rows the app reads, so what comes out is what was
+ * kept — not a summary of it.
+ */
+account.get("/export", async (c) => {
+  const user = currentUser(c);
+
+  const journeys = await query(
+    `SELECT id, title, note, created_at FROM journeys
+      WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY created_at`,
+    [user.id],
+  );
+
+  const segments = await query(
+    `SELECT s.id, s.journey_id, s.mode, s.carrier, s.service_code, s.evidence, s.source,
+            to_char(s.scheduled_departure_local, 'YYYY-MM-DD"T"HH24:MI') AS departure_local,
+            s.departure_timezone,
+            to_char(s.scheduled_arrival_local,  'YYYY-MM-DD"T"HH24:MI') AS arrival_local,
+            s.arrival_timezone,
+            s.scheduled_departure, s.scheduled_arrival,
+            o.city AS origin_city, o.code AS origin_code, o.country AS origin_country,
+            d.city AS destination_city, d.code AS destination_code, d.country AS destination_country
+       FROM segments s
+       JOIN places o ON o.id = s.origin_id
+       JOIN places d ON d.id = s.destination_id
+      WHERE s.owner_id = $1 AND s.deleted_at IS NULL
+      ORDER BY s.scheduled_departure`,
+    [user.id],
+  );
+
+  const stays = await query(
+    `SELECT st.id, st.journey_id, st.property, st.check_in, st.check_out, st.evidence, st.source,
+            p.city, p.code, p.country
+       FROM stays st
+       JOIN places p ON p.id = st.place_id
+      WHERE st.owner_id = $1 AND st.deleted_at IS NULL
+      ORDER BY st.check_in`,
+    [user.id],
+  );
+
+  const filename = `treyn-archive-${new Date().toISOString().slice(0, 10)}.json`;
+  c.header("Content-Disposition", `attachment; filename="${filename}"`);
+  return c.json({
+    exportedAt: new Date().toISOString(),
+    // Named so a file opened in two years says what it is and what produced it.
+    format: "treyn.archive.v1",
+    account: { email: (await queryOne<{ email: string }>(
+      `SELECT email FROM users WHERE id = $1`, [user.id]))?.email ?? null },
+    journeys,
+    segments,
+    stays,
+  });
+});
+
+/**
+ * Delete the account and everything in it.
+ *
+ * Irreversible, and the app asks twice before calling it. Soft-deleted rather than removed
+ * outright: `deleted_at` makes the account unreachable immediately — sign-in, imports and
+ * inbound mail all stop — while leaving a window in which a person who deletes by mistake
+ * can be helped. The tombstone is what schedules the rest.
+ */
+account.post("/delete", async (c) => {
+  const user = currentUser(c);
+
+  await transaction(async (tx) => {
+    await tx.query(`UPDATE users SET deleted_at = now() WHERE id = $1`, [user.id]);
+    await tx.query(
+      `UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+      [user.id],
+    );
+    await tx.query(
+      `INSERT INTO deletion_tombstones (entity_type, entity_id, user_id)
+       VALUES ('user', $1, $1)
+       ON CONFLICT (entity_type, entity_id) DO NOTHING`,
+      [user.id],
+    );
+  });
+
+  return c.json({ ok: true });
+});

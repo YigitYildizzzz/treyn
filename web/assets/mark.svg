@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="13.5 14.5 78 70" fill="none" role="img" aria-label="TREYN">
+  <g stroke="currentColor" stroke-width="5.6" stroke-linecap="round">
+    <path d="M22 76 Q28.3 24.68 80 24"/>
+    <path d="M22 76 Q47 44.76 84 60"/>
+  </g>
+  <circle cx="80" cy="24" r="9.5" fill="currentColor"/>
+  <circle cx="84" cy="60" r="7.5" fill="currentColor"/>
+  <circle cx="22" cy="76" r="8.5" fill="var(--mark-origin, #A8762F)"/>
+</svg>

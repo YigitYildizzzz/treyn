@@ -1,0 +1,294 @@
+import SwiftUI
+import MapKit
+
+struct AtlasView: View {
+    @Environment(Archive.self) private var archive
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.xl) {
+                    header
+                    map.padding(.horizontal, Space.gutter)
+                    figures.padding(.horizontal, Space.gutter)
+                    // Directly under the totals: distance and countries say where travel
+                    // took you, and this says what it cost — the same question asked of
+                    // the same trips.
+                    SpendingSection().padding(.horizontal, Space.gutter)
+                    modeBreakdown.padding(.horizontal, Space.gutter)
+                    yearsSection.padding(.horizontal, Space.gutter)
+                }
+                .padding(.bottom, Space.xxxl)
+            }
+            .background(Palette.paper)
+            .scrollIndicators(.hidden)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text("Atlas")
+                .font(Type.display)
+                .foregroundStyle(Palette.ink)
+                .treynDisplayTracking()
+            Text("Where you've been, the lines you've taken, what has added up")
+                .font(Type.callout)
+                .foregroundStyle(Palette.inkSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.gutter)
+        .padding(.top, Space.s)
+    }
+
+    // MARK: Map
+
+    private var map: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Map(initialPosition: .region(europeRegion), interactionModes: [.pan, .zoom]) {
+                ForEach(Array(routeLines.enumerated()), id: \.offset) { _, line in
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(
+                            Palette.mode(line.mode).opacity(line.isUpcoming ? 0.32 : 0.75),
+                            style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [5, 4])
+                        )
+                }
+
+                ForEach(archive.allPlaces.filter(\.isLocated)) { place in
+                    Annotation(place.city, coordinate: place.coordinate) {
+                        Circle()
+                            .fill(Palette.ink)
+                            .frame(width: 7, height: 7)
+                            .overlay(Circle().strokeBorder(Palette.paper, lineWidth: 1.5))
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+            // Muted emphasis, no points of interest: the map is a backdrop for the user's
+            // own routes, not a place to go looking for restaurants. Standard emphasis
+            // fights the warm paper palette badly.
+            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+            .frame(height: 260)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.large, style: .continuous)
+                    .strokeBorder(Palette.rule, lineWidth: 1)
+            )
+
+            // The honesty line. These are straight lines between endpoints, not recorded
+            // tracks — saying so costs one caption and buys the whole map its credibility.
+            Text("Lines connect two points. They are not recorded routes.")
+                .font(Type.caption)
+                .foregroundStyle(Palette.inkTertiary)
+        }
+    }
+
+    private var europeRegion: MKCoordinateRegion {
+        MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 47.5, longitude: 12.0),
+            span: MKCoordinateSpan(latitudeDelta: 26, longitudeDelta: 34)
+        )
+    }
+
+    private struct RouteLine {
+        let coordinates: [CLLocationCoordinate2D]
+        let mode: TransportMode
+        /// Booked, not flown. Drawn fainter, because the totals below do not count it and
+        /// a map that shows the two identically contradicts them.
+        let isUpcoming: Bool
+    }
+
+    private var routeLines: [RouteLine] {
+        archive.journeys.flatMap { journey in
+            journey.items.map { (journey.isUpcoming, $0) }
+        }.compactMap { upcoming, item in
+            guard case .segment(let seg) = item else { return nil }
+            // A leg is only drawable when both ends are located. One end at (0, 0) would
+            // put the line in the Atlantic, which is a worse answer than no line: the
+            // record itself is still in the timeline where it belongs.
+            guard seg.origin.isLocated, seg.destination.isLocated else { return nil }
+            return RouteLine(
+                coordinates: [seg.origin.coordinate, seg.destination.coordinate],
+                mode: seg.mode,
+                isUpcoming: upcoming
+            )
+        }
+    }
+
+    // MARK: Figures
+
+    private var figures: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "Totals")
+
+            VStack(spacing: Space.l) {
+                HStack(alignment: .top, spacing: Space.l) {
+                    StatTile(value: "\(archive.past.count)", label: "Journeys")
+                    StatTile(value: "\(archive.travelledCountryCount)", label: "Countries")
+                    StatTile(value: "\(archive.totalNights)", label: "Nights")
+                }
+
+                Hairline()
+
+                HStack(alignment: .top, spacing: Space.l) {
+                    StatTile(
+                        value: Fmt.distance(kilometres: archive.totalGreatCircleKilometres),
+                        label: "Distance",
+                        caption: "Great-circle estimate",
+                        tint: Palette.navy
+                    )
+                    StatTile(
+                        value: "\(archive.travelledPlaces.count)",
+                        label: "Places"
+                    )
+                    StatTile(
+                        value: "\(archive.travelledModes.count)",
+                        label: "Modes"
+                    )
+                }
+            }
+            .padding(Space.l)
+            .cardSurface()
+
+            // Without this, an archive holding only a booked trip shows a line on the map
+            // above six zeros, and the only available conclusion is that something is
+            // broken. It is not: nothing has been travelled yet.
+            if !archive.upcoming.isEmpty {
+                Text("Trips you have not taken yet are on the map, but not in these totals.")
+                    .font(Type.caption)
+                    .foregroundStyle(Palette.inkTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("Distance is measured great-circle. Rail and road journeys run longer in reality.")
+                .font(Type.caption)
+                .foregroundStyle(Palette.inkTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: Modes
+
+    private var modeBreakdown: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "By mode")
+
+            VStack(spacing: Space.m) {
+                ForEach(archive.usedModes) { mode in
+                    ModeBar(
+                        mode: mode,
+                        count: archive.segmentCount(for: mode),
+                        total: maxModeCount
+                    )
+                }
+            }
+            .padding(Space.l)
+            .cardSurface()
+        }
+    }
+
+    private var maxModeCount: Int {
+        max(archive.usedModes.map { archive.segmentCount(for: $0) }.max() ?? 1, 1)
+    }
+
+    // MARK: Years
+
+    private var yearsSection: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "By year", trailing: "Your own history")
+
+            VStack(spacing: 0) {
+                ForEach(yearStats, id: \.year) { stat in
+                    HStack(spacing: Space.m) {
+                        Text(stat.year)
+                            .font(Type.figure)
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 48, alignment: .leading)
+
+                        GeometryReader { geo in
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(Palette.navy.opacity(0.85))
+                                .frame(width: max(geo.size.width * stat.fraction, 3))
+                                .frame(maxHeight: .infinity, alignment: .center)
+                        }
+                        .frame(height: 8)
+
+                        Text("\(stat.count)")
+                            .font(Type.figureSmall)
+                            .foregroundStyle(Palette.inkSecondary)
+                            .frame(width: 22, alignment: .trailing)
+                    }
+                    .padding(.vertical, Space.m)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(stat.year): \(stat.count) journeys")
+
+                    if stat.year != yearStats.last?.year {
+                        Hairline()
+                    }
+                }
+            }
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.xs)
+            .cardSurface()
+
+            Text("The comparison is between your own years. There is no global leaderboard: how many countries someone else has seen does not measure your archive.")
+                .font(Type.caption)
+                .foregroundStyle(Palette.inkTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var yearStats: [(year: String, count: Int, fraction: Double)] {
+        let grouped = Dictionary(grouping: archive.past) { Fmt.year($0.start) }
+        let maxCount = Double(grouped.values.map(\.count).max() ?? 1)
+        return grouped
+            .map { (year: $0.key, count: $0.value.count, fraction: Double($0.value.count) / maxCount) }
+            .sorted { $0.year > $1.year }
+    }
+}
+
+// MARK: - Mode bar
+
+private struct ModeBar: View {
+    let mode: TransportMode
+    let count: Int
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: Space.m) {
+            ModeGlyph(mode: mode, size: 28)
+
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(mode.label)
+                        .font(Type.label)
+                        .foregroundStyle(Palette.ink)
+                    Spacer()
+                    Text("\(count)")
+                        .font(Type.figureSmall)
+                        .foregroundStyle(Palette.inkSecondary)
+                }
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.sunken)
+                        Capsule()
+                            .fill(Palette.mode(mode))
+                            .frame(width: max(geo.size.width * fraction, 4))
+                    }
+                }
+                .frame(height: 5)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(mode.label): \(count) records")
+    }
+
+    private var fraction: Double {
+        total > 0 ? Double(count) / Double(total) : 0
+    }
+}
+
+#Preview {
+    AtlasView().environment(Archive())
+}

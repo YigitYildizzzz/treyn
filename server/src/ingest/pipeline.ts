@@ -1,0 +1,528 @@
+/**
+ * Turning a confirmed draft into archive records.
+ *
+ * This runs inside the worker, inside one transaction, guarded by the outbox's
+ * once-only marker — so a redelivery cannot produce a second copy of a journey.
+ *
+ * The recurring decision in here: when something is unknown, store the unknown and say
+ * so. A missing timezone becomes UTC *with a field_evidence row recording low
+ * confidence*, not a silent guess that shifts a departure by two hours and looks right.
+ */
+
+import type { Tx } from "../db.ts";
+import { emit } from "../db.ts";
+import { normalise, resolvePlace, type PlaceHint } from "../domain/places.ts";
+import { zonedTimeToUtc } from "../lib/time.ts";
+import type { ImportSource } from "../domain/model.ts";
+
+export interface ConfirmedRecord {
+  kind: "segment" | "stay";
+  mode: "flight" | "train" | "bus" | "ferry" | "stay" | null;
+  originCity?: string | null;
+  originCode?: string | null;
+  destinationCity?: string | null;
+  destinationCode?: string | null;
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
+  property?: string | null;
+  checkIn?: string | null;
+  checkOut?: string | null;
+  carrier?: string | null;
+  serviceCode?: string | null;
+  /** How you travelled, normalised. See migration 016. */
+  cabinClass?: string | null;
+  /** The operator's own name for the fare, as written. */
+  fareBrand?: string | null;
+  /** The aircraft's registration — the machine, not the route. */
+  aircraftRegistration?: string | null;
+  /** A stay's equivalent of a cabin class: "King Suite". */
+  roomType?: string | null;
+  lowConfidenceFields?: string[];
+}
+
+export interface MaterialiseInput {
+  userId: string;
+  importJobId: string | null;
+  source: ImportSource;
+  records: ConfirmedRecord[];
+  journeyTitle?: string | null;
+}
+
+export interface MaterialiseResult {
+  journeyId: string;
+  /** True when these records joined a trip that already existed. */
+  joinedExistingJourney: boolean;
+  segmentIds: string[];
+  stayIds: string[];
+  skipped: Array<{ index: number; reason: string }>;
+}
+
+export async function materialise(
+  tx: Tx,
+  input: MaterialiseInput,
+): Promise<MaterialiseResult> {
+  const { userId, importJobId, source } = input;
+
+  const { id: journeyId, joined } = await resolveJourney(tx, userId, input);
+  const segmentIds: string[] = [];
+  const stayIds: string[] = [];
+  const skipped: MaterialiseResult["skipped"] = [];
+
+  for (const [index, record] of input.records.entries()) {
+    try {
+      if (record.kind === "stay") {
+        const id = await insertStay(tx, { userId, journeyId, importJobId, source, record });
+        stayIds.push(id);
+      } else {
+        const id = await insertSegment(tx, { userId, journeyId, importJobId, source, record });
+        segmentIds.push(id);
+      }
+    } catch (error) {
+      // One unusable record must not discard the rest of an itinerary. The user gets the
+      // legs we could read plus an explicit note about the one we could not.
+      skipped.push({ index, reason: (error as Error).message });
+    }
+  }
+
+  await emit(tx, {
+    aggregateId: journeyId,
+    type: "journey.created",
+    payload: {
+      userId,
+      importJobId,
+      segmentCount: segmentIds.length,
+      stayCount: stayIds.length,
+      skippedCount: skipped.length,
+    },
+  });
+
+  // A trip that just grew a leg is no longer described by its old name. Istanbul to
+  // Edinburgh, plus a bus on to Glasgow, is a trip to Edinburgh and Glasgow.
+  if (joined) await retitleJourney(tx, journeyId);
+
+  return { journeyId, joinedExistingJourney: joined, segmentIds, stayIds, skipped };
+}
+
+// ---------------------------------------------------------------- journey
+
+/**
+ * The journey these records belong to — an existing one where they fit, a new one where
+ * they do not.
+ *
+ * Every import used to make its own journey. Forward the flight and then the hotel for
+ * the same week and you got two trips, neither of them the trip you took; fill in the bus
+ * that connects two legs and it arrived as a third. A journey is a span of time in one
+ * person's life, not a filing artefact of how many emails they happened to forward.
+ *
+ * Adjacency is the test, and it is deliberately narrow. Records that overlap an existing
+ * journey, or sit within a day and a half of either end, are the same trip — a connection
+ * or a night in a city. Anything further apart is a different trip that happens to be to
+ * the same place, and merging those would be worse than splitting them.
+ */
+const SAME_TRIP_WINDOW_HOURS = 36;
+
+async function resolveJourney(
+  tx: Tx,
+  userId: string,
+  input: MaterialiseInput,
+): Promise<{ id: string; joined: boolean }> {
+  const span = spanOf(input.records);
+
+  // A title the person typed means they meant this to be its own trip.
+  if (span && !input.journeyTitle?.trim()) {
+    const adjacent = await tx.query<{ id: string }>(
+      `SELECT j.id,
+              min(LEAST(s.scheduled_departure, st.check_in::timestamptz)) AS starts
+         FROM journeys j
+         LEFT JOIN segments s ON s.journey_id = j.id AND s.deleted_at IS NULL
+         LEFT JOIN stays   st ON st.journey_id = j.id AND st.deleted_at IS NULL
+        WHERE j.owner_id = $1 AND j.deleted_at IS NULL
+        GROUP BY j.id
+       HAVING min(LEAST(s.scheduled_departure, st.check_in::timestamptz))
+                <= $3::timestamptz + make_interval(hours => $4)
+          AND max(GREATEST(s.scheduled_arrival, st.check_out::timestamptz))
+                >= $2::timestamptz - make_interval(hours => $4)
+        ORDER BY starts
+        LIMIT 1`,
+      [userId, span.from, span.to, SAME_TRIP_WINDOW_HOURS],
+    );
+    if (adjacent[0]) return { id: adjacent[0].id, joined: true };
+  }
+
+  const title = input.journeyTitle?.trim() || deriveTitle(input.records);
+  const row = await tx.queryOne<{ id: string }>(
+    `INSERT INTO journeys (owner_id, title) VALUES ($1, $2) RETURNING id`,
+    [userId, title],
+  );
+  if (!row) throw new Error("journey insert returned no row");
+  return { id: row.id, joined: false };
+}
+
+/** When the earliest of these records starts and the latest ends, as wall times. */
+function spanOf(records: readonly ConfirmedRecord[]): { from: string; to: string } | null {
+  const starts = records
+    .map((r) => r.departureLocal ?? r.checkIn)
+    .filter((v): v is string => Boolean(v))
+    .sort();
+  const ends = records
+    .map((r) => r.arrivalLocal ?? r.checkOut)
+    .filter((v): v is string => Boolean(v))
+    .sort();
+  if (starts.length === 0 || ends.length === 0) return null;
+  return { from: starts[0]!, to: ends[ends.length - 1]! };
+}
+
+/**
+ * Bring an auto-derived title back in line with what the journey now holds.
+ *
+ * Only `title_auto` journeys: a trip somebody named themselves keeps its name however
+ * many legs are added to it. Adding the bus to Glasgow should rename "Edinburgh", not
+ * overwrite "Dad's 60th".
+ */
+export async function retitleJourney(tx: Tx, journeyId: string): Promise<void> {
+  const rows = await tx.query<{ origin: string | null; destination: string | null }>(
+    `SELECT o.city AS origin, d.city AS destination
+       FROM segments s
+       JOIN places o ON o.id = s.origin_id
+       JOIN places d ON d.id = s.destination_id
+      WHERE s.journey_id = $1 AND s.deleted_at IS NULL
+      ORDER BY s.scheduled_departure`,
+    [journeyId],
+  );
+  const stays = await tx.query<{ city: string }>(
+    `SELECT p.city FROM stays st JOIN places p ON p.id = st.place_id
+      WHERE st.journey_id = $1 AND st.deleted_at IS NULL
+      ORDER BY st.check_in`,
+    [journeyId],
+  );
+  if (rows.length === 0 && stays.length === 0) return;
+
+  const records: ConfirmedRecord[] = [
+    ...rows.map((r) => ({
+      kind: "segment" as const, mode: null,
+      originCity: r.origin, destinationCity: r.destination,
+    })),
+    ...stays.map((s) => ({
+      kind: "stay" as const, mode: null, originCity: s.city,
+    })),
+  ];
+
+  await tx.query(
+    `UPDATE journeys SET title = $2 WHERE id = $1 AND title_auto`,
+    [journeyId, deriveTitle(records)],
+  );
+}
+
+/**
+ * A name for the trip when the user did not give one.
+ *
+ * Named after where they went, not where they started — "Paris and Amsterdam" is what the
+ * trip was; "Istanbul to Istanbul" is technically true and useless.
+ */
+export function deriveTitle(records: readonly ConfirmedRecord[]): string {
+  // Home is where the first leg departs from, not the first place it lands. Comparing
+  // against the first *destination* leaves the trip home in the title: a round trip out
+  // of Istanbul came back as "Paris and 2 more" instead of "Paris and Amsterdam".
+  const home = records[0]?.originCity?.trim() || null;
+
+  const destinations: string[] = [];
+  for (const r of records) {
+    const city = r.kind === "stay" ? r.originCity ?? r.destinationCity : r.destinationCity;
+    if (!city) continue;
+    if (home && normalise(city) === normalise(home)) continue;
+    if (!destinations.includes(city)) destinations.push(city);
+  }
+
+  if (destinations.length === 0) return "Untitled journey";
+  if (destinations.length === 1) return destinations[0]!;
+  if (destinations.length === 2) return `${destinations[0]} and ${destinations[1]}`;
+  return `${destinations[0]} and ${destinations.length - 1} more`;
+}
+
+/**
+ * Fields a record cannot be stored without.
+ *
+ * Computed on the draft rather than discovered at insert time, so the review screen can
+ * ask for a missing city up front instead of the user confirming a draft that then
+ * silently fails. "25hours Hotel Zürich West" carries its city inside the property name
+ * and the parser correctly refuses to infer it — that question belongs to the user.
+ */
+export function missingRequiredFields(record: ConfirmedRecord): string[] {
+  const missing: string[] = [];
+
+  if (record.kind === "stay") {
+    if (!record.property?.trim()) missing.push("property");
+    if (!record.checkIn) missing.push("check_in");
+    if (!record.checkOut) missing.push("check_out");
+    if (!record.originCity?.trim() && !record.originCode?.trim() &&
+        !record.destinationCity?.trim() && !record.destinationCode?.trim()) {
+      missing.push("city");
+    }
+    return missing;
+  }
+
+  if (!record.departureLocal) missing.push("departure_local");
+  if (!record.arrivalLocal) missing.push("arrival_local");
+  if (!record.originCity?.trim() && !record.originCode?.trim()) missing.push("origin");
+  if (!record.destinationCity?.trim() && !record.destinationCode?.trim()) {
+    missing.push("destination");
+  }
+  return missing;
+}
+
+// ---------------------------------------------------------------- places
+
+export async function upsertPlace(tx: Tx, hint: PlaceHint): Promise<{
+  id: string;
+  timezone: string | null;
+  located: boolean;
+} | null> {
+  const resolved = resolvePlace(hint);
+  if (!resolved) return null;
+
+  if (resolved.code) {
+    const existing = await tx.queryOne<{ id: string; timezone: string | null; latitude: number | null }>(
+      `SELECT id, timezone, latitude FROM places WHERE code = $1`,
+      [resolved.code],
+    );
+    if (existing) {
+      // Backfill whatever the stored row is missing that the gazetteer now knows.
+      //
+      // Checking only for missing coordinates was not enough: a row with coordinates but
+      // no timezone never got one, so every segment through it silently fell back to UTC
+      // — and a UTC departure paired with a correctly-zoned arrival can look like a
+      // flight that lands before it takes off, which drops the record entirely.
+      const needsCoords = existing.latitude === null && resolved.located;
+      const needsZone = existing.timezone === null && resolved.timezone !== null;
+
+      if (needsCoords || needsZone) {
+        await tx.query(
+          `UPDATE places
+              SET latitude  = COALESCE(latitude, $2),
+                  longitude = COALESCE(longitude, $3),
+                  timezone  = COALESCE(timezone, $4),
+                  country   = COALESCE(country, $5)
+            WHERE id = $1`,
+          [existing.id, resolved.latitude, resolved.longitude, resolved.timezone, resolved.country],
+        );
+        return {
+          id: existing.id,
+          timezone: existing.timezone ?? resolved.timezone,
+          located: existing.latitude !== null || resolved.located,
+        };
+      }
+      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null };
+    }
+  } else {
+    const existing = await tx.queryOne<{ id: string; timezone: string | null; latitude: number | null }>(
+      `SELECT id, timezone, latitude FROM places WHERE code IS NULL AND lower(city) = lower($1) LIMIT 1`,
+      [resolved.city],
+    );
+    if (existing) {
+      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null };
+    }
+  }
+
+  const row = await tx.queryOne<{ id: string }>(
+    `INSERT INTO places (city, code, country, latitude, longitude, timezone)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id`,
+    [
+      resolved.city,
+      resolved.code,
+      resolved.country,
+      resolved.latitude,
+      resolved.longitude,
+      resolved.timezone,
+    ],
+  );
+  if (!row) throw new Error("place insert returned no row");
+  return { id: row.id, timezone: resolved.timezone, located: resolved.located };
+}
+
+// ---------------------------------------------------------------- records
+
+interface InsertContext {
+  userId: string;
+  journeyId: string;
+  importJobId: string | null;
+  source: ImportSource;
+  record: ConfirmedRecord;
+}
+
+async function insertSegment(tx: Tx, ctx: InsertContext): Promise<string> {
+  const { record } = ctx;
+
+  if (!record.departureLocal) throw new Error("segment has no departure time");
+  if (!record.arrivalLocal) throw new Error("segment has no arrival time");
+
+  const origin = await upsertPlace(tx, {
+    city: record.originCity ?? null,
+    code: record.originCode ?? null,
+  });
+  const destination = await upsertPlace(tx, {
+    city: record.destinationCity ?? null,
+    code: record.destinationCode ?? null,
+  });
+  if (!origin) throw new Error("segment has no recognisable origin");
+  if (!destination) throw new Error("segment has no recognisable destination");
+
+  const departureZone = origin.timezone ?? "UTC";
+  const arrivalZone = destination.timezone ?? "UTC";
+
+  const departure = zonedTimeToUtc(record.departureLocal, departureZone);
+  const arrival = zonedTimeToUtc(record.arrivalLocal, arrivalZone);
+
+  if (arrival.utc < departure.utc) {
+    throw new Error("segment arrives before it departs");
+  }
+
+  const row = await tx.queryOne<{ id: string }>(
+    `INSERT INTO segments
+       (owner_id, journey_id, import_job_id, mode, origin_id, destination_id,
+        scheduled_departure, scheduled_departure_local, departure_timezone,
+        scheduled_arrival, scheduled_arrival_local, arrival_timezone,
+        carrier, service_code, evidence, source,
+        cabin_class, fare_brand, aircraft_registration)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+             $17::cabin_class, $18, $19)
+     RETURNING id`,
+    [
+      ctx.userId,
+      ctx.journeyId,
+      ctx.importJobId,
+      record.mode ?? "flight",
+      origin.id,
+      destination.id,
+      departure.utc,
+      record.departureLocal,
+      departureZone,
+      arrival.utc,
+      record.arrivalLocal,
+      arrivalZone,
+      record.carrier ?? null,
+      record.serviceCode ?? null,
+      evidenceFor(ctx.source),
+      ctx.source,
+      record.cabinClass ?? null,
+      record.fareBrand ?? null,
+      // Normalised for matching: airlines print TC-JJE, TCJJE and tc-jje for one aircraft.
+      record.aircraftRegistration?.trim().toUpperCase() || null,
+    ],
+  );
+  if (!row) throw new Error("segment insert returned no row");
+
+  const doubts = new Set(record.lowConfidenceFields ?? []);
+  // A departure stored against a guessed zone is not a reliable instant, and the user is
+  // the only one who can say which zone it was.
+  if (!origin.timezone) doubts.add("departure_local");
+  if (!destination.timezone) doubts.add("arrival_local");
+  if (departure.anomaly) doubts.add("departure_local");
+  if (arrival.anomaly) doubts.add("arrival_local");
+
+  await recordEvidence(tx, "segment", row.id, ctx.source, doubts, [
+    "mode",
+    "origin",
+    "destination",
+    "departure_local",
+    "arrival_local",
+    "carrier",
+    "service_code",
+    "cabin_class",
+    "aircraft_registration",
+  ]);
+
+  return row.id;
+}
+
+async function insertStay(tx: Tx, ctx: InsertContext): Promise<string> {
+  const { record } = ctx;
+
+  if (!record.property) throw new Error("stay has no property name");
+  if (!record.checkIn || !record.checkOut) throw new Error("stay has no dates");
+
+  const place = await upsertPlace(tx, {
+    city: record.originCity ?? record.destinationCity ?? null,
+    code: record.originCode ?? record.destinationCode ?? null,
+  });
+  if (!place) throw new Error("stay has no recognisable place");
+
+  if (record.checkOut < record.checkIn) throw new Error("stay checks out before it checks in");
+
+  const row = await tx.queryOne<{ id: string }>(
+    `INSERT INTO stays
+       (owner_id, journey_id, import_job_id, property, place_id, check_in, check_out,
+        evidence, source, room_type)
+     VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10)
+     RETURNING id`,
+    [
+      ctx.userId,
+      ctx.journeyId,
+      ctx.importJobId,
+      record.property,
+      place.id,
+      record.checkIn,
+      record.checkOut,
+      evidenceFor(ctx.source),
+      ctx.source,
+      record.roomType ?? null,
+    ],
+  );
+  if (!row) throw new Error("stay insert returned no row");
+
+  await recordEvidence(
+    tx,
+    "stay",
+    row.id,
+    ctx.source,
+    new Set(record.lowConfidenceFields ?? []),
+    ["property", "place", "check_in", "check_out", "room_type"],
+  );
+
+  return row.id;
+}
+
+/**
+ * What a record's provenance implies about how well-backed it is.
+ *
+ * Note the ceiling: a parsed document gets `document_supported`, never
+ * `provider_confirmed`. Only a provider's own system can confirm its own booking, and
+ * even then only that the booking exists — not that anybody boarded.
+ */
+export function evidenceFor(source: ImportSource): "self_reported" | "document_supported" | "provider_confirmed" {
+  switch (source) {
+    case "connected_account":
+      return "provider_confirmed";
+    case "document":
+    case "forwarded_email":
+      return "document_supported";
+    case "manual":
+      return "self_reported";
+  }
+}
+
+/**
+ * Field-level provenance for every field, not just the doubtful ones.
+ *
+ * Recording the confident fields too is what lets a later reviewer ask "where did this
+ * come from?" of any value on the screen, rather than only the ones that happened to be
+ * flagged on the day.
+ */
+async function recordEvidence(
+  tx: Tx,
+  entityType: string,
+  entityId: string,
+  source: ImportSource,
+  doubts: ReadonlySet<string>,
+  fields: readonly string[],
+): Promise<void> {
+  for (const field of fields) {
+    await tx.query(
+      `INSERT INTO field_evidence (entity_type, entity_id, field, source, confidence)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (entity_type, entity_id, field) DO UPDATE
+         SET source = EXCLUDED.source, confidence = EXCLUDED.confidence`,
+      [entityType, entityId, field, source, doubts.has(field) ? 0.4 : 0.95],
+    );
+  }
+}

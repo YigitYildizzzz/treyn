@@ -1,0 +1,13 @@
+-- Whether a journey's title is ours or the traveller's.
+--
+-- Titles are derived from where a trip went, so when the gazetteer corrects a place name
+-- the title that was built from it is wrong too — the first Edinburgh trip in this archive
+-- was called "Edinburg" long after the record itself had been fixed.
+--
+-- Re-deriving blindly is not the answer: the day someone renames a trip to "Dad's 60th",
+-- a data improvement must not quietly take that name away. This column is the difference
+-- between a title we made up and one that belongs to somebody.
+--
+-- Defaults to true because every title that exists today was derived by the importer;
+-- nothing in the app can rename a journey yet.
+ALTER TABLE journeys ADD COLUMN title_auto boolean NOT NULL DEFAULT true;

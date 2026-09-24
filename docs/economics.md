@@ -1,0 +1,118 @@
+# TREYN economics
+
+What each plan earns, what it costs to serve, and the rules that keep the second below the
+first. Decided September 2026; revisit when real usage data exists.
+
+## Cost of reading a document
+
+Measured on a real forwarded Turkish Airlines confirmation, priced at list rates:
+
+| Reader | Cost per document |
+|---|---|
+| Claude Haiku 4.5 (default) | ~$0.005 |
+| Claude Opus 5 (escalation only) | ~$0.024 |
+| A document that escalates (Haiku, then Opus) | ~$0.0285 |
+
+Haiku returned field-for-field identical output to Opus on the same document, at about a
+sixth of the cost. Documents escalate to Opus only when Haiku reports low confidence on a
+field the record cannot do without. **The escalation rate is not yet known** — there are too
+few production imports to measure it. The planning figure below assumes 10%.
+
+Planning figure: **~$0.007 per document**, blended.
+
+## Revenue per plan
+
+Apple takes 15% under the Small Business Program. In VAT storefronts (Türkiye and the EU,
+about 20%), the displayed price includes VAT, which comes off before Apple's share.
+
+| Plan | Price | Net per month (VAT storefront) | Net per month (US) |
+|---|---|---|---|
+| Plus, monthly | $2.99 | $2.12 | $2.54 |
+| Plus, yearly | $24.99 | $1.48 | $1.77 |
+| 777, yearly | $77.77 | $4.59 | $5.51 |
+
+App Store Connect shows exact proceeds per storefront when prices are entered. Those figures
+supersede these.
+
+## Margin at full quota
+
+| Plan | Documents / month | API cost / month | Margin (VAT storefront) |
+|---|---|---|---|
+| Free | 5 | $0.035 | — |
+| Plus, yearly | 30 | $0.21 | 86% |
+| Plus, monthly | 30 | $0.21 | 90% |
+| 777 | 100 | $0.70 | 85% |
+
+**Worst case** — every quota used, every document escalating to Opus: Plus yearly still
+nets +$0.62 a month, 777 +$1.74. **The API is not a risk at current prices.**
+
+These margins hold only because the allowance is enforced. Until September 2026 it was not
+on the path nearly everyone uses: forwarded email was counted but never checked, so every
+plan was unlimited. A document that arrives after the allowance is used is now **held**:
+stored, not read, and shown in the app with the date it will be read. Held documents are
+read in arrival order at the reset, or immediately when a plan is bought. Nothing
+over the allowance is read, and nothing is lost.
+
+## Break-even
+
+Fixed costs are estimated at $20–70 a month (Railway, Mailgun, Apple Developer, domain).
+**Check the real bills** — this estimate sets the number below.
+
+At ~$45 a month fixed, roughly **30–40 paying subscribers** cover everything.
+
+## Partner benefits — the real risk
+
+Status is earned by travel, so a free account can reach any tier. A benefit that costs us
+money per use, given to someone paying nothing, is the one thing in this design that could
+lose money at scale. A lounge visit costs on the order of $25–35 at retail; a 777 member
+nets about $55 a year.
+
+**Rule: no benefit that costs us money reaches anyone who is not paying for 777.**
+
+| Status + plan | Airport and hotel |
+|---|---|
+| Cartographer + Free | Shown on the card, with an offer to activate it through Plus |
+| Cartographer + Plus | Partner discounts — funded by the partner, zero cost to us |
+| Cartographer + 777 | Discounts, plus one complimentary lounge visit a year |
+| Archivist + 777 | All of the above, plus a printed edition of the year |
+
+**The number of complimentary visits depends on the partner's per-visit rate.** At ~$30 a
+visit, one a year keeps 777 profitable; two would not. At ~$15, two would. Set the number
+when a partner contract exists, not before — and above ~$40 a visit, even one visit needs
+777's price revisited.
+
+The printed edition is 777-only for the same reason: a printed, shipped book costs more than
+a year of Plus earns.
+
+## 777 limits
+
+Decided before these features are built, so they are built to the limit rather than
+retrofitted:
+
+- **Family sharing:** the 100 documents a month are one pool for the whole family, not 100
+  each. Per person, a family of five on difficult documents would lose money.
+- **Bulk history import:** up to **500 documents in the first month**. A decade of forwarded
+  email arrives at once; unbounded, it is a single large cost spike.
+
+## When a subscription ends
+
+Apple's notification is what normally ends a subscription. It is not the only thing: if it
+never arrives (a misconfigured URL, an outage longer than Apple retries), the paid-through
+date ends it after a margin — 7 days for an active subscription (covers a late renewal
+notice), 28 in a billing grace period, 60 in billing retry. Before this, a missed EXPIRED
+notice meant a paid plan for ever. When someone holds several entitlements, the best plan
+decides, not the one that runs longest.
+
+## Referral rewards
+
+A granted month of Plus costs at most 30 × $0.005 ≈ $0.15 in reading. Three qualifying
+referrals earn one month; referrals are capped at ten a year. The cost is negligible next to a
+single converted subscriber. See `server/src/domain/referrals.ts` for the anti-fraud rules.
+
+## What would change this
+
+- **Escalation rate.** If far more than 10% of real documents escalate, re-measure.
+- **Document upload (PDF, photos).** Not built. Scanned documents are much larger in tokens
+  than forwarded email and escalate more often. Price it before shipping it.
+- **A partner contract.** Sets the complimentary-visit count.
+- **Actual fixed costs.** Sets the break-even.

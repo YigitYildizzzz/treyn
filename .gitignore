@@ -1,0 +1,23 @@
+# Secrets never enter the repository. Each service lists the variables it needs in its own
+# .env.example (server/.env.example is re-included by server/.gitignore); the values live in
+# Railway, Vercel and local .env files.
+.env
+.env.*
+
+# Dependencies and build output
+node_modules/
+*.tsbuildinfo
+coverage/
+*.log
+
+# Deploy tooling state
+.vercel/
+
+# Xcode: per-user state and build products
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+
+# macOS
+.DS_Store
