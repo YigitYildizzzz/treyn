@@ -95,7 +95,9 @@ const Payment = z.object({
   amountMinor: z.number().int().min(0).nullable().optional(),
   currency: z.string().regex(/^[A-Za-z]{3}$/).nullable().optional(),
   paidOn: LocalDate.nullable().optional(),
-  miles: z.number().int().min(0).nullable().optional(),
+  // Nine digits, as the app allows: more than any redemption has cost, and a sum
+  // that one mistyped field cannot turn into billions in the yearly total.
+  miles: z.number().int().min(0).max(999_999_999).nullable().optional(),
   milesProgram: z.string().max(80).nullable().optional(),
   note: z.string().max(280).nullable().optional(),
 });

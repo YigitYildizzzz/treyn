@@ -160,9 +160,7 @@ struct PriceSection: View {
     }
 
     private func milesLine(_ miles: Int, _ program: String?) -> String {
-        let count = miles.formatted(.number.grouping(.automatic))
-        guard let program, !program.isEmpty else { return "\(count) miles" }
-        return "\(count) \(program) miles"
+        LoyaltyProgram.amountLine(miles, program: program)
     }
 
     private func readableDay(_ iso: String) -> String {

@@ -118,7 +118,7 @@ struct SpendingSection: View {
 
                 ForEach(spend.miles, id: \.self) { entry in
                     Hairline(inset: Space.l)
-                    row(label: "Miles", value: entry.formatted, detail: nil)
+                    row(label: entry.programTitle, value: entry.count, detail: nil)
                 }
 
                 if !spend.byCountry.isEmpty {

@@ -19,7 +19,11 @@ struct EditPriceView: View {
     @State private var currency: String
     @State private var paidOn: Date
     @State private var miles: String
-    @State private var milesProgram: String
+    /// A listed programme's name, or empty.
+    @State private var programme: String
+    /// The person chose "Other programme"; its name, if they gave one, is `otherProgramme`.
+    @State private var isOtherProgramme: Bool
+    @State private var otherProgramme: String
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -43,7 +47,35 @@ struct EditPriceView: View {
         _paidOn = State(initialValue: stored ?? min(item.start, .now))
 
         _miles = State(initialValue: payment?.miles.map { "\($0)" } ?? "")
-        _milesProgram = State(initialValue: payment?.milesProgram ?? "")
+
+        // A saved name that is in the list selects it; anything else was typed under Other.
+        let saved = payment?.milesProgram ?? ""
+        let listed = LoyaltyProgram.named(saved)
+        _programme = State(initialValue: listed?.name ?? "")
+        _isOtherProgramme = State(initialValue: listed == nil && !saved.isEmpty)
+        _otherProgramme = State(initialValue: listed == nil ? saved : "")
+    }
+
+    /// Nine digits is more miles than any redemption has ever cost; a tenth is a slip.
+    private static let maxMilesDigits = 9
+
+    private var programmeLabel: String {
+        if isOtherProgramme { return "Other" }
+        return programme.isEmpty ? "Choose" : programme
+    }
+
+    /// The count field says what it counts: "Avios" for British Airways, "MR points" for Amex.
+    private var milesPlaceholder: String {
+        guard let unit = LoyaltyProgram.named(programme)?.unit else { return "Miles or points" }
+        return unit.prefix(1).uppercased() + unit.dropFirst()
+    }
+
+    private var programmeToSave: String? {
+        let name = isOtherProgramme
+            ? otherProgramme.trimmingCharacters(in: .whitespacesAndNewlines)
+            : programme
+        // The server keeps 80 characters; no programme name comes close.
+        return name.isEmpty ? nil : String(name.prefix(80))
     }
 
     private var isStay: Bool { if case .stay = item { true } else { false } }
@@ -62,7 +94,12 @@ struct EditPriceView: View {
     }
 
     private var canSave: Bool {
-        !isSaving && (parsedAmount != nil || parsedMiles != nil)
+        !isSaving && (parsedAmount != nil || parsedMiles != nil) && !milesTooLarge
+    }
+
+    /// Only reachable with a figure saved before the field was limited to nine digits.
+    private var milesTooLarge: Bool {
+        miles.filter(\.isNumber).count > Self.maxMilesDigits
     }
 
     var body: some View {
@@ -87,10 +124,41 @@ struct EditPriceView: View {
                     )
                 }
 
-                Section("Paid in miles") {
-                    TextField("Miles", text: $miles)
+                Section {
+                    TextField(milesPlaceholder, text: $miles)
                         .keyboardType(.numberPad)
-                    TextField("Programme", text: $milesProgram)
+                        .onChange(of: miles) { _, typed in
+                            let digits = String(typed.filter(\.isNumber).prefix(Self.maxMilesDigits))
+                            if digits != typed { miles = digits }
+                        }
+
+                    NavigationLink {
+                        LoyaltyProgramPicker(
+                            selection: $programme,
+                            isOther: $isOtherProgramme,
+                            suggested: LoyaltyProgram.suggested(for: item),
+                        )
+                    } label: {
+                        LabeledContent("Programme") {
+                            Text(programmeLabel)
+                                .foregroundStyle(
+                                    programme.isEmpty && !isOtherProgramme ? Palette.inkTertiary : Palette.ink
+                                )
+                        }
+                    }
+
+                    if isOtherProgramme {
+                        TextField("Programme name (optional)", text: $otherProgramme)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                    }
+                } header: {
+                    Text("Paid in miles or points")
+                } footer: {
+                    if milesTooLarge {
+                        Text("That's more than any programme holds. Check the number.")
+                            .foregroundStyle(Palette.alert)
+                    }
                 }
 
                 Section {
@@ -160,8 +228,7 @@ struct EditPriceView: View {
             }
             if let value = parsedMiles, value > 0 {
                 body.miles = value
-                let programme = milesProgram.trimmingCharacters(in: .whitespaces)
-                body.milesProgram = programme.isEmpty ? nil : programme
+                body.milesProgram = programmeToSave
             }
 
             do throws(APIError) {
@@ -182,7 +249,7 @@ struct EditPriceView: View {
     /// this, which told somebody with a bad date to try the same thing again.
     private func message(for error: APIError) -> String {
         if case .unexpected(let status) = error, status == 422 {
-            return "Check the date — it cannot be in the future — and that the amount is a number."
+            return "Check the date — it cannot be in the future — and that the amounts are numbers."
         }
         return error.message
     }

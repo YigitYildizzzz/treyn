@@ -11,10 +11,13 @@ nonisolated struct MilesTotalDTO: Codable, Sendable, Hashable {
     let program: String?
     let miles: Int
 
-    var formatted: String {
-        let count = miles.formatted(.number.grouping(.automatic))
-        guard let program, !program.isEmpty else { return "\(count) miles" }
-        return "\(count) \(program)"
+    /// "45,000 Avios · The British Airways Club"
+    var formatted: String { LoyaltyProgram.amountLine(miles, program: program) }
+    /// "45,000 Avios", for a row that already names the programme.
+    var count: String { LoyaltyProgram.countLine(miles, program: program) }
+    var programTitle: String {
+        guard let program, !program.isEmpty else { return "Miles" }
+        return LoyaltyProgram.named(program)?.name ?? program
     }
 }
 
