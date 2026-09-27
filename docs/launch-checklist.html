@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TREYN · Yayına Kadar Kontrol Listesi</title>
+<!-- The launch checklist. Edit this file, then render the PDF:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer \
+       --print-to-pdf=~/Desktop/TREYN-Yayin-Kontrol-Listesi.pdf file://$PWD/docs/launch-checklist.html
+     A finished item gets class="ok" on its <li>. -->
+<style>
+  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  :root {
+    --ink: #17191C; --ink2: #5E636A; --ink3: #9AA0A6;
+    --rule: #E3DED4; --deep: #123328; --brass: #A8762F; --paper: #FFFFFF;
+    --done: #1E6B4F;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.2pt; line-height: 1.42;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  header { border-bottom: 2px solid var(--deep); padding-bottom: 10px; margin-bottom: 14px; }
+  .brand { font-family: Georgia, "Times New Roman", serif; letter-spacing: .32em; font-size: 10pt; color: var(--brass); font-weight: 700; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 22pt; margin: 4px 0 4px; color: var(--deep); font-weight: 700; letter-spacing: -.01em; }
+  .sub { color: var(--ink2); font-size: 9.6pt; }
+  .legend { margin-top: 7px; display: flex; gap: 14px; font-size: 8.6pt; color: var(--ink2); flex-wrap: wrap; }
+  .tag { display: inline-block; font-size: 7pt; font-weight: 700; letter-spacing: .08em; padding: 1.5px 6px; border-radius: 3px; vertical-align: 1px; }
+  .sen { background: #F3EAD9; color: #7A5418; }
+  .ben { background: #E1ECE7; color: #174D38; }
+  .birlikte { background: #E6E8F0; color: #2B3A67; }
+
+  .done-box { background: #F4F7F5; border: 1px solid #D8E4DD; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 9.2pt; }
+  .done-box b { color: var(--done); }
+
+  section { margin-bottom: 12px; }
+  .phase { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--rule); padding-bottom: 4px; margin-bottom: 5px; break-after: avoid; }
+  .num { font-family: Georgia, serif; font-weight: 700; color: var(--brass); font-size: 12pt; min-width: 20px; }
+  h2 { font-size: 12pt; margin: 0; color: var(--deep); font-weight: 700; }
+  .when { margin-left: auto; font-size: 8.4pt; color: var(--ink3); white-space: nowrap; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 15px 1fr; gap: 8px; padding: 3.2px 0; break-inside: avoid; }
+  .box { width: 11px; height: 11px; border: 1.3px solid #8C9197; border-radius: 2px; margin-top: 3px; }
+  li.ok .box { background: var(--done); border-color: var(--done); position: relative; }
+  li.ok .box::after { content: ""; position: absolute; left: 3px; top: 0.5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  li.ok .t { color: var(--ink2); }
+  .t small { display: block; color: var(--ink2); font-size: 8.8pt; margin-top: 1px; }
+  code { font-family: Menlo, monospace; font-size: 8.4pt; background: #F4F2EE; padding: 0 3px; border-radius: 2px; }
+  .later { font-size: 8.8pt; color: var(--ink2); margin: 3px 0 0 23px; }
+  footer { margin-top: 10px; border-top: 1px solid var(--rule); padding-top: 6px; font-size: 8.2pt; color: var(--ink3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">TREYN</div>
+  <h1>Yayına kadar kontrol listesi</h1>
+  <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · 26 Eylül 2026</div>
+  <div class="legend">
+    <span><span class="tag sen">SEN</span> senin yapacağın</span>
+    <span><span class="tag ben">BEN</span> benim yapacağım</span>
+    <span><span class="tag birlikte">BİRLİKTE</span> birlikte karar ve iş</span>
+  </div>
+</header>
+
+<div class="done-box">
+  <b>Bugüne kadar hazır:</b> Uygulama, sunucu ve site çalışıyor. Mailden arşive akış, fiyat ve mil takibi, statü puanları, davet sistemi ve abonelik altyapısı yapıldı. GitHub gizli deposu kuruldu, Railway ödendi, Apple Developer başvurusu yapıldı (annen adına, bireysel, Türkiye'den).
+</div>
+
+<section>
+  <div class="phase"><span class="num">1</span><h2>Kararlar</h2><span class="tag sen">SEN</span><span class="when">şimdi</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Paylaşım kartı: temel kart ücretsiz, tasarımlar Plus'ta mı; yoksa tamamen Plus mı?</span></li>
+    <li><span class="box"></span><span class="t">Basılı kitap fiyatının gösterimi (öneri: dürüst bir "kurucu fiyatı $30")</span></li>
+    <li><span class="box"></span><span class="t">Türk banka puanları (Worldpuan, Bonus, Maxipuan…) listeye eklensin mi?</span></li>
+    <li><span class="box"></span><span class="t">777'nin fiyatı <small>Apple hesabı açılınca, gerçek fiyat basamaklarına bakarak</small></span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">2</span><h2>Apple Developer hesabı</h2><span class="tag sen">SEN</span><span class="when">bekleniyor</span></div>
+  <ul>
+    <li class="ok"><span class="box"></span><span class="t">Başvuru yapıldı <small>Annen adına, bireysel (Individual), Türkiye'den</small></span></li>
+    <li><span class="box"></span><span class="t">Onay <small>Genelde 1–2 iş günü. Kimlik belgesi isterlerse annenin belgesiyle hemen gönderin.</small></span></li>
+    <li><span class="box"></span><span class="t">İki adımlı doğrulama kodları annenin cihazına gidecek <small>Senin telefonunu da güvenilir numara olarak ekleyin ya da kurulum sırasında annen ulaşılabilir olsun</small></span></li>
+    <li><span class="box"></span><span class="t">Team ID'yi bana ilet <small>Membership sayfasında yazıyor</small></span></li>
+  </ul>
+  <div class="later">Bilgi: App Store'da geliştirici olarak annenin adı görünecek. "TREYN" yazması için şirket hesabı gerekir; ileride şirket kurulursa hesap şirkete taşınabilir. Bireysel hesapta D-U-N-S gerekmez.</div>
+</section>
+
+<section>
+  <div class="phase"><span class="num">3</span><h2>Apple'dan önce hazırlık</h2><span class="tag ben">BEN</span><span class="when">hesap beklenirken</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">İnceleme ekibi için demo hesap <small>Apple ekibi mail kodunu alamaz; sabit kodlu bir hesap yoksa ret gelir</small></span></li>
+    <li><span class="box"></span><span class="t">Destek sayfası: treyn.app/support</span></li>
+    <li><span class="box"></span><span class="t">Şifreleme beyanı ve sürümü 1.0 yapmak</span></li>
+    <li><span class="box"></span><span class="t">Gizlilik etiketlerinin taslağı <small>Hangi veri toplanıyor, neye kullanılıyor</small></span></li>
+    <li><span class="box"></span><span class="t">Gizlilik ve kullanım şartlarında sorumlu kişiyi güncellemek <small>Hesap sahibi annen olduğu için; metin senin onayınla</small></span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">4</span><h2>App Store Connect kurulumu</h2><span class="tag sen">SEN</span><span class="when">onaydan sonra</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Kendi Apple hesabını ekle: Users and Access, rol Admin <small>Günlük işleri kendi hesabınla yaparsın; hesabın sahibi annen olarak kalır</small></span></li>
+    <li><span class="box"></span><span class="t">Önce mali müşavire danış <small>Türkiye'de bireysel mobil uygulama geliştiricilere özel bir gelir vergisi istisnası var (GVK 20/B): bu iş için açılan özel banka hesabı, bankanın kestiği %15 stopaj. Uygunsa App Store Connect'e o hesabın IBAN'ı girilir.</small></span></li>
+    <li><span class="box"></span><span class="t"><b>Sonra:</b> Business bölümü: Paid Apps sözleşmesi, banka hesabı, vergi formu (W-8BEN), hepsi annen adına <small>Banka hesabı hesap sahibinin adına olmalı. Bu adım olmadan abonelik ne satılır ne test edilir; onayı birkaç gün sürebilir.</small></span></li>
+    <li><span class="box"></span><span class="t">Small Business Program başvurusu <small>Apple'ın payı %30 yerine %15</small></span></li>
+    <li><span class="box"></span><span class="t">Uygulama kaydı <small>Ad TREYN · English (U.S.) · Bundle ID <code>app.treyn.ios</code> · SKU <code>treyn-ios</code></small></span></li>
+    <li><span class="box"></span><span class="t">"TREYN Plans" abonelik grubu <small><code>plus_monthly</code> $2.99 · <code>plus_yearly</code> $24.99 (seviye 2) · <code>tier777_yearly</code> (seviye 1)</small></span></li>
+    <li><span class="box"></span><span class="t">Billing Grace Period: 16 gün <small>Kartı reddedilen aboneyi kaybetmemek için</small></span></li>
+    <li><span class="box"></span><span class="t">Sunucu bildirimleri, Version 2 <small><code>https://api.treyn.app/v1/billing/apple/notifications</code></small></span></li>
+    <li><span class="box"></span><span class="t">Sandbox test hesabı <small>Gerçek Apple hesabından farklı bir e-posta ile</small></span></li>
+    <li><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>Sertifika isteğini (CSR) ben üretirim, sen yüklersin</small></span></li>
+    <li><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">5</span><h2>Bağlantı ve test</h2><span class="tag ben">BEN</span><span class="when">sertifikalar gelince</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Team ID ve sertifikaları sunucuya koymak</span></li>
+    <li><span class="box"></span><span class="t">Xcode imzalaması <small>Bireysel hesapta sertifika işleri hesap sahibinin Apple kimliğiyle yapılıyor; annenin hesabıyla, onun izniyle</small></span></li>
+    <li><span class="box"></span><span class="t">Sandbox satın alma testi <small>Satın al, plan açılsın, yenilensin, iptal et, iade</small></span></li>
+    <li><span class="box"></span><span class="t">Wallet'a kart ekleme testi</span></li>
+    <li><span class="box"></span><span class="t">Belge okuma testi <small>Bir rezervasyon maili iletip kontrol</small></span></li>
+    <li><span class="box"></span><span class="t">Gerçek uçuş testi <small>Edinburgh dönüşü: yolculuk "geçmiş"e geçmeli, karta puan yazılmalı</small></span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">6</span><h2>Özellikler</h2><span class="tag ben">BEN</span><span class="when">her biri senin onayınla</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Elle kayıt <small>0 statü puanı, "kendi beyanın" etiketiyle</small></span></li>
+    <li><span class="box"></span><span class="t">Arama (herkese) ve filtreler (Plus)</span></li>
+    <li><span class="box"></span><span class="t">İnternetsiz çalışma</span></li>
+    <li><span class="box"></span><span class="t">Takvim (Plus) <small>Yaklaşan yolculuklar hatırlatmalarıyla, bir de "geçen yıl bugün buradaydın"</small></span></li>
+    <li><span class="box"></span><span class="t">Paylaşım kartı ve yıllık özet</span></li>
+    <li><span class="box"></span><span class="t">Aile paylaşımı ve toplu içe aktarma</span></li>
+    <li><span class="box"></span><span class="t">Basılı kitap <small>Apple dışı ödemeyle (Apple Pay veya kart)</small></span></li>
+  </ul>
+  <div class="later">Sonraya: telefondan PDF yükleme · Gmail bağlantısı</div>
+</section>
+
+<section>
+  <div class="phase"><span class="num">7</span><h2>Temizlik</h2><span class="tag ben">BEN</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Test hesabı (test@treyn.app), www yönlendirmesi, ara sıra düşen test, 200 milyar millik test kaydı</span></li>
+    <li><span class="box"></span><span class="t">Sunucu çökünce sana haber veren izleme</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">8</span><h2>Beta: TestFlight</h2><span class="tag birlikte">BİRLİKTE</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">İlk sürümü yüklemek</span></li>
+    <li><span class="box"></span><span class="t">İç test: sen ve yakın çevre</span></li>
+    <li><span class="box"></span><span class="t">Dış test: sitedeki bekleme listesi, gruplar halinde</span></li>
+    <li><span class="box"></span><span class="t">Geri bildirimleri toplayıp düzeltmek</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">9</span><h2>App Store sayfası</h2><span class="tag birlikte">BİRLİKTE</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Ekran görüntüleri (yalnızca iPhone)</span></li>
+    <li><span class="box"></span><span class="t">Ad, alt başlık, açıklama, anahtar kelimeler, kategori (Travel)</span></li>
+    <li><span class="box"></span><span class="t">Yaş derecelendirmesi, gizlilik etiketleri, gizlilik ve destek bağlantıları</span></li>
+    <li><span class="box"></span><span class="t">İnceleme notları ve demo hesap bilgisi</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">10</span><h2>Pazarlama</h2><span class="tag birlikte">BİRLİKTE</span><span class="when">bir kısmı şimdiden başlayabilir</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Konumlandırma ve hedef kitle <small>TREYN'i tek cümlede anlatmak</small></span></li>
+    <li><span class="box"></span><span class="t">Sosyal medya hesaplarını açmak <small>Instagram, TikTok, X: kullanıcı adları şimdiden alınsın</small></span></li>
+    <li><span class="box"></span><span class="t">Basın kiti <small>Logo, ekran görüntüleri, kısa hikâye</small></span></li>
+    <li><span class="box"></span><span class="t">Lansman e-postası <small>Sitedeki bekleme listesine</small></span></li>
+    <li><span class="box"></span><span class="t">İçerik üreticileriyle iş birliği şartları <small>Sitedeki başvurular için</small></span></li>
+    <li><span class="box"></span><span class="t">Seyahat toplulukları ve Product Hunt planı</span></li>
+    <li><span class="box"></span><span class="t">Davet programını duyurmak <small>3 arkadaş = 1 ay Plus</small></span></li>
+    <li><span class="box"></span><span class="t">Ölçüm <small>İndirme → ilk kayıt → Plus'a geçiş</small></span></li>
+    <li><span class="box"></span><span class="t">Pazarlama bütçesi</span></li>
+  </ul>
+  <div class="later">Yayından sonra: havalimanı, otel ve lounge partner görüşmeleri</div>
+</section>
+
+<section>
+  <div class="phase"><span class="num">11</span><h2>Yayın</h2><span class="tag birlikte">BİRLİKTE</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">İncelemeye göndermek <small>Abonelikler ekli, "yayını ben başlatacağım" seçili</small></span></li>
+    <li><span class="box"></span><span class="t">Onay gelince lansman günü yayına almak <small>Aşamalı yayın açık</small></span></li>
+    <li><span class="box"></span><span class="t">Siteye "App Store'dan indir" rozeti</span></li>
+    <li><span class="box"></span><span class="t">Lansman e-postası ve sosyal medya paylaşımları</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase"><span class="num">12</span><h2>Yayından sonraki ilk iki hafta</h2><span class="tag birlikte">BİRLİKTE</span></div>
+  <ul>
+    <li><span class="box"></span><span class="t">Hata ve sunucu takibi, destek e-postaları</span></li>
+    <li><span class="box"></span><span class="t">App Store yorumlarına cevap</span></li>
+    <li><span class="box"></span><span class="t">İlk rakamlar <small>Kaç kişi ilk kaydını yaptı, kaçı Plus'a geçti, maliyet ne tuttu</small></span></li>
+    <li><span class="box"></span><span class="t">Sonraki özellikler ve partner görüşmeleri</span></li>
+  </ul>
+</section>
+
+<footer>TREYN · Her madde bitince bu liste güncellenir.</footer>
+</body>
+</html>
