@@ -237,7 +237,10 @@ test("the list releases what it can and says when the rest will be read", option
 
   const body = (await (await imports.request("/", { headers: { authorization: `Bearer ${token}` } })).json()) as {
     items: Array<{ state: string }>;
-    quota: { plan: string; used: number; allowance: number; remaining: number; resetsOn: string };
+    quota: {
+      plan: string; used: number; allowance: number; remaining: number; resetsOn: string;
+      sharedWithFamily: boolean; firstMonth: boolean;
+    };
   };
   const { resetsOn } = await quotaPeriodFor(user.id);
 
@@ -248,6 +251,8 @@ test("the list releases what it can and says when the rest will be read", option
     allowance: MONTHLY_ALLOWANCE.member,
     remaining: 0,
     resetsOn,
+    sharedWithFamily: false,
+    firstMonth: false,
   });
   assert.ok(resetsOn > new Date().toISOString().slice(0, 10), "the reset is in the future");
 });

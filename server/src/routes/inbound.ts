@@ -1,13 +1,16 @@
 import { Hono, type Context } from "hono";
 import type { BodyData } from "hono/utils/body";
 import { createHash } from "node:crypto";
+import { resolvePlan } from "../auth.ts";
 import { emit, queryOne, transaction } from "../db.ts";
-import { chargeOne, quotaPeriodFor } from "../domain/quota-service.ts";
+import { chargeOne, quotaPeriodFor, type QuotaPeriod } from "../domain/quota-service.ts";
 import { env } from "../env.ts";
 import {
+  bookingsIn,
   InboundRejected,
   isParseable,
   MAX_ATTACHMENTS,
+  MAX_FORWARDED_MESSAGES,
   normaliseMailgun,
   normalisePostmark,
   stripForwardPreamble,
@@ -32,6 +35,13 @@ import { contentHash, objectKey, storage } from "../lib/storage.ts";
 
 /** Mailgun's signing keys are 32 hex characters; anything near this short is a paste error. */
 const MIN_SIGNING_KEY_LENGTH = 16;
+
+/**
+ * How much higher 777's hourly limit is. Bulk history import is a stack of forwards in
+ * one sitting — several messages of a hundred bookings each — and the ordinary limit is
+ * set for a leaked address, not for somebody bringing in ten years at once.
+ */
+const BULK_HOURLY_FACTOR = 10;
 
 export const inbound = new Hono();
 
@@ -171,7 +181,9 @@ async function readMailgunAttachments(form: BodyData<{ all: true }>): Promise<In
     if (!key.startsWith("attachment-")) continue;
     for (const part of Array.isArray(value) ? value : [value]) {
       if (!(part instanceof File)) continue;
-      if (out.length >= MAX_ATTACHMENTS) return out;
+      // Room for a bulk forward's hundred emails as well as the ordinary files; the exact
+      // split between the two is `capAttachments`'s, when the message is normalised.
+      if (out.length >= MAX_ATTACHMENTS + MAX_FORWARDED_MESSAGES) return out;
       const bytes = Buffer.from(await part.arrayBuffer());
       out.push({
         name: part.name || "attachment",
@@ -202,7 +214,8 @@ async function accept(c: Context, message: InboundMessage) {
     return c.json({ ok: true, accepted: false });
   }
 
-  const limit = env().INBOUND_HOURLY_LIMIT;
+  const holder = await resolvePlan(user.id);
+  const limit = env().INBOUND_HOURLY_LIMIT * (holder.plan === "tier777" ? BULK_HOURLY_FACTOR : 1);
   const recent = await queryOne<{ count: number }>(
     `SELECT count(*)::int AS count
        FROM import_jobs
@@ -217,24 +230,51 @@ async function accept(c: Context, message: InboundMessage) {
     return c.json({ ok: true, accepted: false, reason: "rate_limited" }, 429);
   }
 
-  const { id, held } = await ingest(user.id, message);
+  // The plan's monthly allowance, counted under the same period the account screen shows
+  // — a family's pool on a family's 777. This path used to charge the calendar month and
+  // never check the allowance at all, so forwarding — the way nearly everyone imports —
+  // was unlimited on every plan.
+  const quota = await quotaPeriodFor(holder);
+
+  const imports: Array<{ id: string; held: boolean }> = [];
+  for (const booking of bookingsIn(message)) {
+    imports.push(await ingest(user.id, booking, quota));
+  }
   // Accepted either way: a held booking is kept, just not read yet. Anything other than a
   // 2xx would have the provider redeliver a message we already have.
-  return c.json({ ok: true, accepted: true, importJobId: id, held });
+  return c.json({
+    ok: true,
+    accepted: true,
+    importJobId: imports[0]!.id,
+    held: imports[0]!.held,
+    imports,
+  });
 }
 
-async function ingest(userId: string, message: InboundMessage): Promise<{ id: string; held: boolean }> {
+/**
+ * One booking into one import.
+ *
+ * A message is one booking even when it carries several attachments: the person forwarded
+ * one booking, and splitting it would charge several units for it. A bulk forward is
+ * several bookings because it is several whole emails — `bookingsIn` has already taken it
+ * apart — and each is charged as the one it is.
+ */
+async function ingest(
+  userId: string,
+  message: InboundMessage,
+  quota: QuotaPeriod,
+): Promise<{ id: string; held: boolean }> {
   const body = stripForwardPreamble(message.text);
   const parseable = message.attachments.filter((a) => isParseable(a.contentType));
 
-  // One message is one import, even when it carries several attachments: the user forwarded
-  // one booking, and splitting it would charge them several quota units for it.
   const documentId = parseable[0] ? await storeAttachment(userId, parseable[0]) : null;
 
   // Idempotency comes from the content itself. A provider that retries a delivery — which
-  // they all do — must not produce a second job.
+  // they all do — must not produce a second job. The document is part of it, so two
+  // e-tickets under the same subject line with nothing else written are two bookings.
+  const document = parseable[0] ? `\n${contentHash(Buffer.from(parseable[0].content, "base64"))}` : "";
   const fingerprint = createHash("sha256")
-    .update(`${userId}\n${message.recipient}\n${message.subject ?? ""}\n${body}`)
+    .update(`${userId}\n${message.recipient}\n${message.subject ?? ""}\n${body}${document}`)
     .digest("hex");
 
   const existing = await queryOne<{ id: string; state: string }>(
@@ -246,20 +286,14 @@ async function ingest(userId: string, message: InboundMessage): Promise<{ id: st
     return { id: existing.id, held: existing.state === "held" };
   }
 
-  // The plan's monthly allowance, counted under the same period the account screen shows.
-  // This path used to charge the calendar month and never check the allowance at all, so
-  // forwarding — the way nearly everyone imports — was unlimited on every plan, and the
-  // counter people were shown was reading a different row from the one being charged.
-  const quota = await quotaPeriodFor(userId);
-
   return transaction(async (tx) => {
-    const charged = await chargeOne(tx, userId, quota);
+    const charged = await chargeOne(tx, quota);
 
     const job = await tx.queryOne<{ id: string }>(
       `INSERT INTO import_jobs
          (user_id, source, state, raw_text, sender_address, document_id, idempotency_key,
-          quota_charged, quota_period)
-       VALUES ($1, 'forwarded_email', $2, $3, $4, $5, $6, $7, $8)
+          quota_charged, quota_period, quota_account_id)
+       VALUES ($1, 'forwarded_email', $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
         userId,
@@ -270,6 +304,7 @@ async function ingest(userId: string, message: InboundMessage): Promise<{ id: st
         `inbound-${fingerprint}`,
         charged,
         charged ? quota.period : null,
+        charged ? quota.accountId : null,
       ],
     );
     if (!job) throw new Error("import job insert returned no row");

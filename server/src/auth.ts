@@ -11,10 +11,19 @@ import { hashSessionToken } from "./lib/crypto.ts";
  * path parameter, which the caller controls.
  */
 
-export interface AuthedUser {
-  id: string;
+export interface AuthedUser extends PlanHolder {
   email: string;
+}
+
+/** Somebody's plan, and where it comes from. */
+export interface PlanHolder {
+  id: string;
   plan: "member" | "plus" | "tier777";
+  /**
+   * The family whose 777 this person is on, when that — not a subscription of their own —
+   * is what gives them their plan. Their imports spend that account's allowance.
+   */
+  familyOwnerId: string | null;
 }
 
 declare module "hono" {
@@ -41,20 +50,11 @@ export const requireAuth: MiddlewareHandler = async (c, next) => {
 export async function resolveSession(token: string): Promise<AuthedUser | null> {
   if (!token) return null;
 
-  // Every live entitlement, not the first one: which of them decides the plan is a rule
-  // about plans, and it lives in `effectiveEntitlement` rather than in an ORDER BY.
-  const row = await queryOne<{ id: string; email: string; entitlements: LiveEntitlement[] | null }>(
-    `SELECT u.id, u.email, e.entitlements
+  const row = await queryOne<PlanRow & { id: string; email: string }>(
+    `SELECT u.id, u.email, ${PLAN_COLUMNS}
        FROM sessions s
        JOIN users u ON u.id = s.user_id
-       LEFT JOIN LATERAL (
-         SELECT json_agg(json_build_object(
-                  'product_id', en.product_id, 'store', en.store, 'valid_until', en.valid_until
-                )) AS entitlements
-           FROM entitlements en
-          WHERE en.user_id = u.id
-            AND ${liveEntitlementSql("en")}
-       ) e ON true
+       ${PLAN_JOINS}
       WHERE s.token_hash = $1
         AND s.revoked_at IS NULL
         AND s.expires_at > now()
@@ -63,8 +63,74 @@ export async function resolveSession(token: string): Promise<AuthedUser | null> 
   );
 
   if (!row) return null;
-  const effective = effectiveEntitlement(row.entitlements ?? []);
-  return { id: row.id, email: row.email, plan: planFor(effective?.product_id ?? null) };
+  return { id: row.id, email: row.email, ...decidePlan(row) };
+}
+
+/**
+ * The plan somebody is on, for work that arrives without a session — a forwarded email,
+ * a store notification. Decided exactly as a signed-in request decides it.
+ */
+export async function resolvePlan(userId: string): Promise<PlanHolder> {
+  const row = await queryOne<PlanRow>(
+    `SELECT ${PLAN_COLUMNS} FROM users u ${PLAN_JOINS} WHERE u.id = $1`,
+    [userId],
+  );
+  return { id: userId, ...decidePlan(row ?? { entitlements: null, family_owner_id: null, family_entitlements: null }) };
+}
+
+export async function planForUser(userId: string): Promise<AuthedUser["plan"]> {
+  return (await resolvePlan(userId)).plan;
+}
+
+// Every live entitlement, not the first one: which of them decides the plan is a rule
+// about plans, and it lives in `effectiveEntitlement` rather than in an ORDER BY. The
+// family's are the owner's own — an owner is never a member of anybody else's family, so
+// there is no chain of families to follow.
+const PLAN_COLUMNS = `e.entitlements, f.owner_id AS family_owner_id, f.entitlements AS family_entitlements`;
+const PLAN_JOINS = `
+       LEFT JOIN LATERAL (
+         SELECT json_agg(json_build_object(
+                  'product_id', en.product_id, 'store', en.store, 'valid_until', en.valid_until
+                )) AS entitlements
+           FROM entitlements en
+          WHERE en.user_id = u.id
+            AND ${liveEntitlementSql("en")}
+       ) e ON true
+       LEFT JOIN LATERAL (
+         SELECT fm.owner_id,
+                (SELECT json_agg(json_build_object(
+                          'product_id', oe.product_id, 'store', oe.store, 'valid_until', oe.valid_until
+                        ))
+                   FROM entitlements oe
+                  WHERE oe.user_id = fm.owner_id
+                    AND ${liveEntitlementSql("oe")}) AS entitlements
+           FROM family_members fm
+           JOIN users o ON o.id = fm.owner_id AND o.deleted_at IS NULL
+          WHERE fm.member_id = u.id
+       ) f ON true`;
+
+interface PlanRow {
+  entitlements: LiveEntitlement[] | null;
+  family_owner_id: string | null;
+  family_entitlements: LiveEntitlement[] | null;
+}
+
+/**
+ * Somebody's own plan, or their family's 777 when that is better.
+ *
+ * A family gives 777 and only 777: it is the plan being shared, and an owner who drops to
+ * Plus stops sharing anything rather than sharing Plus. Somebody whose own plan is already
+ * 777 is on their own, and spends their own allowance, whatever family they are in.
+ */
+export function decidePlan(row: PlanRow): Omit<PlanHolder, "id"> {
+  const own = planFor(effectiveEntitlement(row.entitlements ?? [])?.product_id ?? null);
+  const family = row.family_owner_id
+    ? planFor(effectiveEntitlement(row.family_entitlements ?? [])?.product_id ?? null)
+    : "member";
+  if (family === "tier777" && PLAN_RANK[own] < PLAN_RANK.tier777) {
+    return { plan: "tier777", familyOwnerId: row.family_owner_id };
+  }
+  return { plan: own, familyOwnerId: null };
 }
 
 /** An entitlement that `liveEntitlementSql` let through, as the plan rules need it. */
@@ -84,14 +150,6 @@ export async function liveEntitlements(userId: string): Promise<LiveEntitlement[
         AND ${liveEntitlementSql("en")}`,
     [userId],
   );
-}
-
-/**
- * The plan somebody is on, for work that arrives without a session — a forwarded email,
- * a store notification. Decided exactly as a signed-in request decides it.
- */
-export async function planForUser(userId: string): Promise<AuthedUser["plan"]> {
-  return planFor(effectiveEntitlement(await liveEntitlements(userId))?.product_id ?? null);
 }
 
 const PLAN_RANK: Record<AuthedUser["plan"], number> = { member: 0, plus: 1, tier777: 2 };

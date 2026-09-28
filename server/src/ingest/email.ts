@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { parseEmail } from "./mime.ts";
 
 /**
  * Inbound email handling.
@@ -165,7 +166,7 @@ export function normaliseMailgun(payload: MailgunInbound): InboundMessage {
       ? htmlToText(payload.bodyHtml)
       : (payload.strippedText ?? "");
 
-  const attachments = (payload.attachments ?? []).slice(0, MAX_ATTACHMENTS);
+  const attachments = capAttachments(payload.attachments ?? []);
 
   if (!text.trim() && attachments.length === 0) {
     throw new InboundRejected("empty_message", "Message has no body and no attachments");
@@ -218,6 +219,29 @@ export interface PostmarkInbound {
 
 export const MAX_TEXT_LENGTH = 200_000;
 export const MAX_ATTACHMENTS = 10;
+/**
+ * Whole emails forwarded as attachments, per message. A bulk import is many of these in
+ * one send; each becomes an import of its own and is charged like one.
+ */
+export const MAX_FORWARDED_MESSAGES = 100;
+
+/** A message/rfc822 attachment: an entire email, forwarded inside this one. */
+export function isForwardedMessage(attachment: { name: string; contentType: string }): boolean {
+  const type = attachment.contentType.split(";")[0]!.trim().toLowerCase();
+  return type === "message/rfc822"
+    || (type === "application/octet-stream" && attachment.name.toLowerCase().endsWith(".eml"));
+}
+
+/** Up to ten ordinary attachments and up to a hundred forwarded emails, in the order sent. */
+export function capAttachments<T extends { name: string; contentType: string }>(list: T[]): T[] {
+  let files = 0;
+  let messages = 0;
+  return list.filter((attachment) =>
+    isForwardedMessage(attachment)
+      ? ++messages <= MAX_FORWARDED_MESSAGES
+      : ++files <= MAX_ATTACHMENTS,
+  );
+}
 
 export function normalisePostmark(payload: PostmarkInbound): InboundMessage {
   // `OriginalRecipient` is the envelope address the message was actually delivered to.
@@ -237,15 +261,16 @@ export function normalisePostmark(payload: PostmarkInbound): InboundMessage {
     throw new InboundRejected("empty_message", "Message has no body and no attachments");
   }
 
-  const attachments = (payload.Attachments ?? [])
-    .slice(0, MAX_ATTACHMENTS)
-    .filter((a) => a.Content && a.Name)
-    .map((a) => ({
-      name: sanitiseFilename(a.Name!),
-      contentType: a.ContentType ?? "application/octet-stream",
-      content: a.Content!,
-      byteSize: a.ContentLength ?? Math.floor((a.Content!.length * 3) / 4),
-    }));
+  const attachments = capAttachments(
+    (payload.Attachments ?? [])
+      .filter((a) => a.Content && a.Name)
+      .map((a) => ({
+        name: sanitiseFilename(a.Name!),
+        contentType: a.ContentType ?? "application/octet-stream",
+        content: a.Content!,
+        byteSize: a.ContentLength ?? Math.floor((a.Content!.length * 3) / 4),
+      })),
+  );
 
   const authResults =
     payload.Headers?.find((h) => h.Name?.toLowerCase() === "authentication-results")?.Value ?? null;
@@ -258,6 +283,54 @@ export function normalisePostmark(payload: PostmarkInbound): InboundMessage {
     attachments,
     authResults,
   };
+}
+
+/**
+ * The bookings in a message, one import each.
+ *
+ * Usually that is the message itself. When it carries whole emails as attachments —
+ * "forward as attachment", which is how a mail app sends a stack of old confirmations in
+ * one go — each of those is a booking of its own, and the message around them is only the
+ * envelope: its body is a covering note at best. An envelope whose contents cannot be read
+ * is kept as the one import it is, so the person sees that something arrived.
+ */
+export function bookingsIn(message: InboundMessage): InboundMessage[] {
+  const forwarded = message.attachments.filter(isForwardedMessage);
+  if (forwarded.length === 0) return [message];
+
+  const bookings: InboundMessage[] = [];
+  for (const attachment of forwarded.slice(0, MAX_FORWARDED_MESSAGES)) {
+    let parsed: ReturnType<typeof parseEmail>;
+    try {
+      parsed = parseEmail(Buffer.from(attachment.content, "base64"));
+    } catch (error) {
+      console.warn(`[inbound] a forwarded message could not be read: ${(error as Error).message}`);
+      continue;
+    }
+    // The same rule the providers' own bodies follow: the plain part when there is one.
+    const text = parsed.plain || (parsed.html ? htmlToText(parsed.html) : "");
+    // PDFs first: an e-ticket is the document worth keeping when the body says little.
+    const documents = [...parsed.attachments]
+      .sort((a, b) => Number(b.contentType === "application/pdf") - Number(a.contentType === "application/pdf"))
+      .slice(0, MAX_ATTACHMENTS)
+      .map((a) => ({
+        name: sanitiseFilename(a.name),
+        contentType: a.contentType,
+        content: a.bytes.toString("base64"),
+        byteSize: a.bytes.byteLength,
+      }));
+    if (!text.trim() && documents.length === 0) continue;
+    bookings.push({
+      recipient: message.recipient,
+      // The original sender, as untrusted as any From header, and kept for the same reason.
+      sender: parsed.from?.slice(0, 320) ?? null,
+      subject: parsed.subject?.slice(0, 500) ?? null,
+      text: text.slice(0, MAX_TEXT_LENGTH),
+      attachments: documents,
+      authResults: null,
+    });
+  }
+  return bookings.length > 0 ? bookings : [message];
 }
 
 /**

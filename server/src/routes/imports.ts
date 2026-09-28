@@ -3,8 +3,9 @@ import { z } from "zod";
 import { emit, query, queryOne, transaction } from "../db.ts";
 import { currentUser, requireAuth } from "../auth.ts";
 import { evaluate, shouldCharge } from "../domain/quota.ts";
-import { chargeOne, quotaPeriodFor, releaseHeldImports } from "../domain/quota-service.ts";
+import { chargeOne, quotaPeriodFor, releaseHeldImports, usedIn } from "../domain/quota-service.ts";
 import { PARSER_VERSION } from "../ingest/extract.ts";
+import { hasFamily } from "../domain/family.ts";
 
 /**
  * The import pipeline's HTTP surface.
@@ -41,7 +42,7 @@ imports.post("/", async (c) => {
     return c.json({ id: existing.id, state: existing.state, replayed: true }, 200);
   }
 
-  const quota = await quotaPeriodFor(user.id, user.plan);
+  const quota = await quotaPeriodFor(user);
 
   const charging = shouldCharge({
     source,
@@ -52,16 +53,16 @@ imports.post("/", async (c) => {
   const job = await transaction(async (tx) => {
     // The charge is the check, as on the email path: reading the count first and charging
     // after let two requests in the same moment both spend the last unit.
-    if (charging && !(await chargeOne(tx, user.id, quota))) return null;
+    if (charging && !(await chargeOne(tx, quota))) return null;
 
     const created = await tx.queryOne<{ id: string; state: string }>(
       `INSERT INTO import_jobs
          (user_id, source, document_id, state, parser_version, idempotency_key,
-          quota_charged, quota_period)
-       VALUES ($1, $2, $3, 'received', $4, $5, $6, $7)
+          quota_charged, quota_period, quota_account_id)
+       VALUES ($1, $2, $3, 'received', $4, $5, $6, $7, $8)
        RETURNING id, state`,
       [user.id, source, documentId ?? null, PARSER_VERSION, idempotencyKey, charging,
-       charging ? quota.period : null],
+       charging ? quota.period : null, charging ? quota.accountId : null],
     );
     if (!created) throw new Error("insert returned no row");
 
@@ -77,11 +78,12 @@ imports.post("/", async (c) => {
   });
 
   if (!job) {
-    const usage = await queryOne<{ used: number }>(
-      `SELECT used FROM quota_usage WHERE user_id = $1 AND period_start = $2`,
-      [user.id, quota.period],
-    );
-    const decision = evaluate({ plan: user.plan, used: usage?.used ?? 0, periodStart: quota.period });
+    const decision = evaluate({
+      plan: user.plan,
+      used: await usedIn(quota),
+      periodStart: quota.period,
+      allowance: quota.allowance,
+    });
     return c.json({ error: "quota_exhausted", quota: decision.state }, 402);
   }
 
@@ -201,18 +203,15 @@ imports.post("/:id/confirm", async (c) => {
 
 imports.get("/", async (c) => {
   const user = currentUser(c);
-  const quota = await quotaPeriodFor(user.id, user.plan);
+  const quota = await quotaPeriodFor(user);
 
   // Anything held back for want of allowance is read as soon as there is some — a new
   // period began, or a plan was bought on another device. The archive is fetched on every
   // open, which makes this the moment it is noticed.
   await releaseHeldImports(user.id, quota);
 
-  const usage = await queryOne<{ used: number }>(
-    `SELECT used FROM quota_usage WHERE user_id = $1 AND period_start = $2`,
-    [user.id, quota.period],
-  );
-  const used = usage?.used ?? 0;
+  // The pool's count, on a family's 777: what is left is what everybody has left.
+  const used = await usedIn(quota);
 
   // The draft rides along for anything still waiting on the person, so the review screen
   // is one request rather than one per pending import. Finished and failed jobs do not
@@ -235,6 +234,9 @@ imports.get("/", async (c) => {
       allowance: quota.allowance,
       remaining: Math.max(0, quota.allowance - used),
       resetsOn: quota.resetsOn,
+      // Said so the app can say whose allowance this is, and why this month is larger.
+      sharedWithFamily: quota.accountId !== user.id || (await hasFamily(user.id)),
+      firstMonth: quota.firstMonth,
     },
   });
 });

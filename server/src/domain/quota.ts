@@ -16,6 +16,21 @@ export const MONTHLY_ALLOWANCE: Record<Plan, number> = {
   tier777: 100,
 };
 
+/**
+ * 777's first month: bulk history import.
+ *
+ * A decade of forwarded bookings arrives at once, and at the monthly allowance it would take
+ * a year to read. So the first month on 777 reads up to this many — once per account, and
+ * one pool for a family like every other month (docs/economics.md). The cost is bounded:
+ * about $3.50 of reading, once.
+ */
+export const FIRST_MONTH_777_ALLOWANCE = 500;
+
+/** How many documents a month this plan reads, in the first month on 777 or any other. */
+export function allowanceFor(plan: Plan, firstMonthOf777 = false): number {
+  return plan === "tier777" && firstMonthOf777 ? FIRST_MONTH_777_ALLOWANCE : MONTHLY_ALLOWANCE[plan];
+}
+
 export interface QuotaState {
   plan: Plan;
   periodStart: string; // YYYY-MM-DD
@@ -67,8 +82,10 @@ export function evaluate(params: {
   plan: Plan;
   used: number;
   periodStart: string;
+  /** When it is not the plan's usual monthly figure — 777's first month. */
+  allowance?: number;
 }): QuotaDecision {
-  const allowance = MONTHLY_ALLOWANCE[params.plan];
+  const allowance = params.allowance ?? MONTHLY_ALLOWANCE[params.plan];
   const remaining = Math.max(0, allowance - params.used);
   const state: QuotaState = {
     plan: params.plan,

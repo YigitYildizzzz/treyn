@@ -3,8 +3,8 @@ import { query, queryOne, transaction } from "../db.ts";
 import { currentUser, effectiveEntitlement, liveEntitlements, requireAuth } from "../auth.ts";
 import { generateCalendarToken, generateImportAddress, hashSessionToken } from "../lib/crypto.ts";
 import { env } from "../env.ts";
-import { billingAnchorDay } from "../domain/billing-anchor.ts";
-import { evaluate, periodStart } from "../domain/quota.ts";
+import { familyView, leaveAllFamilies } from "../domain/family.ts";
+import { quotaPeriodFor, usedIn } from "../domain/quota-service.ts";
 import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
 import { walletAvailable } from "./wallet.ts";
 
@@ -35,13 +35,10 @@ account.get("/", async (c) => {
   );
   if (!profile) return c.json({ error: "not_found" }, 404);
 
-  const anchorDay = await billingAnchorDay(user.id);
-  const period = periodStart(new Date(), anchorDay);
-  const usage = await queryOne<{ used: number }>(
-    `SELECT used FROM quota_usage WHERE user_id = $1 AND period_start = $2`,
-    [user.id, period],
-  );
-  const quota = evaluate({ plan: user.plan, used: usage?.used ?? 0, periodStart: period });
+  // On a family's 777 this is the family's pool: the owner's allowance, on the owner's day.
+  const quota = await quotaPeriodFor(user);
+  const used = await usedIn(quota);
+  const family = await familyView(user);
 
   // The same entitlement plan resolution chose, so the screen names what is actually
   // paying for the plan it shows.
@@ -76,15 +73,22 @@ account.get("/", async (c) => {
     plan: user.plan,
     // Named so the app can say "earned by inviting friends" rather than "Plus", which
     // would leave somebody wondering what they are paying for.
-    planSource: entitlement?.store === "treyn" ? "referral" : entitlement ? "store" : "free",
-    planRenewsAt: renewsAt,
+    // "family" when the plan is somebody else's 777: nothing of this person's own is
+    // paying for it, and nothing of theirs renews.
+    planSource: user.familyOwnerId
+      ? "family"
+      : entitlement?.store === "treyn" ? "referral" : entitlement ? "store" : "free",
+    planRenewsAt: user.familyOwnerId ? null : renewsAt,
     quota: {
-      used: quota.state.used,
-      allowance: quota.state.allowance,
-      remaining: quota.state.remaining,
-      resetsOnDay: anchorDay,
-      periodStart: quota.state.periodStart,
+      used,
+      allowance: quota.allowance,
+      remaining: Math.max(0, quota.allowance - used),
+      resetsOnDay: quota.anchorDay,
+      periodStart: quota.period,
+      sharedWithFamily: quota.accountId !== user.id || family.members.length > 0,
+      firstMonth: quota.firstMonth,
     },
+    family,
     archive: {
       journeys: Number(counts?.journeys ?? 0),
       records: Number(counts?.segments ?? 0) + Number(counts?.stays ?? 0),
@@ -262,6 +266,9 @@ account.post("/delete", async (c) => {
 
   await transaction(async (tx) => {
     await tx.query(`UPDATE users SET deleted_at = now() WHERE id = $1`, [user.id]);
+    // Out of any family at once: a member's seat is free, and an owner's family goes back
+    // to their own plans rather than sharing an account that no longer exists.
+    await leaveAllFamilies(tx, user.id);
     await tx.query(
       `UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
       [user.id],

@@ -118,12 +118,12 @@ async function onImportReceived(event: OutboxEvent): Promise<void> {
  */
 async function failAndRefund(jobId: string, detail: string): Promise<void> {
   await transaction(async (tx) => {
-    const job = await tx.queryOne<{ user_id: string; quota_period: string | null }>(
+    const job = await tx.queryOne<{ account_id: string; quota_period: string | null }>(
       `UPDATE import_jobs
           SET state = 'failed', error_code = 'extraction_failed', error_detail = $2,
               quota_charged = false, updated_at = now()
         WHERE id = $1 AND quota_charged
-        RETURNING user_id, quota_period`,
+        RETURNING COALESCE(quota_account_id, user_id) AS account_id, quota_period`,
       [jobId, detail],
     );
 
@@ -142,11 +142,12 @@ async function failAndRefund(jobId: string, detail: string): Promise<void> {
 
     if (!job.quota_period) return;
 
+    // Back to the allowance it came out of — a family's pool, when it was a family's.
     await tx.query(
       `UPDATE quota_usage
           SET used = greatest(used - 1, 0)
         WHERE user_id = $1 AND period_start = $2`,
-      [job.user_id, job.quota_period],
+      [job.account_id, job.quota_period],
     );
   });
 }
