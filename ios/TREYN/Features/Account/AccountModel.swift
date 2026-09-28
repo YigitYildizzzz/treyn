@@ -62,6 +62,22 @@ final class AccountModel {
         }
     }
 
+    /// The calendar feed's address, set up on first use. Nil if it could not be reached.
+    func calendarLink(reset: Bool = false) async -> URL? {
+        errorMessage = nil
+        do throws(APIError) {
+            let link = reset
+                ? try await session.client.resetCalendar()
+                : try await session.client.setUpCalendar()
+            await load(force: true)
+            return URL(string: link.url)
+        } catch {
+            session.handleExpiry(error)
+            errorMessage = error.message
+            return nil
+        }
+    }
+
     func signOut() async {
         guard busyAction == nil else { return }
         busyAction = .signOut

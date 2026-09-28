@@ -20,6 +20,7 @@ struct AccountView: View {
     @State private var addressCopied = false
     @State private var showingDeleteConfirmation = false
     @State private var showingResetConfirmation = false
+    @State private var showingCalendarReset = false
     @State private var showingPlans = false
     @State private var isExporting = false
     @State private var exportedFile: URL?
@@ -32,6 +33,7 @@ struct AccountView: View {
                     if let account = model?.account {
                         identity(account)
                         plan(account)
+                        calendarSection(account)
                         importAddressSection(account)
                         connections
                         privacy
@@ -222,6 +224,69 @@ struct AccountView: View {
     }
 
     // MARK: Import address
+
+    // MARK: Calendar
+
+    /// Trips in the phone's own calendar: upcoming legs with reminders, and a look back on
+    /// each trip's anniversary. Subscribed once; the calendar keeps itself up to date.
+    private func calendarSection(_ account: AccountDTO) -> some View {
+        let calendar = account.calendar
+        return VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "Calendar")
+            VStack(spacing: 0) {
+                if calendar?.included == true {
+                    Row(
+                        title: calendar?.url == nil ? "Add your trips to Calendar" : "Add to Calendar again",
+                        detail: "Upcoming trips with reminders, and a look back on the anniversary of each one.",
+                        value: nil,
+                        chevron: true,
+                    ) {
+                        Task { await subscribeToCalendar(reset: false) }
+                    }
+                    if calendar?.url != nil {
+                        Hairline(inset: Space.l)
+                        Row(
+                            title: "Reset calendar link",
+                            detail: "The old link stops updating. Add it to Calendar again afterwards.",
+                            value: nil,
+                        ) {
+                            showingCalendarReset = true
+                        }
+                    }
+                } else {
+                    Row(
+                        title: "Your trips in Calendar",
+                        detail: "Upcoming trips with reminders, and a look back each year. Comes with Plus.",
+                        value: "Plus",
+                        chevron: true,
+                    ) {
+                        showingPlans = true
+                    }
+                }
+            }
+            .cardSurface()
+        }
+        .confirmationDialog(
+            "Reset the calendar link?",
+            isPresented: $showingCalendarReset,
+            titleVisibility: .visible,
+        ) {
+            Button("Reset and add again") {
+                Task { await subscribeToCalendar(reset: true) }
+            }
+        } message: {
+            Text("Anything subscribed to the old link stops updating.")
+        }
+    }
+
+    /// `webcal://` is what makes iOS offer to subscribe, rather than download a file once.
+    private func subscribeToCalendar(reset: Bool) async {
+        guard let link = await model?.calendarLink(reset: reset),
+              var components = URLComponents(url: link, resolvingAgainstBaseURL: false)
+        else { return }
+        components.scheme = "webcal"
+        if let webcal = components.url { openURL(webcal) }
+    }
 
     private func importAddressSection(_ account: AccountDTO) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {

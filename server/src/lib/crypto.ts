@@ -126,3 +126,8 @@ export function hashLoginCode(email: string, code: string): string {
     .update(`login:${email.trim().toLowerCase()}:${code}`)
     .digest("hex");
 }
+
+/** A calendar feed's address, and its only credential: 32 characters, URL-safe. */
+export function generateCalendarToken(): string {
+  return randomBytes(24).toString("base64url");
+}

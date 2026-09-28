@@ -36,6 +36,12 @@ const Schema = z.object({
   INBOUND_HOURLY_LIMIT: z.coerce.number().int().positive().default(60),
 
   /**
+   * Where this API is reached from outside, for links it hands out that something other
+   * than the app will open — a calendar subscription, polled by the calendar itself.
+   */
+  PUBLIC_API_URL: z.string().url().default("https://api.treyn.app"),
+
+  /**
    * Mailgun's HTTP webhook signing key (not the sending API key). Without it the Mailgun
    * route refuses every request, the same way the Postmark one does without its secret:
    * an unauthenticated write path into someone's archive is not something to leave open

@@ -56,6 +56,18 @@ nonisolated struct APIClient: Sendable {
         )
     }
 
+    /// Set up the calendar feed, or get the one already set up. Plus.
+    func setUpCalendar() async throws(APIError) -> CalendarLinkDTO {
+        struct Empty: Encodable {}
+        return try await postEncodable("v1/account/calendar", body: Empty())
+    }
+
+    /// A new calendar address; the old one stops updating.
+    func resetCalendar() async throws(APIError) -> CalendarLinkDTO {
+        struct Empty: Encodable {}
+        return try await postEncodable("v1/account/calendar/reset", body: Empty())
+    }
+
     /// Add a record typed in by hand.
     ///
     /// A refusal comes back as an outcome carrying the server's reason rather than as an

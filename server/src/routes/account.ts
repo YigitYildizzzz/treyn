@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { query, queryOne, transaction } from "../db.ts";
 import { currentUser, effectiveEntitlement, liveEntitlements, requireAuth } from "../auth.ts";
-import { generateImportAddress, hashSessionToken } from "../lib/crypto.ts";
+import { generateCalendarToken, generateImportAddress, hashSessionToken } from "../lib/crypto.ts";
+import { env } from "../env.ts";
 import { billingAnchorDay } from "../domain/billing-anchor.ts";
 import { evaluate, periodStart } from "../domain/quota.ts";
 import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
@@ -27,8 +28,9 @@ account.get("/", async (c) => {
     display_name: string | null;
     import_address: string;
     created_at: string;
+    calendar_token: string | null;
   }>(
-    `SELECT email, display_name, import_address, created_at FROM users WHERE id = $1`,
+    `SELECT email, display_name, import_address, created_at, calendar_token FROM users WHERE id = $1`,
     [user.id],
   );
   if (!profile) return c.json({ error: "not_found" }, 404);
@@ -92,6 +94,12 @@ account.get("/", async (c) => {
     capabilities: {
       wallet: walletAvailable(),
     },
+    // Trips in the phone's own calendar. A Plus feature: `included` says whether this
+    // plan has it, `url` whether it has been set up.
+    calendar: {
+      included: user.plan !== "member",
+      url: profile.calendar_token ? calendarUrl(profile.calendar_token) : null,
+    },
     status: {
       tier: status.tier,
       points: status.points,
@@ -100,6 +108,43 @@ account.get("/", async (c) => {
       progress: status.progress,
     },
   });
+});
+
+function calendarUrl(token: string): string {
+  return `${env().PUBLIC_API_URL}/v1/calendar/${token}.ics`;
+}
+
+/** Set up the calendar feed, or return the existing one. Plus. */
+account.post("/calendar", async (c) => {
+  const user = currentUser(c);
+  if (user.plan === "member") return c.json({ error: "plus_required" }, 402);
+  const row = await queryOne<{ calendar_token: string }>(
+    `UPDATE users SET calendar_token = COALESCE(calendar_token, $2)
+      WHERE id = $1 RETURNING calendar_token`,
+    [user.id, generateCalendarToken()],
+  );
+  return c.json({ url: calendarUrl(row!.calendar_token) });
+});
+
+/**
+ * A new address for the feed. Every subscription to the old one stops updating — the
+ * answer to a link that ended up somewhere it should not have.
+ */
+account.post("/calendar/reset", async (c) => {
+  const user = currentUser(c);
+  if (user.plan === "member") return c.json({ error: "plus_required" }, 402);
+  const row = await queryOne<{ calendar_token: string }>(
+    `UPDATE users SET calendar_token = $2 WHERE id = $1 RETURNING calendar_token`,
+    [user.id, generateCalendarToken()],
+  );
+  return c.json({ url: calendarUrl(row!.calendar_token) });
+});
+
+/** Turn the feed off. On any plan: stopping something must never need a subscription. */
+account.delete("/calendar", async (c) => {
+  const user = currentUser(c);
+  await queryOne(`UPDATE users SET calendar_token = NULL WHERE id = $1 RETURNING id`, [user.id]);
+  return c.json({ ok: true });
 });
 
 /**

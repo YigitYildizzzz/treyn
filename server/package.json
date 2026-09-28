@@ -10,7 +10,8 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "start": "sh bin/start.sh",
     "migrate": "node --env-file-if-exists=.env src/lib/migrate.ts",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "test:db": "ANTHROPIC_API_KEY= node --env-file=.env --test --test-concurrency=1 test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "seed": "node --env-file-if-exists=.env src/lib/seed.ts",
     "worker": "node --env-file-if-exists=.env src/queue/worker.ts"

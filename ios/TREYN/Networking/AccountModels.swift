@@ -31,6 +31,18 @@ nonisolated struct StatusDTO: Decodable, Sendable {
     let progress: Double
 }
 
+/// Trips in the phone's own calendar, a Plus feature.
+nonisolated struct CalendarDTO: Decodable, Sendable {
+    /// Whether this plan has it.
+    let included: Bool
+    /// The feed's address once it has been set up; nil before.
+    let url: String?
+}
+
+nonisolated struct CalendarLinkDTO: Decodable, Sendable {
+    let url: String
+}
+
 nonisolated struct CapabilitiesDTO: Decodable, Sendable {
     /// False until the Apple Developer account's pass certificate is on the server.
     let wallet: Bool
@@ -51,6 +63,8 @@ nonisolated struct AccountDTO: Decodable, Sendable {
     let status: StatusDTO
     /// What the server can do for this account right now.
     let capabilities: CapabilitiesDTO
+    /// Optional so an account answer from before the calendar still decodes.
+    let calendar: CalendarDTO?
 
     /// What to call someone when they have not told us their name.
     ///
