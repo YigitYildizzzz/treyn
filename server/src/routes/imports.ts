@@ -6,6 +6,7 @@ import { evaluate, shouldCharge } from "../domain/quota.ts";
 import { chargeOne, quotaPeriodFor, releaseHeldImports, usedIn } from "../domain/quota-service.ts";
 import { PARSER_VERSION } from "../ingest/extract.ts";
 import { hasFamily } from "../domain/family.ts";
+import { AI_PROVIDER, hasAiConsent } from "../domain/ai-consent.ts";
 
 /**
  * The import pipeline's HTTP surface.
@@ -43,6 +44,12 @@ imports.post("/", async (c) => {
   }
 
   const quota = await quotaPeriodFor(user);
+
+  // Anything that is read goes to our AI provider, which needs the person's permission.
+  // Said as its own answer, so the app can ask for it rather than show a failure.
+  if (source !== "manual" && !(await hasAiConsent(user.id))) {
+    return c.json({ error: "ai_consent_required", provider: AI_PROVIDER }, 409);
+  }
 
   const charging = shouldCharge({
     source,
@@ -238,5 +245,7 @@ imports.get("/", async (c) => {
       sharedWithFamily: quota.accountId !== user.id || (await hasFamily(user.id)),
       firstMonth: quota.firstMonth,
     },
+    // Whether bookings may be read, and by whom: the app asks before the first one.
+    aiConsent: { granted: await hasAiConsent(user.id), provider: AI_PROVIDER },
   });
 });

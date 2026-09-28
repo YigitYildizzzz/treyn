@@ -4,6 +4,8 @@ import { currentUser, effectiveEntitlement, liveEntitlements, requireAuth } from
 import { generateCalendarToken, generateImportAddress, hashSessionToken } from "../lib/crypto.ts";
 import { env } from "../env.ts";
 import { familyView, leaveAllFamilies } from "../domain/family.ts";
+import { AI_PROVIDER, hasAiConsent, setAiConsent } from "../domain/ai-consent.ts";
+import { z } from "zod";
 import { quotaPeriodFor, usedIn } from "../domain/quota-service.ts";
 import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
 import { walletAvailable } from "./wallet.ts";
@@ -104,6 +106,8 @@ account.get("/", async (c) => {
       included: user.plan !== "member",
       url: profile.calendar_token ? calendarUrl(profile.calendar_token) : null,
     },
+    // Whether bookings may be read by our AI provider, and which provider that is.
+    aiConsent: { granted: await hasAiConsent(user.id), provider: AI_PROVIDER },
     status: {
       tier: status.tier,
       points: status.points,
@@ -149,6 +153,20 @@ account.delete("/calendar", async (c) => {
   const user = currentUser(c);
   await queryOne(`UPDATE users SET calendar_token = NULL WHERE id = $1 RETURNING id`, [user.id]);
   return c.json({ ok: true });
+});
+
+const Consent = z.object({ granted: z.boolean() });
+
+/**
+ * Give or withdraw permission to have bookings read by our AI provider. Withdrawing is
+ * as easy as giving: bookings forwarded afterwards wait, unread, until it is given again.
+ */
+account.post("/ai-consent", async (c) => {
+  const user = currentUser(c);
+  const body = Consent.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid_request" }, 400);
+  const { released } = await setAiConsent(user.id, body.data.granted);
+  return c.json({ granted: body.data.granted, provider: AI_PROVIDER, released });
 });
 
 /**

@@ -121,6 +121,14 @@ export async function releaseHeldImports(userId: string, known?: QuotaPeriod): P
   );
   if (!any) return 0;
 
+  // Released means read, and reading needs permission. Held bookings of somebody who has
+  // withdrawn it stay where they are.
+  const permitted = await queryOne<{ granted: boolean }>(
+    `SELECT ai_consent_at IS NOT NULL AS granted FROM users WHERE id = $1`,
+    [userId],
+  );
+  if (!permitted?.granted) return 0;
+
   const quota = known ?? (await quotaPeriodFor(userId));
 
   return transaction(async (tx) => {

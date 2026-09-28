@@ -9,6 +9,7 @@ struct JourneysView: View {
     @State private var showingFilters = false
     @State private var showingAccount = false
     @State private var showingPlans = false
+    @State private var showingConsent = false
 
     /// Documents read and waiting on the person. Distinct from the review banner below,
     /// which is about uncertain fields in records already filed.
@@ -90,6 +91,40 @@ struct JourneysView: View {
         // on the way back and the banner turns into drafts to review.
         .sheet(isPresented: $showingPlans, onDismiss: reload) {
             PlansView()
+        }
+    }
+
+    /// Bookings that arrived before the person allowed them to be read. Nothing has been
+    /// sent anywhere; this is where the question is asked.
+    private var consentBanner: some View {
+        let count = archive.awaitingConsent.count
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack(alignment: .top, spacing: Space.m) {
+                Image(systemName: "hand.raised.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Palette.navy)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(count == 1 ? "1 booking is waiting for your permission"
+                                    : "\(count) bookings are waiting for your permission")
+                        .font(Type.bodyEmphasis)
+                        .foregroundStyle(Palette.ink)
+                    Text("They're kept, unread, until you allow TREYN to read bookings with AI.")
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button("Review and allow") { showingConsent = true }
+                .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(Palette.navy.opacity(0.07))
+        )
+        .sheet(isPresented: $showingConsent) {
+            AIConsentView()
         }
     }
 
@@ -284,6 +319,11 @@ struct JourneysView: View {
 
                     if !archive.pendingImports.isEmpty {
                         pendingImportsBanner
+                            .padding(.horizontal, Space.gutter)
+                    }
+
+                    if !archive.awaitingConsent.isEmpty {
+                        consentBanner
                             .padding(.horizontal, Space.gutter)
                     }
 

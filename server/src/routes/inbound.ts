@@ -3,6 +3,7 @@ import type { BodyData } from "hono/utils/body";
 import { createHash } from "node:crypto";
 import { resolvePlan } from "../auth.ts";
 import { emit, queryOne, transaction } from "../db.ts";
+import { hasAiConsent } from "../domain/ai-consent.ts";
 import { chargeOne, quotaPeriodFor, type QuotaPeriod } from "../domain/quota-service.ts";
 import { env } from "../env.ts";
 import {
@@ -235,10 +236,13 @@ async function accept(c: Context, message: InboundMessage) {
   // never check the allowance at all, so forwarding — the way nearly everyone imports —
   // was unlimited on every plan.
   const quota = await quotaPeriodFor(holder);
+  // Read only with the person's permission to send it to our AI provider. Without it the
+  // bookings are kept, unread and uncharged, until they give it.
+  const permitted = await hasAiConsent(user.id);
 
   const imports: Array<{ id: string; held: boolean }> = [];
   for (const booking of bookingsIn(message)) {
-    imports.push(await ingest(user.id, booking, quota));
+    imports.push(await ingest(user.id, booking, quota, permitted));
   }
   // Accepted either way: a held booking is kept, just not read yet. Anything other than a
   // 2xx would have the provider redeliver a message we already have.
@@ -263,6 +267,7 @@ async function ingest(
   userId: string,
   message: InboundMessage,
   quota: QuotaPeriod,
+  permitted: boolean,
 ): Promise<{ id: string; held: boolean }> {
   const body = stripForwardPreamble(message.text);
   const parseable = message.attachments.filter((a) => isParseable(a.contentType));
@@ -287,7 +292,8 @@ async function ingest(
   }
 
   return transaction(async (tx) => {
-    const charged = await chargeOne(tx, quota);
+    const charged = permitted && (await chargeOne(tx, quota));
+    const state = !permitted ? "awaiting_consent" : charged ? "received" : "held";
 
     const job = await tx.queryOne<{ id: string }>(
       `INSERT INTO import_jobs
@@ -297,7 +303,7 @@ async function ingest(
        RETURNING id`,
       [
         userId,
-        charged ? "received" : "held",
+        state,
         body || null,
         message.sender,
         documentId,
@@ -310,8 +316,12 @@ async function ingest(
     if (!job) throw new Error("import job insert returned no row");
 
     if (!charged) {
-      // Kept, not read: see `releaseHeldImports` for when it is.
-      console.log(`[inbound] allowance used for ${quota.period}; holding job ${job.id}`);
+      // Kept, not read: see `setAiConsent` and `releaseHeldImports` for when it is.
+      console.log(
+        permitted
+          ? `[inbound] allowance used for ${quota.period}; holding job ${job.id}`
+          : `[inbound] no permission to read yet; keeping job ${job.id}`,
+      );
       return { id: job.id, held: true };
     }
 

@@ -7,6 +7,7 @@
  * half-applied.
  */
 
+import { hasAiConsent } from "../domain/ai-consent.ts";
 import type { Tx } from "../db.ts";
 import { query, queryOne, transaction } from "../db.ts";
 import { runOnce, type OutboxEvent } from "./outbox.ts";
@@ -55,6 +56,13 @@ async function onImportReceived(event: OutboxEvent): Promise<void> {
 
   if (!job) return; // The job was deleted; there is nothing left to do.
   if (job.state !== "received") return; // Already moved on.
+
+  // The last check before anything leaves for the model: permission may have been
+  // withdrawn since this was queued, or some path may have queued it without asking.
+  if (!(await hasAiConsent(job.user_id))) {
+    await parkForConsent(jobId);
+    return;
+  }
 
   await query(`UPDATE import_jobs SET state = 'extracting', updated_at = now() WHERE id = $1`, [jobId]);
 
@@ -107,6 +115,30 @@ async function onImportReceived(event: OutboxEvent): Promise<void> {
     await failAndRefund(jobId, (error as Error).message.slice(0, 1000));
     throw error;
   }
+}
+
+/**
+ * Put an import back to wait for permission, unread, and give back the unit it charged:
+ * reading it was never allowed, so it was never a document read.
+ */
+async function parkForConsent(jobId: string): Promise<void> {
+  await transaction(async (tx) => {
+    const job = await tx.queryOne<{ account_id: string; quota_period: string | null; charged: boolean }>(
+      `UPDATE import_jobs j
+          SET state = 'awaiting_consent', quota_charged = false, updated_at = now()
+         FROM (SELECT quota_charged AS charged FROM import_jobs WHERE id = $1) before
+        WHERE j.id = $1
+        RETURNING COALESCE(j.quota_account_id, j.user_id) AS account_id, j.quota_period, before.charged`,
+      [jobId],
+    );
+    if (!job?.charged || !job.quota_period) return;
+    await tx.query(
+      `UPDATE quota_usage SET used = greatest(used - 1, 0)
+        WHERE user_id = $1 AND period_start = $2`,
+      [job.account_id, job.quota_period],
+    );
+  });
+  console.log(`[handler] import ${jobId} waits for permission to be read`);
 }
 
 /**

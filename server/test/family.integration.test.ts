@@ -44,7 +44,7 @@ interface Person { id: string; address: string; token: string }
 async function person(productId?: string): Promise<Person> {
   const address = generateImportAddress();
   const row = await queryOne<{ id: string }>(
-    `INSERT INTO users (email, import_address) VALUES ($1, $2) RETURNING id`,
+    `INSERT INTO users (email, import_address, ai_consent_at) VALUES ($1, $2, now()) RETURNING id`,
     [`family-${crypto.randomUUID()}@treyn.app`, address],
   );
   users.push(row!.id);

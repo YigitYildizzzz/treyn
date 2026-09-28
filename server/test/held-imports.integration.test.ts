@@ -42,7 +42,8 @@ after(async () => {
 async function newUser(): Promise<{ id: string; address: string }> {
   const address = generateImportAddress();
   const row = await queryOne<{ id: string }>(
-    `INSERT INTO users (email, import_address) VALUES ($1, $2) RETURNING id`,
+    // With permission to read bookings: what is held here is held for allowance alone.
+    `INSERT INTO users (email, import_address, ai_consent_at) VALUES ($1, $2, now()) RETURNING id`,
     [`held-${crypto.randomUUID()}@treyn.app`, address],
   );
   users.push(row!.id);

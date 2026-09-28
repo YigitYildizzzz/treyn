@@ -71,6 +71,10 @@ final class Archive {
     /// Shown, because a forwarded booking that silently goes nowhere is one somebody
     /// assumes we lost.
     private(set) var heldImports: [ImportJobDTO] = []
+    /// Forwarded before the person allowed bookings to be read. Kept, unread.
+    private(set) var awaitingConsent: [ImportJobDTO] = []
+    /// Nil until the server has said; the app asks only once it knows the answer is no.
+    private(set) var aiConsent: AIConsentDTO?
     private(set) var importQuota: ImportQuotaDTO?
 
     /// Defaults to empty, not to sample data. A screen that renders invented journeys when
@@ -105,6 +109,8 @@ final class Archive {
             journeys = []
             pendingImports = []
             heldImports = []
+            awaitingConsent = []
+            aiConsent = nil
             importQuota = nil
             showingCopyFrom = nil
             lastLoadedAt = nil
@@ -131,6 +137,8 @@ final class Archive {
             let importList = try await importDTOs
             pendingImports = importList.items.filter(\.isWaitingForReview)
             heldImports = importList.items.filter(\.isHeld)
+            awaitingConsent = importList.items.filter(\.isAwaitingConsent)
+            aiConsent = importList.aiConsent
             importQuota = importList.quota
             showingCopyFrom = nil
             lastLoadedAt = .now

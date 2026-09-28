@@ -93,6 +93,8 @@ nonisolated struct ImportJobDTO: Decodable, Sendable, Identifiable {
     var isWaitingForReview: Bool { state == "draft_ready" && draft != nil }
     /// Arrived after the month's allowance was used. Kept, not read yet.
     var isHeld: Bool { state == "held" }
+    /// Arrived before the person allowed bookings to be read. Kept, not read, not counted.
+    var isAwaitingConsent: Bool { state == "awaiting_consent" }
     var records: [DraftRecordDTO] { draft?.records ?? [] }
     var total: DraftTotalDTO? { draft?.total }
 }
@@ -101,6 +103,15 @@ nonisolated struct ImportListDTO: Decodable, Sendable {
     let items: [ImportJobDTO]
     /// Optional so an older server that does not send it still decodes.
     let quota: ImportQuotaDTO?
+    /// Optional for the same reason.
+    let aiConsent: AIConsentDTO?
+}
+
+/// Whether bookings may be read by the AI model that reads them, and whose model it is.
+nonisolated struct AIConsentDTO: Codable, Sendable, Equatable {
+    let granted: Bool
+    /// "Anthropic": said by name in the app, because "a third party" tells nobody anything.
+    let provider: String
 }
 
 /// The month's allowance, as the list reports it.

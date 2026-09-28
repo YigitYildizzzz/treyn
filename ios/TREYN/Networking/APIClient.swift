@@ -257,6 +257,14 @@ nonisolated struct APIClient: Sendable {
         try await postEncodable("v1/referrals/claim", body: ClaimInviteBody(code: code))
     }
 
+    // MARK: Reading with AI
+
+    /// Give or withdraw permission to have bookings read by the AI provider.
+    func setAIConsent(granted: Bool) async throws(APIError) -> AIConsentDTO {
+        struct Body: Encodable, Sendable { let granted: Bool }
+        return try await postEncodable("v1/account/ai-consent", body: Body(granted: granted))
+    }
+
     // MARK: Family
 
     func family() async throws(APIError) -> FamilyDTO {

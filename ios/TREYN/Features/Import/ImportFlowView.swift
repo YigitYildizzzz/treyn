@@ -6,12 +6,14 @@ struct ImportFlowView: View {
     @Environment(Archive.self) private var archive
     @State private var copied = false
     @State private var showingManual = false
+    @State private var showingConsent = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     intro
+                    if archive.aiConsent?.granted == false { consentCard }
                     primaryMethods
                     manual
                     connections
@@ -118,6 +120,31 @@ struct ImportFlowView: View {
             .buttonStyle(Pressable(scale: 0.985))
         }
         .animation(.snappy(duration: 0.2), value: copied)
+    }
+
+    // MARK: Permission
+    //
+    // Asked here, before the first booking is forwarded, rather than discovered afterwards
+    // as a booking that never turned into a draft.
+
+    private var consentCard: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Text("Before we read your bookings")
+                .font(Type.bodyEmphasis)
+                .foregroundStyle(Palette.ink)
+            Text("Forwarded bookings are read by an AI model from \(archive.aiConsent?.provider ?? "Anthropic"). We ask once, and only read them with your permission.")
+                .font(Type.callout)
+                .foregroundStyle(Palette.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Read how it works") { showingConsent = true }
+                .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .sheet(isPresented: $showingConsent) {
+            AIConsentView()
+        }
     }
 
     // MARK: Account connections

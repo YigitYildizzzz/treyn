@@ -23,6 +23,8 @@ struct AccountView: View {
     @State private var showingCalendarReset = false
     @State private var showingPlans = false
     @State private var showingFamily = false
+    @State private var showingConsent = false
+    @State private var showingConsentOff = false
     @State private var isExporting = false
     @State private var exportedFile: URL?
     @State private var exportError: String?
@@ -488,6 +490,17 @@ struct AccountView: View {
                         .padding(.bottom, Space.s)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let consent = model?.account?.aiConsent {
+                    Hairline(inset: Space.l)
+                    Row(
+                        title: "Reading bookings with AI",
+                        detail: LocalizedStringKey("Forwarded bookings are read by \(consent.provider)'s model"),
+                        value: consent.granted ? "On" : "Off",
+                        chevron: true,
+                    ) {
+                        if consent.granted { showingConsentOff = true } else { showingConsent = true }
+                    }
+                }
                 Hairline(inset: Space.l)
                 StatusRow(
                     title: "Stored documents",
@@ -496,6 +509,28 @@ struct AccountView: View {
                 )
             }
             .cardSurface()
+        }
+        .sheet(isPresented: $showingConsent) {
+            AIConsentView { _ in Task { await model?.load(force: true) } }
+        }
+        .confirmationDialog(
+            "Stop reading bookings with AI?",
+            isPresented: $showingConsentOff,
+            titleVisibility: .visible,
+        ) {
+            Button("Turn off", role: .destructive) {
+                Task {
+                    do throws(APIError) {
+                        _ = try await appSession.client.setAIConsent(granted: false)
+                    } catch {
+                        appSession.handleExpiry(error)
+                    }
+                    await model?.load(force: true)
+                    await archive.load(using: appSession, force: true)
+                }
+            }
+        } message: {
+            Text("Bookings you forward from now on are kept, unread, until you turn it on again. Nothing already in your archive changes.")
         }
     }
 
@@ -527,8 +562,12 @@ struct AccountView: View {
             SectionHeader(title: "Support")
 
             VStack(spacing: 0) {
+                Row(title: "Help", detail: "Answers to what people ask most", value: nil, chevron: true) {
+                    openURL(URL(string: "https://treyn.app/support")!)
+                }
+                Hairline(inset: Space.l)
                 Row(title: "Contact us", detail: nil, value: nil, chevron: true) {
-                    openURL(URL(string: "mailto:hello@treyn.app")!)
+                    if let mail = supportMail { openURL(mail) }
                 }
                 Hairline(inset: Space.l)
                 Row(title: "Terms", detail: nil, value: nil, chevron: true) {
@@ -541,6 +580,17 @@ struct AccountView: View {
             }
             .cardSurface()
         }
+    }
+
+    /// A message to support, marked when it comes from 777 so it is answered first — the
+    /// priority support the plan promises, kept by the subject line anyone can read.
+    private var supportMail: URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = "support@treyn.app"
+        let is777 = model?.account?.plan == "tier777"
+        components.queryItems = [URLQueryItem(name: "subject", value: is777 ? "TREYN 777 support" : "TREYN support")]
+        return components.url
     }
 
     // MARK: Sign out / delete

@@ -71,6 +71,8 @@ nonisolated struct AccountDTO: Decodable, Sendable {
     let calendar: CalendarDTO?
     /// Optional for the same reason, from before families.
     let family: FamilyDTO?
+    /// Optional for the same reason, from before permission was asked for.
+    let aiConsent: AIConsentDTO?
 
     /// What to call someone when they have not told us their name.
     ///
