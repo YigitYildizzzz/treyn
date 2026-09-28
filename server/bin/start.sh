@@ -23,6 +23,9 @@ case "${TREYN_ROLE:-api}" in
     # Cheap when there is nothing to do, and it means growing the airport data repairs the
     # archive by itself instead of needing a migration written by hand each time.
     node scripts/relocate-places.ts
+    # App Review's demo account, filled with travel while REVIEW_EMAIL is set. Does nothing
+    # otherwise, and a failure never stops the API starting.
+    node scripts/seed-review.ts || true
     # Yesterday's exchange rates. A past day's rate never changes, so this only ever adds
     # the days since the last boot — and a failure is survivable, because every purchase
     # already made was made before today.

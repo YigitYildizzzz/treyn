@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   apply,
+  appleStore,
   grantsAccess,
   isLive,
   isTerminal,
   LAPSE_ALLOWANCE_DAYS,
+  SANDBOX_STORE,
   type EntitlementSnapshot,
   type StoreEvent,
 } from "../src/billing/entitlements.ts";
@@ -207,6 +209,20 @@ test("a month we granted ourselves ends on its date exactly", () => {
   assert.ok(isLive(grant, at("2026-10-14T09:00:00Z")));
   assert.ok(!isLive(grant, at("2026-10-14T11:00:00Z")));
   assert.ok(!isLive({ ...grant, validUntil: null }), "and one with no date never counted");
+});
+
+test("a sandbox purchase ends on its date, and a real one gets its grace", () => {
+  // App Review and TestFlight buy in the sandbox against the live server. Nobody paid, so
+  // there is no late renewal to protect — without this, every tap of "Subscribe" in a
+  // TestFlight build was a free week of the plan.
+  assert.equal(appleStore("Sandbox"), SANDBOX_STORE);
+  assert.equal(appleStore("Production"), "apple");
+  assert.equal(appleStore(undefined), "apple");
+
+  const lapsedAnHourAgo = { state: "active" as const, validUntil: at("2026-10-14T10:00:00Z") };
+  const later = at("2026-10-14T11:00:00Z");
+  assert.ok(!isLive({ ...lapsedAnHourAgo, store: SANDBOX_STORE }, later));
+  assert.ok(isLive({ ...lapsedAnHourAgo, store: "apple" }, later));
 });
 
 test("an entitlement with no end date is live while its state grants access", () => {

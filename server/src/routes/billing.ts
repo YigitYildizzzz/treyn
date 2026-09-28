@@ -4,7 +4,7 @@ import { z } from "zod";
 import { emit, queryOne, transaction } from "../db.ts";
 import { currentUser, requireAuth } from "../auth.ts";
 import { JwsInvalid, unsafeDecodePayload, verifyJws } from "../billing/jws.ts";
-import { apply, type EntitlementSnapshot, type StoreEvent } from "../billing/entitlements.ts";
+import { apply, type EntitlementSnapshot, type StoreEvent, appleStore } from "../billing/entitlements.ts";
 import { releaseHeldImports } from "../domain/quota-service.ts";
 
 /**
@@ -120,10 +120,11 @@ async function grant(
   payload: AppleTransaction,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return transaction(async (tx) => {
+    const store = appleStore(payload.environment);
     const existing = await tx.queryOne<{ user_id: string }>(
       `SELECT user_id FROM entitlements
-        WHERE store = 'apple' AND original_transaction_id = $1`,
-      [payload.originalTransactionId],
+        WHERE store = $2 AND original_transaction_id = $1`,
+      [payload.originalTransactionId, store],
     );
 
     // One subscription belongs to one account. Someone replaying a receipt from another
@@ -141,7 +142,7 @@ async function grant(
       `INSERT INTO entitlements
          (user_id, store, product_id, state, valid_until, transaction_id,
           original_transaction_id, last_event_at)
-       VALUES ($1, 'apple', $2, $3, $4, $5, $6, $7)
+       VALUES ($1, $8, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (store, original_transaction_id) DO UPDATE
           SET product_id    = EXCLUDED.product_id,
               state         = EXCLUDED.state,
@@ -160,6 +161,7 @@ async function grant(
         payload.transactionId,
         payload.originalTransactionId,
         occurredAt,
+        store,
       ],
     );
 
@@ -278,9 +280,9 @@ async function recordNotification(input: {
     }>(
       `SELECT user_id, state, product_id, valid_until, last_event_at
          FROM entitlements
-        WHERE store = 'apple' AND original_transaction_id = $1
+        WHERE store = $2 AND original_transaction_id = $1
           FOR UPDATE`,
-      [payload.originalTransactionId],
+      [payload.originalTransactionId, appleStore(payload.environment)],
     );
 
     if (!current) {
@@ -324,7 +326,7 @@ async function recordNotification(input: {
       `UPDATE entitlements
           SET state = $2, product_id = $3, valid_until = $4,
               transaction_id = $5, last_event_at = $6, updated_at = now()
-        WHERE store = 'apple' AND original_transaction_id = $1`,
+        WHERE store = $7 AND original_transaction_id = $1`,
       [
         payload.originalTransactionId,
         decision.next.state,
@@ -332,6 +334,7 @@ async function recordNotification(input: {
         decision.next.validUntil,
         payload.transactionId,
         decision.next.lastEventAt,
+        appleStore(payload.environment),
       ],
     );
 

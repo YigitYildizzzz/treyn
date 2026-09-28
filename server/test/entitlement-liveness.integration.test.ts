@@ -7,6 +7,7 @@ import {
   ENTITLEMENT_STATES,
   isLive,
   liveEntitlementSql,
+  SANDBOX_STORE,
   type EntitlementState,
 } from "../src/billing/entitlements.ts";
 import { billingAnchorDay } from "../src/domain/billing-anchor.ts";
@@ -78,7 +79,7 @@ test("the SQL rule and isLive agree on every store, state and date", options, as
   // Each allowance is straddled: a day inside it and a day past it, plus the edges that
   // matter for a month we granted ourselves (an hour past is already over).
   const offsets = [null, 10 * DAY, -3_600, -6 * DAY, -8 * DAY, -27 * DAY, -29 * DAY, -59 * DAY, -61 * DAY];
-  for (const store of ["apple", REFERRAL_STORE]) {
+  for (const store of ["apple", REFERRAL_STORE, SANDBOX_STORE]) {
     for (const state of ENTITLEMENT_STATES) {
       for (const offsetSeconds of offsets) {
         await entitle(userId, { store, productId: "plus_monthly", state, offsetSeconds });
@@ -102,7 +103,7 @@ test("the SQL rule and isLive agree on every store, state and date", options, as
   );
   const { now } = (await queryOne<{ now: Date }>(`SELECT now()`))!;
 
-  assert.equal(rows.length, 2 * ENTITLEMENT_STATES.length * offsets.length);
+  assert.equal(rows.length, 3 * ENTITLEMENT_STATES.length * offsets.length);
   for (const row of rows) {
     const expected = isLive({ state: row.state, validUntil: row.valid_until, store: row.store }, now);
     const until = row.valid_until ? `${Math.round((row.valid_until.getTime() - now.getTime()) / 3_600_000)}h` : "none";

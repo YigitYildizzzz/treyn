@@ -16,7 +16,7 @@
  * last month get located the day the data learns about them, with no migration to write.
  */
 import { closePool, query, transaction } from "../src/db.ts";
-import { resolvePlace } from "../src/domain/places.ts";
+import { CITY_DISPLAY, resolvePlace } from "../src/domain/places.ts";
 import { zonedTimeToUtc } from "../src/lib/time.ts";
 
 interface UnlocatedPlace {
@@ -41,13 +41,17 @@ export async function relocatePlaces(): Promise<{
        FROM places
       WHERE latitude IS NULL OR timezone IS NULL OR country IS NULL`,
   );
+  // Places stored under the town their airport stands in — "Gaziemir" for İzmir — take
+  // the city's own name. Titles derived from the old names follow in the retitle below.
+  const renamed = await renamePlaces();
+
   if (stranded.length === 0) {
     // Still worth a pass: a place may have been corrected on an earlier run, or by a
     // fresh import, while the title derived from its old name stayed behind.
-    return { places: 0, segments: 0, stillUnknown: 0, titles: await retitleJourneys() };
+    return { places: renamed, segments: 0, stillUnknown: 0, titles: await retitleJourneys() };
   }
 
-  let places = 0;
+  let places = renamed;
   let segments = 0;
   let stillUnknown = 0;
 
@@ -111,6 +115,20 @@ export async function relocatePlaces(): Promise<{
 
   const titles = await retitleJourneys();
   return { places, segments, stillUnknown, titles };
+}
+
+/** Give stored places the name the city goes by, where the gazetteer's is a suburb. */
+async function renamePlaces(): Promise<number> {
+  const codes = [...CITY_DISPLAY.keys()];
+  const names = codes.map((code) => CITY_DISPLAY.get(code)!);
+  const rows = await query<{ id: string }>(
+    `UPDATE places p SET city = v.city
+       FROM (SELECT unnest($1::text[]) AS code, unnest($2::text[]) AS city) v
+      WHERE p.code = v.code AND p.city IS DISTINCT FROM v.city
+      RETURNING p.id`,
+    [codes, names],
+  );
+  return rows.length;
 }
 
 /**

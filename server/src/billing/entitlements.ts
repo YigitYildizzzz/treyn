@@ -16,6 +16,26 @@
 
 import { REFERRAL_STORE } from "../domain/referrals.ts";
 
+/**
+ * Purchases made in Apple's sandbox — App Review, TestFlight, a build from Xcode.
+ *
+ * Kept apart from real ones because nobody paid for them, and they reach the production
+ * server all the same: App Review buys in the sandbox against the live API, and has to
+ * see the plan it bought. Sandbox subscriptions renew every few minutes while somebody is
+ * testing, so they end exactly on their date like a month we granted ourselves, rather
+ * than getting a paid plan's week of grace — which would have handed every TestFlight
+ * tester a free week of 777 per tap.
+ */
+export const SANDBOX_STORE = "apple_sandbox";
+
+/** Which store a verified Apple transaction belongs to, by the environment it names. */
+export function appleStore(environment: string | undefined): string {
+  return environment === "Sandbox" ? SANDBOX_STORE : "apple";
+}
+
+/** Stores whose entitlements end on their date exactly: nobody paid for a late renewal. */
+const EXACT_STORES: readonly string[] = [REFERRAL_STORE, SANDBOX_STORE];
+
 export const ENTITLEMENT_STATES = [
   "active",
   "grace_period",
@@ -213,7 +233,9 @@ export function isLive(entry: LivenessInput, now: Date = new Date()): boolean {
   if (!grantsAccess(entry.state)) return false;
   // A month we granted ourselves has no webhook coming, so nothing else will end it —
   // and nobody paid for a late renewal to be protected. It ends on its date, exactly.
-  if (entry.store === REFERRAL_STORE) return entry.validUntil !== null && entry.validUntil > now;
+  if (entry.store !== undefined && EXACT_STORES.includes(entry.store)) {
+    return entry.validUntil !== null && entry.validUntil > now;
+  }
   if (!entry.validUntil) return true;
   const allowance = LAPSE_ALLOWANCE_DAYS[entry.state as keyof typeof LAPSE_ALLOWANCE_DAYS] * DAY_MS;
   return entry.validUntil.getTime() + allowance > now.getTime();
@@ -233,7 +255,7 @@ export function liveEntitlementSql(alias: string): string {
     .join(" ");
   return `(${alias}.state IN (${granting})
     AND CASE
-      WHEN ${alias}.store = '${REFERRAL_STORE}' THEN ${alias}.valid_until > now()
+      WHEN ${alias}.store IN (${EXACT_STORES.map((store) => `'${store}'`).join(", ")}) THEN ${alias}.valid_until > now()
       WHEN ${alias}.valid_until IS NULL THEN true
       ELSE ${alias}.valid_until > now() - make_interval(days => CASE ${alias}.state ${allowances} END)
     END)`;

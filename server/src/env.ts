@@ -62,6 +62,15 @@ const Schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
 
+  /**
+   * App Review's demo account. Apple's reviewers cannot read a mailbox of ours, so this one
+   * address signs in with a code set here instead of a mailed one — through the same table
+   * and the same limits as every other code. Both unset, it does not exist; remove them
+   * once the app is approved.
+   */
+  REVIEW_EMAIL: z.string().trim().toLowerCase().email().optional(),
+  REVIEW_CODE: z.string().regex(/^\d{6}$/, "REVIEW_CODE is six digits").optional(),
+
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Extraction model. Deliberately explicit so an upgrade is a deployment, not a surprise. */
   // A booking confirmation is a form, and the small model reads one as accurately as the

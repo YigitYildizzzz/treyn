@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchPlaces } from "../src/domain/places.ts";
+import { searchPlaces, resolvePlace, CITY_NAMES, CITY_DISPLAY } from "../src/domain/places.ts";
 
 /** Suggestions for a place typed in by hand. */
 
@@ -27,4 +27,44 @@ test("a later word of a name matches, the middle of a word does not", () => {
   assert.ok(cities.includes("Glasgow"));
   assert.ok(!cities.some((c) => /douglas/i.test(c)), "Douglas is not a Glasgow");
   assert.ok(searchPlaces("janeiro", "city").some((p) => p.city === "Rio de Janeiro"));
+});
+
+// ---------------------------------------------------------------- names on tickets
+
+test("a city is found by the name its tickets print, never a namesake abroad", () => {
+  const at = (city: string) => resolvePlace({ city, code: null });
+  // Each of these used to land somewhere else: Florida, South Carolina, Queensland.
+  assert.equal(at("Florence")?.code, "FLR");
+  assert.equal(at("Venice")?.code, "VCE");
+  assert.equal(at("Naples")?.code, "NAP");
+  assert.equal(at("Roma")?.code, "FCO");
+  assert.equal(at("Birmingham")?.country, "United Kingdom");
+  // And these used to be nowhere at all.
+  for (const [name, code] of [["Milano", "MXP"], ["München", "MUC"], ["Wien", "VIE"], ["Praha", "PRG"],
+    ["Lisboa", "LIS"], ["Marseille", "MRS"], ["Kraków", "KRK"], ["Wroclaw", "WRO"], ["İzmir", "ADB"]] as const) {
+    assert.equal(at(name)?.code, code, name);
+  }
+});
+
+test("a station's name finds its city, but only a city we know by name", () => {
+  const at = (city: string) => resolvePlace({ city, code: null });
+  assert.equal(at("Roma Termini")?.code, "FCO");
+  assert.equal(at("Firenze S.M.N.")?.code, "FLR");
+  assert.equal(at("München Hbf")?.code, "MUC");
+  assert.equal(at("Paris Gare de Lyon")?.code, "CDG");
+  assert.equal(at("New York Penn Station")?.code, "JFK");
+  // Shortened, this is Santa Cruz in Bolivia. Better unlocated than on the wrong continent.
+  assert.equal(at("Santa Cruz de Tenerife")?.located, false);
+});
+
+test("places are called what the city is called, not the town the airport is in", () => {
+  assert.equal(resolvePlace({ city: null, code: "ADB" })?.city, "Izmir");
+  assert.equal(resolvePlace({ city: null, code: "MRS" })?.city, "Marseille");
+  assert.equal(resolvePlace({ city: "Firenze", code: null })?.city, "Florence");
+  assert.equal(searchPlaces("firenze", "city")[0]?.city, "Florence");
+  assert.equal(searchPlaces("gaziemir", "city")[0]?.city, "Izmir", "the old name still finds it");
+});
+
+test("every city in the name table is an airport the gazetteer has", () => {
+  for (const [code] of CITY_NAMES) assert.ok(CITY_DISPLAY.has(code), `${code} is not in the gazetteer`);
 });

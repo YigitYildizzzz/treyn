@@ -41,6 +41,219 @@ for (const p of GAZETTEER) {
   if (!BY_CITY.has(key)) BY_CITY.set(key, p);
 }
 
+/**
+ * What a city is called on a ticket, for the cities people travel to most, and the
+ * airport that places it.
+ *
+ * The gazetteer names every airport once, usually after the town it stands in. That left
+ * the names travel documents actually print unresolved or, worse, resolved to somewhere
+ * else: "Venice" and "Naples" were Florida, "Florence" South Carolina, "Roma" a town in
+ * Queensland, and "Milano", "München", "Wien", "Praha", "Lisboa" and "Marseille" nothing
+ * at all — while "Roma Termini" to "Firenze S.M.N." is exactly what a Trenitalia ticket
+ * says. A wrong one puts a hotel on the wrong continent and a train in the wrong time
+ * zone, so these win over the gazetteer's own names.
+ *
+ * Only cities with an airport of their own are here: pinning Lucerne on Zurich's runway
+ * would be the guess this file exists not to make.
+ */
+export const CITY_NAMES: ReadonlyArray<readonly [string, readonly string[]]> = [
+  // Italy
+  ["FCO", ["Rome", "Roma", "Rom"]],
+  ["MXP", ["Milan", "Milano", "Mailand"]],
+  ["FLR", ["Florence", "Firenze", "Florenz"]],
+  ["VCE", ["Venice", "Venezia", "Venedig", "Venise"]],
+  ["NAP", ["Naples", "Napoli", "Neapel"]],
+  ["TRN", ["Turin", "Torino"]],
+  ["GOA", ["Genoa", "Genova", "Genua"]],
+  ["VRN", ["Verona"]],
+  ["BLQ", ["Bologna"]],
+  ["PSA", ["Pisa"]],
+  ["PMO", ["Palermo"]],
+  ["CTA", ["Catania"]],
+  ["BRI", ["Bari"]],
+  // Germany, Austria, Switzerland
+  ["MUC", ["Munich", "München", "Muenchen"]],
+  ["CGN", ["Cologne", "Köln", "Koeln"]],
+  ["NUE", ["Nuremberg", "Nürnberg", "Nuernberg"]],
+  ["FRA", ["Frankfurt", "Frankfurt am Main"]],
+  ["DUS", ["Düsseldorf", "Duesseldorf"]],
+  ["LEJ", ["Leipzig"]],
+  ["BER", ["Berlin"]],
+  ["HAM", ["Hamburg"]],
+  ["HAJ", ["Hanover", "Hannover"]],
+  ["STR", ["Stuttgart"]],
+  ["DRS", ["Dresden"]],
+  ["VIE", ["Vienna", "Wien", "Viyana"]],
+  ["SZG", ["Salzburg"]],
+  ["INN", ["Innsbruck"]],
+  ["GRZ", ["Graz"]],
+  ["ZRH", ["Zurich", "Zürich"]],
+  ["GVA", ["Geneva", "Genève", "Genf", "Cenevre"]],
+  ["BSL", ["Basel", "Bâle"]],
+  ["BRN", ["Bern", "Berne"]],
+  ["LUG", ["Lugano"]],
+  // France, Benelux
+  ["CDG", ["Paris"]],
+  ["LYS", ["Lyon", "Lyons"]],
+  ["MRS", ["Marseille", "Marseilles"]],
+  ["NCE", ["Nice", "Nizza"]],
+  ["BOD", ["Bordeaux"]],
+  ["TLS", ["Toulouse"]],
+  ["SXB", ["Strasbourg", "Straßburg"]],
+  ["NTE", ["Nantes"]],
+  ["LIL", ["Lille"]],
+  ["BRU", ["Brussels", "Bruxelles", "Brussel", "Brüssel", "Brüksel"]],
+  ["ANR", ["Antwerp", "Antwerpen", "Anvers"]],
+  ["AMS", ["Amsterdam"]],
+  ["RTM", ["Rotterdam"]],
+  ["EIN", ["Eindhoven"]],
+  // Iberia
+  ["MAD", ["Madrid"]],
+  ["BCN", ["Barcelona"]],
+  ["SVQ", ["Seville", "Sevilla"]],
+  ["VLC", ["Valencia"]],
+  ["AGP", ["Málaga", "Malaga"]],
+  ["PMI", ["Palma", "Palma de Mallorca"]],
+  ["BIO", ["Bilbao"]],
+  ["ALC", ["Alicante"]],
+  ["LIS", ["Lisbon", "Lisboa", "Lissabon", "Lizbon"]],
+  ["OPO", ["Porto", "Oporto"]],
+  ["FAO", ["Faro"]],
+  // Central and eastern Europe
+  ["PRG", ["Prague", "Praha", "Prag"]],
+  ["BRQ", ["Brno"]],
+  ["BUD", ["Budapest", "Budapeşte"]],
+  ["BTS", ["Bratislava"]],
+  ["WAW", ["Warsaw", "Warszawa", "Warschau", "Varşova"]],
+  ["KRK", ["Kraków", "Krakow", "Cracow", "Krakau"]],
+  ["WRO", ["Wrocław", "Breslau"]],
+  ["GDN", ["Gdańsk", "Danzig"]],
+  ["POZ", ["Poznań"]],
+  ["KTW", ["Katowice"]],
+  ["IEV", ["Kyiv", "Kiev"]],
+  ["ODS", ["Odesa", "Odessa"]],
+  ["LED", ["Saint Petersburg", "St Petersburg", "Sankt-Peterburg"]],
+  ["SVO", ["Moscow", "Moskva", "Moskova"]],
+  // The Balkans, Greece, Türkiye
+  ["ATH", ["Athens", "Athina", "Athen", "Atina"]],
+  ["SKG", ["Thessaloniki", "Saloniki", "Selanik"]],
+  ["OTP", ["Bucharest", "București", "Bukarest", "Bükreş"]],
+  ["BEG", ["Belgrade", "Beograd", "Belgrad"]],
+  ["ZAG", ["Zagreb"]],
+  ["LJU", ["Ljubljana"]],
+  ["SJJ", ["Sarajevo", "Saraybosna"]],
+  ["SKP", ["Skopje", "Üsküp"]],
+  ["TIA", ["Tirana", "Tiran"]],
+  ["SOF", ["Sofia", "Sofya"]],
+  ["IST", ["Istanbul"]],
+  ["ESB", ["Ankara"]],
+  ["ADB", ["Izmir", "İzmir"]],
+  ["AYT", ["Antalya"]],
+  ["BJV", ["Bodrum"]],
+  ["DLM", ["Dalaman"]],
+  ["TZX", ["Trabzon"]],
+  // Britain, Ireland, the north
+  ["LHR", ["London", "Londra"]],
+  ["MAN", ["Manchester"]],
+  ["BHX", ["Birmingham"]],
+  ["EDI", ["Edinburgh"]],
+  ["GLA", ["Glasgow"]],
+  ["DUB", ["Dublin"]],
+  ["CPH", ["Copenhagen", "København", "Kopenhagen", "Kopenhag"]],
+  ["GOT", ["Gothenburg", "Göteborg"]],
+  ["ARN", ["Stockholm"]],
+  ["OSL", ["Oslo"]],
+  ["HEL", ["Helsinki"]],
+  ["BGO", ["Bergen"]],
+  ["KEF", ["Reykjavik", "Reykjavík"]],
+  // Further afield
+  ["TBS", ["Tbilisi", "Tiflis"]],
+  ["GYD", ["Baku", "Bakü"]],
+  ["DOH", ["Doha"]],
+  ["DXB", ["Dubai"]],
+  ["AUH", ["Abu Dhabi"]],
+  ["TLV", ["Tel Aviv"]],
+  ["AMM", ["Amman"]],
+  ["BEY", ["Beirut"]],
+  ["CAI", ["Cairo", "Kahire"]],
+  ["RAK", ["Marrakech", "Marrakesh"]],
+  ["CMN", ["Casablanca"]],
+  ["TUN", ["Tunis"]],
+  ["DEL", ["Delhi", "New Delhi"]],
+  ["BOM", ["Mumbai"]],
+  ["BKK", ["Bangkok"]],
+  ["SIN", ["Singapore"]],
+  ["HKG", ["Hong Kong"]],
+  ["HND", ["Tokyo"]],
+  ["KIX", ["Osaka"]],
+  ["ICN", ["Seoul"]],
+  ["PEK", ["Beijing", "Pekin"]],
+  ["PVG", ["Shanghai"]],
+  ["KUL", ["Kuala Lumpur"]],
+  ["DPS", ["Denpasar", "Bali"]],
+  ["TPE", ["Taipei"]],
+  ["JFK", ["New York"]],
+  ["LAX", ["Los Angeles"]],
+  ["SFO", ["San Francisco"]],
+  ["ORD", ["Chicago"]],
+  ["YYZ", ["Toronto"]],
+  ["YUL", ["Montreal", "Montréal"]],
+  ["GRU", ["São Paulo", "Sao Paulo"]],
+  ["GIG", ["Rio de Janeiro"]],
+  ["EZE", ["Buenos Aires"]],
+  ["MEX", ["Mexico City", "Ciudad de México"]],
+  ["CUN", ["Cancún", "Cancun"]],
+  ["SYD", ["Sydney"]],
+  ["MEL", ["Melbourne"]],
+  ["AKL", ["Auckland"]],
+  ["CPT", ["Cape Town"]],
+  ["JNB", ["Johannesburg"]],
+  ["NBO", ["Nairobi"]],
+];
+
+const BY_NAME = new Map<string, KnownPlace>();
+/**
+ * What to call these places. The gazetteer's name is the town the airport stands in, so a
+ * trip to İzmir came back titled "Gaziemir" and Marseille was "Marignane". The first name
+ * listed above is the one shown.
+ */
+export const CITY_DISPLAY = new Map<string, string>();
+const NAMES_BY_CODE = new Map<string, readonly string[]>(CITY_NAMES);
+for (const [code, names] of CITY_NAMES) {
+  const place = BY_CODE.get(code);
+  if (!place) continue;
+  CITY_DISPLAY.set(code, names[0]!);
+  for (const name of names) BY_NAME.set(normalise(name), place);
+}
+
+function named(place: KnownPlace): KnownPlace {
+  const city = CITY_DISPLAY.get(place.code);
+  return city ? { ...place, city } : place;
+}
+
+/**
+ * The city a place name names: a known name for a city as it is, or — for "Roma Termini",
+ * "München Hbf", "Paris Gare de Lyon" — the city a station's name begins with.
+ *
+ * The shortening is only ever checked against the names above, never the whole gazetteer:
+ * "Santa Cruz de Tenerife" shortened to "Santa Cruz" is Bolivia, and a hotel there is not
+ * the one somebody booked.
+ */
+function knownCity(name: string): KnownPlace | undefined {
+  const whole = normalise(name);
+  const named = BY_NAME.get(whole) ?? BY_CITY.get(whole);
+  if (named) return named;
+
+  const words = name.split(/[\s,./()-]+/).filter(Boolean);
+  for (let length = words.length - 1; length >= 1; length--) {
+    const prefix = normalise(words.slice(0, length).join(" "));
+    if (prefix.length < 4) continue;
+    const station = BY_NAME.get(prefix);
+    if (station) return station;
+  }
+  return undefined;
+}
+
 export interface PlaceHint {
   city: string | null;
   code: string | null;
@@ -63,17 +276,17 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
   if (code) {
     const known = BY_CODE.get(code);
     if (known) {
-      return { ...known, code: known.code, located: true };
+      return { ...named(known), code: known.code, located: true };
     }
   }
 
   const city = hint.city?.trim() || null;
   if (city) {
-    const known = BY_CITY.get(normalise(city));
+    const known = knownCity(city);
     if (known) {
       // Keep the code the document actually printed. It is the operator's own identifier
       // and will matter for matching later, even though we could not locate it.
-      return { ...known, code: code ?? known.code, located: true };
+      return { ...named(known), code: code ?? known.code, located: true };
     }
     return {
       city,
@@ -92,6 +305,15 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
 
 export function normalise(value: string): string {
   return value
+    // Letters that are their own letter rather than a base letter with a mark, so taking
+    // the marks off leaves them as they were: Wrocław never matched "Wroclaw".
+    .replace(/[łŁ]/g, "l")
+    .replace(/[øØ]/g, "o")
+    .replace(/[đĐ]/g, "d")
+    .replace(/ß/g, "ss")
+    .replace(/[æÆ]/g, "ae")
+    .replace(/[œŒ]/g, "oe")
+    .replace(/ı/g, "i")
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .replace(/[^\p{Letter}\p{Number}]/gu, "")
@@ -123,15 +345,21 @@ export function searchPlaces(query: string, kind: "airport" | "city", limit = 8)
   const code = query.trim().toUpperCase();
 
   const ranked: Array<{ place: KnownPlace; rank: number }> = [];
-  for (const place of GAZETTEER) {
-    const city = normalise(place.city);
-    let rank = -1;
-    if (kind === "airport" && place.code === code) rank = 0;
-    else if (city === wanted) rank = 1;
-    else if (city.startsWith(wanted)) rank = 2;
-    // A later word of the name — "jan" finds Rio de Janeiro. Never the middle of a word:
-    // "glas" is how Glasgow starts, and it is also inside Douglas.
-    else if (wanted.length >= 3 && words(place.city).some((w) => w.startsWith(wanted))) rank = 3;
+  for (const known of GAZETTEER) {
+    const place = named(known);
+    let rank = kind === "airport" && known.code === code ? 0 : -1;
+    // Every name the city goes by: "Firenze" finds Florence, and so does "Florenz".
+    for (const name of namesOf(known)) {
+      if (rank === 0) break;
+      const city = normalise(name);
+      const here = city === wanted ? 1
+        : city.startsWith(wanted) ? 2
+        // A later word of the name — "jan" finds Rio de Janeiro. Never the middle of a
+        // word: "glas" is how Glasgow starts, and it is also inside Douglas.
+        : wanted.length >= 3 && words(name).some((w) => w.startsWith(wanted)) ? 3
+        : -1;
+      if (here >= 0 && (rank < 0 || here < rank)) rank = here;
+    }
     if (rank >= 0) ranked.push({ place, rank });
   }
   // Stable, so a city's airports stay in gazetteer order — its primary one first.
@@ -149,6 +377,12 @@ export function searchPlaces(query: string, kind: "airport" | "city", limit = 8)
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/** The names a place can be found by: its own, and every name the table above gives it. */
+function namesOf(place: KnownPlace): readonly string[] {
+  const listed = NAMES_BY_CODE.get(place.code);
+  return listed ? [place.city, ...listed] : [place.city];
 }
 
 function words(name: string): string[] {

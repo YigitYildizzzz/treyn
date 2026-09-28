@@ -33,7 +33,7 @@ export async function seed(): Promise<{ token: string; journeyId: string }> {
     const user = await tx.queryOne<{ id: string }>(
       `INSERT INTO users (email, display_name, locale, home_timezone, import_address)
        VALUES ($1, $2, 'en', 'Europe/Istanbul', $3)
-       ON CONFLICT (email) DO UPDATE SET display_name = EXCLUDED.display_name
+       ON CONFLICT (email) WHERE deleted_at IS NULL DO UPDATE SET display_name = EXCLUDED.display_name
        RETURNING id`,
       ["dev@treyn.app", "Yiğit Yıldız", generateImportAddress()],
     );

@@ -73,6 +73,21 @@ auth.post("/request", async (c) => {
     return c.json({ error: "too_many_requests" }, 429);
   }
 
+  // App Review's demo account: the code is the configured one, and nothing is mailed. It
+  // goes through the same row as any other code, so it gets the same limits — five
+  // guesses, fifteen minutes, once — and six fixed digits stay as hard to guess as six
+  // random ones.
+  const review = reviewAccount();
+  if (review && email === review.email) {
+    await query(
+      `INSERT INTO login_codes (email, code_hash, expires_at, request_ip)
+       VALUES ($1, $2, now() + ($3 || ' minutes')::interval, $4)`,
+      [email, hashLoginCode(email, review.code), String(CODE_TTL_MINUTES),
+       clientNetwork(c.req.header("x-forwarded-for"))],
+    );
+    return c.json({ ok: true, expiresInMinutes: CODE_TTL_MINUTES });
+  }
+
   const { code, hash } = issueLoginCode(email);
 
   await query(
@@ -202,6 +217,12 @@ function clientNetwork(forwardedFor: string | undefined): string | null {
   const octets = first.split(".");
   if (octets.length !== 4) return null;
   return `${octets[0]}.${octets[1]}.${octets[2]}.0/24`;
+}
+
+/** The demo account App Review signs in with, when one is configured. */
+function reviewAccount(): { email: string; code: string } | null {
+  const { REVIEW_EMAIL: email, REVIEW_CODE: code } = env();
+  return email && code ? { email, code } : null;
 }
 
 /** Retention: a code is useless once it has expired, so it is not kept as a record. */
