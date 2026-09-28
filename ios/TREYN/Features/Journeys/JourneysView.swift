@@ -5,6 +5,8 @@ struct JourneysView: View {
     @Environment(AppSession.self) private var appSession
     @Binding var isImporting: Bool
     @State private var search = ""
+    @State private var filter = JourneyFilter()
+    @State private var showingFilters = false
     @State private var showingAccount = false
     @State private var showingPlans = false
 
@@ -134,36 +136,31 @@ struct JourneysView: View {
                         EmptyView()
                     }
 
-                    if let next = archive.nextJourney {
-                        UpcomingJourneyCard(journey: next)
-                            .padding(.horizontal, Space.gutter)
+                    if isFinding {
+                        results
+                    } else {
+                        overview
                     }
-
-                    if !archive.pendingImports.isEmpty {
-                        pendingImportsBanner
-                            .padding(.horizontal, Space.gutter)
-                    }
-
-                    if !archive.heldImports.isEmpty {
-                        heldImportsBanner
-                            .padding(.horizontal, Space.gutter)
-                    }
-
-                    if !archive.reviewQueue.isEmpty {
-                        reviewBanner
-                            .padding(.horizontal, Space.gutter)
-                    }
-
-                    pastSection
                 }
                 .padding(.bottom, Space.xxxl)
             }
             .background(Palette.paper)
             .scrollIndicators(.hidden)
+            .searchable(text: $search, prompt: "Trips, cities, flights")
             .refreshable { await archive.load(using: appSession, force: true) }
             .task { await archive.load(using: appSession) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingFilters = true
+                    } label: {
+                        Label("Filters", systemImage: filter.isActive
+                              ? "line.3.horizontal.decrease.circle.fill"
+                              : "line.3.horizontal.decrease.circle")
+                    }
+                    .tint(filter.isActive ? Palette.navy : Palette.inkSecondary)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isImporting = true
@@ -187,7 +184,94 @@ struct JourneysView: View {
             .sheet(isPresented: $showingAccount) {
                 AccountView()
             }
+            .sheet(isPresented: $showingFilters) {
+                JourneyFilterSheet(
+                    filter: $filter,
+                    journeys: archive.journeys,
+                    hasPlus: hasPlus,
+                    onPlansClosed: reload,
+                )
+            }
         }
+    }
+
+    // MARK: Finding
+
+    /// Filters are a Plus feature; the plan comes with the list, from the server.
+    private var hasPlus: Bool {
+        guard let plan = archive.importQuota?.plan else { return false }
+        return plan == "plus" || plan == "tier777"
+    }
+
+    private var isFinding: Bool {
+        !search.trimmingCharacters(in: .whitespaces).isEmpty || filter.isActive
+    }
+
+    private var found: [Journey] {
+        archive.journeys
+            .filter { $0.matches(search: search) && $0.matches(filter) }
+            .sorted { $0.start > $1.start }
+    }
+
+    private var results: some View {
+        let matches = found
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: matches.count == 1 ? "1 trip" : "\(matches.count) trips")
+                Spacer()
+                if filter.isActive {
+                    Button("Clear filters") { filter = JourneyFilter() }
+                        .font(Type.caption)
+                        .tint(Palette.navy)
+                }
+            }
+            .padding(.horizontal, Space.gutter)
+
+            if matches.isEmpty {
+                Text("Nothing matches. Try a city, a country, an airline or a flight number.")
+                    .font(Type.callout)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Space.gutter)
+            } else {
+                VStack(spacing: Space.m) {
+                    ForEach(matches) { journey in
+                        NavigationLink(value: journey) {
+                            PastJourneyRow(journey: journey)
+                        }
+                        .buttonStyle(Pressable(scale: 0.985))
+                    }
+                }
+                .padding(.horizontal, Space.gutter)
+            }
+        }
+    }
+
+    // MARK: Overview
+
+    @ViewBuilder
+    private var overview: some View {
+                    if let next = archive.nextJourney {
+                        UpcomingJourneyCard(journey: next)
+                            .padding(.horizontal, Space.gutter)
+                    }
+
+                    if !archive.pendingImports.isEmpty {
+                        pendingImportsBanner
+                            .padding(.horizontal, Space.gutter)
+                    }
+
+                    if !archive.heldImports.isEmpty {
+                        heldImportsBanner
+                            .padding(.horizontal, Space.gutter)
+                    }
+
+                    if !archive.reviewQueue.isEmpty {
+                        reviewBanner
+                            .padding(.horizontal, Space.gutter)
+                    }
+
+                    pastSection
     }
 
     // MARK: Header
