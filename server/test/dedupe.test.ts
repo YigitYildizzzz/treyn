@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findMatches, isAutoMergeable, normaliseCity, type MatchCandidate } from "../src/domain/dedupe.ts";
+import {
+  decideSameLeg,
+  decideSameStay,
+  findMatches,
+  isAutoMergeable,
+  normaliseCity,
+  type MatchCandidate,
+  type StoredLeg,
+} from "../src/domain/dedupe.ts";
 
 const base: MatchCandidate = {
   id: "incoming",
@@ -115,4 +123,69 @@ test("normaliseCity strips diacritics and punctuation", () => {
 test("a record never matches itself", () => {
   const self = candidate({ id: "same", locatorHmac: "abc" });
   assert.deepEqual(findMatches(self, [self]), []);
+});
+
+// ---------------------------------------------------------------- stored twice
+
+const stored = (over: Partial<StoredLeg> = {}): StoredLeg => ({
+  evidence: "document_supported",
+  source: "forwarded_email",
+  serviceCode: "TK1343",
+  secondsApart: 0,
+  timeApproximate: false,
+  ...over,
+});
+const booking = { evidence: "document_supported" as const, serviceCode: "TK1343", timeApproximate: false };
+const typed = { evidence: "self_reported" as const, serviceCode: null, timeApproximate: false };
+
+test("a leg typed in by hand is upgraded by its booking, not copied", () => {
+  const manual = stored({ evidence: "self_reported", source: "manual", serviceCode: null, secondsApart: 45 * 60 });
+  assert.equal(decideSameLeg(manual, booking), "upgrade");
+});
+
+test("a remembered time hours off still meets its booking when marked approximate", () => {
+  const vague = stored({ evidence: "self_reported", source: "manual", serviceCode: null, secondsApart: 9 * 3600, timeApproximate: true });
+  assert.equal(decideSameLeg(vague, booking), "upgrade");
+  const exact = stored({ evidence: "self_reported", source: "manual", serviceCode: null, secondsApart: 9 * 3600 });
+  assert.equal(decideSameLeg(exact, booking), "insert", "an exact time nine hours out is another leg");
+});
+
+test("typing in a leg the archive already has adds nothing", () => {
+  assert.equal(decideSameLeg(stored({ secondsApart: 30 * 60 }), typed), "duplicate");
+});
+
+test("the same booking forwarded twice is one leg", () => {
+  assert.equal(decideSameLeg(stored(), booking), "duplicate");
+  assert.equal(decideSameLeg(stored({ serviceCode: "TK 1343" }), { ...booking, serviceCode: "tk1343" }), "duplicate");
+});
+
+test("two flights on one route in one day are two flights", () => {
+  assert.equal(decideSameLeg(stored({ serviceCode: "TK1345", secondsApart: 6 * 3600 }), booking), "insert");
+  assert.equal(
+    decideSameLeg(stored({ serviceCode: null, secondsApart: 40 * 60 }), { ...booking, serviceCode: null }),
+    "insert",
+    "without numbers, only minutes apart is the same departure",
+  );
+});
+
+test("a correction survives the document it corrected being forwarded again", () => {
+  // Parsed, then fixed by hand: self-reported, but not manual.
+  const corrected = stored({ evidence: "self_reported", source: "forwarded_email", secondsApart: 2 * 3600 });
+  assert.equal(decideSameLeg(corrected, booking), "duplicate");
+});
+
+test("a provider's confirmation outranks a document of the same leg", () => {
+  assert.equal(decideSameLeg(stored(), { ...booking, evidence: "provider_confirmed" }), "upgrade");
+});
+
+test("stays: typed in by hand, upgraded by the booking whatever the hotel was called", () => {
+  const manual = { evidence: "self_reported" as const, source: "manual", property: "our hotel" };
+  assert.equal(decideSameStay(manual, { evidence: "document_supported", property: "Hilton Edinburgh Carlton" }), "upgrade");
+});
+
+test("stays: the same booking twice is one stay, two hotels the same night are two", () => {
+  const hilton = { evidence: "document_supported" as const, source: "forwarded_email", property: "Hilton Edinburgh Carlton" };
+  assert.equal(decideSameStay(hilton, { evidence: "document_supported", property: "Hilton Edinburgh Carlton" }), "duplicate");
+  assert.equal(decideSameStay(hilton, { evidence: "document_supported", property: "Balmoral" }), "insert");
+  assert.equal(decideSameStay(hilton, { evidence: "self_reported", property: "Hilton" }), "duplicate", "typing the one already there");
 });

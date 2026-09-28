@@ -11,6 +11,7 @@
 
 import type { Tx } from "../db.ts";
 import { emit } from "../db.ts";
+import { decideSameLeg, decideSameStay, type Evidence, type StoreDecision } from "../domain/dedupe.ts";
 import { normalise, resolvePlace, type PlaceHint } from "../domain/places.ts";
 import { zonedTimeToUtc } from "../lib/time.ts";
 import type { ImportSource } from "../domain/model.ts";
@@ -49,12 +50,26 @@ export interface MaterialiseInput {
 }
 
 export interface MaterialiseResult {
-  journeyId: string;
+  /** Null only when nothing was stored and there was no existing record to point at. */
+  journeyId: string | null;
   /** True when these records joined a trip that already existed. */
   joinedExistingJourney: boolean;
+  /** Stored by this call: new records and upgraded ones. What a booking total is spread over. */
   segmentIds: string[];
   stayIds: string[];
+  /** Records the archive already held a better-backed or equal copy of. Not stored again. */
+  duplicates: Array<{ index: number; kind: "segment" | "stay"; id: string; journeyId: string }>;
+  /** Hand-entered records that this booking now backs. Included in the ids above. */
+  upgraded: string[];
   skipped: Array<{ index: number; reason: string }>;
+}
+
+/** What storing one record did. */
+interface Stored {
+  id: string;
+  outcome: StoreDecision;
+  /** The journey the record lives in — its own, for an upgrade or a duplicate. */
+  journeyId: string;
 }
 
 export async function materialise(
@@ -66,22 +81,47 @@ export async function materialise(
   const { id: journeyId, joined } = await resolveJourney(tx, userId, input);
   const segmentIds: string[] = [];
   const stayIds: string[] = [];
+  const duplicates: MaterialiseResult["duplicates"] = [];
+  const upgraded: string[] = [];
   const skipped: MaterialiseResult["skipped"] = [];
+  let inserted = 0;
+  let firstExistingJourney: string | null = null;
 
   for (const [index, record] of input.records.entries()) {
     try {
-      if (record.kind === "stay") {
-        const id = await insertStay(tx, { userId, journeyId, importJobId, source, record });
-        stayIds.push(id);
+      const ctx = { userId, journeyId, importJobId, source, record };
+      const stored = record.kind === "stay" ? await insertStay(tx, ctx) : await insertSegment(tx, ctx);
+      if (stored.outcome === "duplicate") {
+        duplicates.push({ index, kind: record.kind, id: stored.id, journeyId: stored.journeyId });
+        firstExistingJourney ??= stored.journeyId;
+        continue;
+      }
+      (record.kind === "stay" ? stayIds : segmentIds).push(stored.id);
+      if (stored.outcome === "upgrade") {
+        upgraded.push(stored.id);
+        firstExistingJourney ??= stored.journeyId;
       } else {
-        const id = await insertSegment(tx, { userId, journeyId, importJobId, source, record });
-        segmentIds.push(id);
+        inserted += 1;
       }
     } catch (error) {
       // One unusable record must not discard the rest of an itinerary. The user gets the
       // legs we could read plus an explicit note about the one we could not.
       skipped.push({ index, reason: (error as Error).message });
     }
+  }
+
+  // Everything was already in the archive, or nothing could be stored, and the journey
+  // was made for this call alone. Left behind, it would be an empty trip in the list.
+  if (!joined && inserted === 0) {
+    await tx.query(`DELETE FROM journeys WHERE id = $1`, [journeyId]);
+    return {
+      journeyId: firstExistingJourney,
+      joinedExistingJourney: firstExistingJourney !== null,
+      segmentIds, stayIds, duplicates, upgraded, skipped,
+    };
+  }
+  if (inserted === 0) {
+    return { journeyId, joinedExistingJourney: joined, segmentIds, stayIds, duplicates, upgraded, skipped };
   }
 
   await emit(tx, {
@@ -100,7 +140,7 @@ export async function materialise(
   // Edinburgh, plus a bus on to Glasgow, is a trip to Edinburgh and Glasgow.
   if (joined) await retitleJourney(tx, journeyId);
 
-  return { journeyId, joinedExistingJourney: joined, segmentIds, stayIds, skipped };
+  return { journeyId, joinedExistingJourney: joined, segmentIds, stayIds, duplicates, upgraded, skipped };
 }
 
 // ---------------------------------------------------------------- journey
@@ -350,7 +390,7 @@ interface InsertContext {
   record: ConfirmedRecord;
 }
 
-async function insertSegment(tx: Tx, ctx: InsertContext): Promise<string> {
+async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
   const { record } = ctx;
 
   if (!record.departureLocal) throw new Error("segment has no departure time");
@@ -377,6 +417,80 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<string> {
     throw new Error("segment arrives before it departs");
   }
 
+  const doubts = new Set(record.lowConfidenceFields ?? []);
+  // A departure stored against a guessed zone is not a reliable instant, and the user is
+  // the only one who can say which zone it was.
+  if (!origin.timezone) doubts.add("departure_local");
+  if (!destination.timezone) doubts.add("arrival_local");
+  if (departure.anomaly) doubts.add("departure_local");
+  if (arrival.anomaly) doubts.add("arrival_local");
+
+  const evidence = evidenceFor(ctx.source);
+  const mode = record.mode ?? "flight";
+  const registration = record.aircraftRegistration?.trim().toUpperCase() || null;
+
+  // The closest leg already stored on this route that local day, same service first.
+  const existing = await tx.queryOne<{
+    id: string; journey_id: string; evidence: Evidence; source: string;
+    service_code: string | null; seconds_apart: number; departure_confidence: number | null;
+  }>(
+    `SELECT s.id, s.journey_id, s.evidence, s.source, s.service_code,
+            abs(extract(epoch FROM s.scheduled_departure - $6::timestamptz))::float8 AS seconds_apart,
+            (SELECT confidence FROM field_evidence f
+              WHERE f.entity_type = 'segment' AND f.entity_id = s.id
+                AND f.field = 'departure_local')::float8 AS departure_confidence
+       FROM segments s
+      WHERE s.owner_id = $1 AND s.deleted_at IS NULL AND s.mode = $2::transport_mode
+        AND s.origin_id = $3 AND s.destination_id = $4
+        AND s.scheduled_departure_local::date = $5::date
+      ORDER BY (upper(s.service_code) IS NOT DISTINCT FROM upper($7)) DESC, seconds_apart
+      LIMIT 1`,
+    [ctx.userId, mode, origin.id, destination.id, record.departureLocal.slice(0, 10),
+     departure.utc, record.serviceCode ?? null],
+  );
+
+  const decision = decideSameLeg(
+    existing && {
+      evidence: existing.evidence,
+      source: existing.source,
+      serviceCode: existing.service_code,
+      secondsApart: existing.seconds_apart,
+      timeApproximate: (existing.departure_confidence ?? 1) < 0.5,
+    },
+    { evidence, serviceCode: record.serviceCode ?? null, timeApproximate: doubts.has("departure_local") },
+  );
+
+  if (existing && decision === "duplicate") {
+    return { id: existing.id, outcome: "duplicate", journeyId: existing.journey_id };
+  }
+
+  if (existing && decision === "upgrade") {
+    // The booking's version of the leg: its times and details replace the remembered
+    // ones, and the record now stands on the document. Fields the document left empty
+    // keep what the person typed.
+    await tx.query(
+      `UPDATE segments
+          SET import_job_id = $2,
+              scheduled_departure = $3, scheduled_departure_local = $4, departure_timezone = $5,
+              scheduled_arrival = $6, scheduled_arrival_local = $7, arrival_timezone = $8,
+              carrier = COALESCE($9, carrier), service_code = COALESCE($10, service_code),
+              cabin_class = COALESCE($11::cabin_class, cabin_class),
+              fare_brand = COALESCE($12, fare_brand),
+              aircraft_registration = COALESCE($13, aircraft_registration),
+              evidence = $14, source = $15
+        WHERE id = $1`,
+      [
+        existing.id, ctx.importJobId,
+        departure.utc, record.departureLocal, departureZone,
+        arrival.utc, record.arrivalLocal, arrivalZone,
+        record.carrier ?? null, record.serviceCode ?? null, record.cabinClass ?? null,
+        record.fareBrand ?? null, registration, evidence, ctx.source,
+      ],
+    );
+    await recordEvidence(tx, "segment", existing.id, ctx.source, doubts, SEGMENT_FIELDS);
+    return { id: existing.id, outcome: "upgrade", journeyId: existing.journey_id };
+  }
+
   const row = await tx.queryOne<{ id: string }>(
     `INSERT INTO segments
        (owner_id, journey_id, import_job_id, mode, origin_id, destination_id,
@@ -391,7 +505,7 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<string> {
       ctx.userId,
       ctx.journeyId,
       ctx.importJobId,
-      record.mode ?? "flight",
+      mode,
       origin.id,
       destination.id,
       departure.utc,
@@ -402,40 +516,34 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<string> {
       arrivalZone,
       record.carrier ?? null,
       record.serviceCode ?? null,
-      evidenceFor(ctx.source),
+      evidence,
       ctx.source,
       record.cabinClass ?? null,
       record.fareBrand ?? null,
       // Normalised for matching: airlines print TC-JJE, TCJJE and tc-jje for one aircraft.
-      record.aircraftRegistration?.trim().toUpperCase() || null,
+      registration,
     ],
   );
   if (!row) throw new Error("segment insert returned no row");
 
-  const doubts = new Set(record.lowConfidenceFields ?? []);
-  // A departure stored against a guessed zone is not a reliable instant, and the user is
-  // the only one who can say which zone it was.
-  if (!origin.timezone) doubts.add("departure_local");
-  if (!destination.timezone) doubts.add("arrival_local");
-  if (departure.anomaly) doubts.add("departure_local");
-  if (arrival.anomaly) doubts.add("arrival_local");
+  await recordEvidence(tx, "segment", row.id, ctx.source, doubts, SEGMENT_FIELDS);
 
-  await recordEvidence(tx, "segment", row.id, ctx.source, doubts, [
-    "mode",
-    "origin",
-    "destination",
-    "departure_local",
-    "arrival_local",
-    "carrier",
-    "service_code",
-    "cabin_class",
-    "aircraft_registration",
-  ]);
-
-  return row.id;
+  return { id: row.id, outcome: "insert", journeyId: ctx.journeyId };
 }
 
-async function insertStay(tx: Tx, ctx: InsertContext): Promise<string> {
+const SEGMENT_FIELDS = [
+  "mode",
+  "origin",
+  "destination",
+  "departure_local",
+  "arrival_local",
+  "carrier",
+  "service_code",
+  "cabin_class",
+  "aircraft_registration",
+] as const;
+
+async function insertStay(tx: Tx, ctx: InsertContext): Promise<Stored> {
   const { record } = ctx;
 
   if (!record.property) throw new Error("stay has no property name");
@@ -448,6 +556,41 @@ async function insertStay(tx: Tx, ctx: InsertContext): Promise<string> {
   if (!place) throw new Error("stay has no recognisable place");
 
   if (record.checkOut < record.checkIn) throw new Error("stay checks out before it checks in");
+
+  const evidence = evidenceFor(ctx.source);
+  const doubts = new Set(record.lowConfidenceFields ?? []);
+
+  const existing = await tx.queryOne<{
+    id: string; journey_id: string; evidence: Evidence; source: string; property: string;
+  }>(
+    `SELECT id, journey_id, evidence, source, property
+       FROM stays
+      WHERE owner_id = $1 AND deleted_at IS NULL AND place_id = $2 AND check_in = $3::date
+      LIMIT 1`,
+    [ctx.userId, place.id, record.checkIn],
+  );
+
+  const decision = decideSameStay(
+    existing && { evidence: existing.evidence, source: existing.source, property: existing.property },
+    { evidence, property: record.property },
+  );
+
+  if (existing && decision === "duplicate") {
+    return { id: existing.id, outcome: "duplicate", journeyId: existing.journey_id };
+  }
+
+  if (existing && decision === "upgrade") {
+    await tx.query(
+      `UPDATE stays
+          SET import_job_id = $2, property = $3, check_out = $4::date,
+              room_type = COALESCE($5, room_type), evidence = $6, source = $7
+        WHERE id = $1`,
+      [existing.id, ctx.importJobId, record.property, record.checkOut, record.roomType ?? null,
+       evidence, ctx.source],
+    );
+    await recordEvidence(tx, "stay", existing.id, ctx.source, doubts, STAY_FIELDS);
+    return { id: existing.id, outcome: "upgrade", journeyId: existing.journey_id };
+  }
 
   const row = await tx.queryOne<{ id: string }>(
     `INSERT INTO stays
@@ -463,24 +606,19 @@ async function insertStay(tx: Tx, ctx: InsertContext): Promise<string> {
       place.id,
       record.checkIn,
       record.checkOut,
-      evidenceFor(ctx.source),
+      evidence,
       ctx.source,
       record.roomType ?? null,
     ],
   );
   if (!row) throw new Error("stay insert returned no row");
 
-  await recordEvidence(
-    tx,
-    "stay",
-    row.id,
-    ctx.source,
-    new Set(record.lowConfidenceFields ?? []),
-    ["property", "place", "check_in", "check_out", "room_type"],
-  );
+  await recordEvidence(tx, "stay", row.id, ctx.source, doubts, STAY_FIELDS);
 
-  return row.id;
+  return { id: row.id, outcome: "insert", journeyId: ctx.journeyId };
 }
+
+const STAY_FIELDS = ["property", "place", "check_in", "check_out", "room_type"] as const;
 
 /**
  * What a record's provenance implies about how well-backed it is.

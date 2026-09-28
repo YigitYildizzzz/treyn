@@ -5,6 +5,7 @@ struct ImportFlowView: View {
     @Environment(AppSession.self) private var appSession
     @Environment(Archive.self) private var archive
     @State private var copied = false
+    @State private var showingManual = false
 
     var body: some View {
         NavigationStack {
@@ -12,8 +13,8 @@ struct ImportFlowView: View {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     intro
                     primaryMethods
-                    connections
                     manual
+                    connections
                 }
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
@@ -128,10 +129,50 @@ struct ImportFlowView: View {
         }
     }
 
-    /// Manual entry belongs here and is genuinely planned: the quota rules already make it
-    /// free, because the person did the work themselves. It is not drawn yet rather than
-    /// drawn as a button that goes nowhere.
-    private var manual: some View { EmptyView() }
+    // MARK: By hand
+    //
+    // Second, under forwarding, because a booking is always the better record: it earns
+    // status and a typed-in trip does not. But a trip whose ticket is long gone still
+    // happened, and belongs on the map. Free on every plan — nothing is read.
+
+    private var manual: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "No ticket to forward?")
+
+            Button {
+                showingManual = true
+            } label: {
+                HStack(spacing: Space.m) {
+                    Image(systemName: "hand.draw")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Palette.navy)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Add a trip by hand")
+                            .font(Type.bodyEmphasis)
+                            .foregroundStyle(Palette.ink)
+                        Text("On your map and in your archive. It doesn't earn status.")
+                            .font(Type.caption)
+                            .foregroundStyle(Palette.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: Space.s)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.inkTertiary)
+                }
+                .padding(Space.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface()
+            }
+            .buttonStyle(Pressable(scale: 0.985))
+        }
+        // Filing a record closes this sheet too: the trip is what the person came for, and
+        // it is on the Journeys screen underneath.
+        .sheet(isPresented: $showingManual) {
+            ManualRecordView(onFiled: { dismiss() })
+        }
+    }
 }
 
 // MARK: - Provider row

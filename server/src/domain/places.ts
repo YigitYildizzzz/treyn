@@ -97,3 +97,60 @@ export function normalise(value: string): string {
     .replace(/[^\p{Letter}\p{Number}]/gu, "")
     .toLowerCase();
 }
+
+// ---------------------------------------------------------------- search
+
+export interface PlaceSuggestion {
+  city: string;
+  code: string;
+  country: string;
+}
+
+/**
+ * What somebody typing a place most likely means, best match first.
+ *
+ * Airports for a flight, cities for everything else. A flight leaves from an airport, and
+ * its code is what the booking will print if it is forwarded later, which is how the two
+ * records find each other. A train from Edinburgh to Glasgow leaves from the city, and
+ * offering "EDI" and "GLA" for it would be asking a question nobody thinks in.
+ *
+ * Choosing a suggestion is what gives a hand-entered leg a line on the atlas: a name we
+ * can match has coordinates, a name we cannot is stored as typed and stays off the map.
+ */
+export function searchPlaces(query: string, kind: "airport" | "city", limit = 8): PlaceSuggestion[] {
+  const wanted = normalise(query);
+  if (!wanted) return [];
+  const code = query.trim().toUpperCase();
+
+  const ranked: Array<{ place: KnownPlace; rank: number }> = [];
+  for (const place of GAZETTEER) {
+    const city = normalise(place.city);
+    let rank = -1;
+    if (kind === "airport" && place.code === code) rank = 0;
+    else if (city === wanted) rank = 1;
+    else if (city.startsWith(wanted)) rank = 2;
+    // A later word of the name — "jan" finds Rio de Janeiro. Never the middle of a word:
+    // "glas" is how Glasgow starts, and it is also inside Douglas.
+    else if (wanted.length >= 3 && words(place.city).some((w) => w.startsWith(wanted))) rank = 3;
+    if (rank >= 0) ranked.push({ place, rank });
+  }
+  // Stable, so a city's airports stay in gazetteer order — its primary one first.
+  ranked.sort((a, b) => a.rank - b.rank || a.place.city.localeCompare(b.place.city));
+
+  const out: PlaceSuggestion[] = [];
+  const cities = new Set<string>();
+  for (const { place } of ranked) {
+    if (kind === "city") {
+      const key = `${normalise(place.city)}|${place.country}`;
+      if (cities.has(key)) continue;
+      cities.add(key);
+    }
+    out.push({ city: place.city, code: place.code, country: place.country });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function words(name: string): string[] {
+  return name.split(/[^\p{Letter}\p{Number}]+/u).map(normalise).filter(Boolean);
+}

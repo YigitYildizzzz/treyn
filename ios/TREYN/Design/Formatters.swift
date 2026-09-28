@@ -69,6 +69,19 @@ nonisolated enum Fmt {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// "2026-11-02T07:15": the wall time a picker shows, for a record typed in by hand.
+    ///
+    /// Only the clock face is sent, never an instant. Somebody entering an Edinburgh
+    /// departure from Istanbul picks the time printed on the ticket, and the server places
+    /// it in Edinburgh's zone — converting through this device's zone would move it.
+    static func isoLocalMinute(_ date: Date) -> String {
+        let p = gregorian.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        return String(
+            format: "%04d-%02d-%02dT%02d:%02d",
+            p.year ?? 0, p.month ?? 0, p.day ?? 0, p.hour ?? 0, p.minute ?? 0,
+        )
+    }
+
     /// The reverse: "2026-09-22" as the start of that day here.
     ///
     /// Never parsed as UTC midnight. West of Greenwich, UTC midnight on the 22nd is still

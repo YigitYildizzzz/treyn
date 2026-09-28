@@ -259,7 +259,8 @@ async function onImportConfirmed(event: OutboxEvent): Promise<void> {
 
     console.log(
       `[handler] journey ${result.journeyId}: ${result.segmentIds.length} segment(s), ` +
-        `${result.stayIds.length} stay(s), ${result.skipped.length} skipped`,
+        `${result.stayIds.length} stay(s), ${result.upgraded.length} upgraded, ` +
+        `${result.duplicates.length} already held, ${result.skipped.length} skipped`,
     );
 
     // One charge, spread across everything it bought. A return ticket is a single
@@ -325,6 +326,23 @@ async function recordBookingTotal(
   total: { amountMinor: number; currency: string; paidOn: string },
   result: { segmentIds: string[]; stayIds: string[] },
 ): Promise<void> {
+  // Only records that do not already carry a price. A leg typed in by hand may have had
+  // one entered before its booking arrived, and the person's own figure stands; a total
+  // written onto it as well would count that leg twice in every sum.
+  const unpriced = await tx.query<{ entity_type: "segment" | "stay"; entity_id: string }>(
+    `SELECT t.entity_type, t.entity_id
+       FROM unnest($1::text[], $2::uuid[]) AS t(entity_type, entity_id)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM payment_allocations a
+         WHERE a.entity_type = t.entity_type AND a.entity_id = t.entity_id
+      )`,
+    [
+      [...result.segmentIds.map(() => "segment"), ...result.stayIds.map(() => "stay")],
+      [...result.segmentIds, ...result.stayIds],
+    ],
+  );
+  if (unpriced.length === 0) return;
+
   const payment = await tx.queryOne<{ id: string }>(
     `INSERT INTO payments (owner_id, amount_minor, currency, paid_on)
      VALUES ($1, $2, $3, $4::date) RETURNING id`,
@@ -332,18 +350,11 @@ async function recordBookingTotal(
   );
   if (!payment) return;
 
-  for (const id of result.segmentIds) {
+  for (const { entity_type, entity_id } of unpriced) {
     await tx.query(
       `INSERT INTO payment_allocations (payment_id, entity_type, entity_id)
-       VALUES ($1, 'segment', $2) ON CONFLICT DO NOTHING`,
-      [payment.id, id],
-    );
-  }
-  for (const id of result.stayIds) {
-    await tx.query(
-      `INSERT INTO payment_allocations (payment_id, entity_type, entity_id)
-       VALUES ($1, 'stay', $2) ON CONFLICT DO NOTHING`,
-      [payment.id, id],
+       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [payment.id, entity_type, entity_id],
     );
   }
 }

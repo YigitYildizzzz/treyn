@@ -56,6 +56,50 @@ nonisolated struct APIClient: Sendable {
         )
     }
 
+    /// Add a record typed in by hand.
+    ///
+    /// A refusal comes back as an outcome carrying the server's reason rather than as an
+    /// error: "arrives before it departs" is something the person fixes on the form, and
+    /// the form has to know which thing to say.
+    func addRecord(_ body: ManualRecordBody) async throws(APIError) -> AddRecordOutcome {
+        var request = URLRequest(url: baseURL.appending(path: "v1/records"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 25
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.httpBody = try? JSONEncoder().encode(body)
+
+        let (status, data) = try await exchange(request)
+        if status == 422 {
+            struct Refusal: Decodable { let error: String }
+            let reason = (try? JSONDecoder().decode(Refusal.self, from: data))?.error
+            return .refused(reason ?? "unusable_record")
+        }
+        try requireSuccess(status)
+
+        let response: AddRecordResponse
+        do {
+            response = try APIDecoding.decoder.decode(AddRecordResponse.self, from: data)
+        } catch {
+            throw .malformed(String(describing: error))
+        }
+        return response.outcome == "already_in_archive"
+            ? .alreadyInArchive(journeyId: response.journeyId)
+            : .created(journeyId: response.journeyId)
+    }
+
+    /// Places matching what was typed: airports for a flight, cities for anything else.
+    func searchPlaces(_ query: String, airports: Bool) async throws(APIError) -> [PlaceSuggestionDTO] {
+        var components = URLComponents()
+        components.queryItems = [
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "kind", value: airports ? "airport" : "city"),
+        ]
+        let list: PlaceSuggestionList = try await get("v1/places?\(components.percentEncodedQuery ?? "")")
+        return list.items
+    }
+
     /// Reachability, and the only call that is meaningful without a token.
     func health() async throws(APIError) -> Bool {
         struct Health: Decodable { let ok: Bool }
@@ -328,6 +372,13 @@ nonisolated struct APIClient: Sendable {
     /// Shared by the decoding path and the file path so a status code can never mean one
     /// thing for JSON and another for a download.
     private func sendForData(_ request: URLRequest) async throws(APIError) -> Data {
+        let (status, data) = try await exchange(request)
+        try requireSuccess(status)
+        return data
+    }
+
+    /// The round trip alone, before any status is judged.
+    private func exchange(_ request: URLRequest) async throws(APIError) -> (Int, Data) {
         let data: Data
         let response: URLResponse
         do {
@@ -341,10 +392,13 @@ nonisolated struct APIClient: Sendable {
         guard let http = response as? HTTPURLResponse else {
             throw .transport("The server replied with something that was not HTTP.")
         }
+        return (http.statusCode, data)
+    }
 
-        switch http.statusCode {
+    private func requireSuccess(_ status: Int) throws(APIError) {
+        switch status {
         case 200...299:
-            return data
+            return
         case 401:
             throw .unauthorized
         case 404:
@@ -354,9 +408,9 @@ nonisolated struct APIClient: Sendable {
         case 429:
             throw .rateLimited
         case 500...599:
-            throw .server(status: http.statusCode)
+            throw .server(status: status)
         default:
-            throw .unexpected(status: http.statusCode)
+            throw .unexpected(status: status)
         }
     }
 

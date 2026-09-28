@@ -155,3 +155,123 @@ function onSameUtcDay(a: Date, b: Date): boolean {
     a.getUTCDate() === b.getUTCDate()
   );
 }
+
+// ---------------------------------------------------------------- the same record, stored twice
+
+export type Evidence = "self_reported" | "document_supported" | "provider_confirmed";
+
+const EVIDENCE_RANK: Record<Evidence, number> = {
+  self_reported: 0,
+  document_supported: 1,
+  provider_confirmed: 2,
+};
+
+/** What to do with an incoming record the archive may already hold. */
+export type StoreDecision = "insert" | "upgrade" | "duplicate";
+
+/** The closest leg already stored on the same route, the same local day. */
+export interface StoredLeg {
+  evidence: Evidence;
+  /** How it was first recorded — `manual` for a leg typed in by hand. */
+  source: string;
+  serviceCode: string | null;
+  /** Between its departure and the incoming one. */
+  secondsApart: number;
+  /** Its departure time was typed as approximate. */
+  timeApproximate: boolean;
+}
+
+export interface IncomingLeg {
+  evidence: Evidence;
+  serviceCode: string | null;
+  timeApproximate: boolean;
+}
+
+/** Two bookings this close, on one route, are one departure. */
+const SAME_DEPARTURE_SECONDS = 5 * 60;
+/** How far out a time typed from memory can be and still mean the same leg. */
+const REMEMBERED_DEPARTURE_SECONDS = 3 * 60 * 60;
+
+/**
+ * Whether an incoming leg is new, a better-backed copy of one already stored, or the same
+ * one again.
+ *
+ * Unlike the suggestions above, these are acted on without asking, so each rule is
+ * narrow enough to be safe unattended:
+ *
+ *  - **A leg typed in by hand is one leg with its booking.** Manual entry promises that
+ *    forwarding the ticket later upgrades the record rather than adding a second copy.
+ *    Remembered times drift, so this matches on the route and the day, and on the time
+ *    only when both were given exactly.
+ *  - **Two bookings are one leg only on the same service or a departure minutes apart.**
+ *    Two flights on one route in one day are two flights.
+ *  - **Nothing overwrites a correction.** A parsed leg the person corrected by hand reads
+ *    as self-reported; the document it corrected, forwarded again, must not undo that.
+ */
+export function decideSameLeg(existing: StoredLeg | null, incoming: IncomingLeg): StoreDecision {
+  if (!existing) return "insert";
+
+  if (existing.source === "manual" || incoming.evidence === "self_reported") {
+    const vague = existing.timeApproximate || incoming.timeApproximate;
+    if (!vague && existing.secondsApart > REMEMBERED_DEPARTURE_SECONDS) return "insert";
+    // Typing in a leg the archive already has adds nothing.
+    if (incoming.evidence === "self_reported") return "duplicate";
+    // The booking for a leg typed in by hand: the document's version replaces the memory.
+    return "upgrade";
+  }
+
+  const bothNumbered = Boolean(existing.serviceCode && incoming.serviceCode);
+  const sameLeg = bothNumbered
+    ? sameServiceCode(existing.serviceCode!, incoming.serviceCode!)
+    : existing.secondsApart <= SAME_DEPARTURE_SECONDS;
+  if (!sameLeg) return "insert";
+
+  return outranks(incoming.evidence, existing.evidence) ? "upgrade" : "duplicate";
+}
+
+/** A stay already stored in the same place, checking in the same day. */
+export interface StoredStay {
+  evidence: Evidence;
+  source: string;
+  property: string;
+}
+
+/**
+ * The same rules for a stay: same place, same check-in day. Two bookings are one stay
+ * only at the same property; a stay typed in by hand is upgraded by its booking whatever
+ * the person called the hotel, because nobody books two hotels in one city for the same
+ * night and a remembered name is rarely the printed one.
+ */
+export function decideSameStay(
+  existing: StoredStay | null,
+  incoming: { evidence: Evidence; property: string },
+): StoreDecision {
+  if (!existing) return "insert";
+  if (existing.source === "manual") {
+    return incoming.evidence === "self_reported"
+      ? sameProperty(existing.property, incoming.property) ? "duplicate" : "insert"
+      : "upgrade";
+  }
+  if (!sameProperty(existing.property, incoming.property)) return "insert";
+  if (incoming.evidence === "self_reported") return "duplicate";
+  return outranks(incoming.evidence, existing.evidence) ? "upgrade" : "duplicate";
+}
+
+/** Strictly better-backed, and never over a record somebody corrected by hand. */
+function outranks(incoming: Evidence, existing: Evidence): boolean {
+  return existing !== "self_reported" && EVIDENCE_RANK[incoming] > EVIDENCE_RANK[existing];
+}
+
+/** "TK 1343", "tk1343" and "TK-1343" are one flight. */
+function sameServiceCode(a: string, b: string): boolean {
+  const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return norm(a) === norm(b);
+}
+
+/** "Hilton" and "Hilton Edinburgh Carlton" are one hotel as far as a memory goes. */
+function sameProperty(a: string, b: string): boolean {
+  const x = normaliseCity(a);
+  const y = normaliseCity(b);
+  if (!x || !y) return false;
+  return x.includes(y) || y.includes(x);
+}

@@ -5,6 +5,7 @@ import { currentUser, requireAuth } from "../auth.ts";
 import { deleteRecord, editSegment, editStay } from "../domain/record-edits.ts";
 import { clearPayment, loadPayments, setPayment, valuePayment } from "../domain/payments.ts";
 import { SUGGESTED_CURRENCIES } from "../domain/money.ts";
+import { materialise, type ConfirmedRecord } from "../ingest/pipeline.ts";
 
 /**
  * Correcting and removing filed records.
@@ -45,6 +46,127 @@ const StayEdit = z.object({
   checkIn: LocalDate.optional(),
   checkOut: LocalDate.optional(),
   roomType: z.string().max(120).nullable().optional(),
+});
+
+// ---------------------------------------------------------------- typed in by hand
+
+const CABIN = z.enum(["economy", "premium_economy", "business", "first", "sleeper", "standard"]);
+
+/** A place as picked or typed: a suggestion carries its code, a free-typed town does not. */
+const PlaceInput = z.object({
+  city: z.string().trim().min(1).max(120),
+  code: z.string().trim().regex(/^[A-Za-z0-9]{3}$/).nullable().optional(),
+});
+
+const ManualLeg = z.object({
+  kind: z.literal("segment"),
+  mode: z.enum(["flight", "train", "bus", "ferry"]),
+  origin: PlaceInput,
+  destination: PlaceInput,
+  departureLocal: LocalDateTime,
+  arrivalLocal: LocalDateTime,
+  /** "I don't remember the times": stored, but marked as a guess. */
+  timesApproximate: z.boolean().optional(),
+  carrier: z.string().trim().max(120).nullable().optional(),
+  serviceCode: z.string().trim().max(32).nullable().optional(),
+  cabinClass: CABIN.nullable().optional(),
+});
+
+const ManualStay = z.object({
+  kind: z.literal("stay"),
+  property: z.string().trim().min(1).max(200),
+  place: PlaceInput,
+  checkIn: LocalDate,
+  checkOut: LocalDate,
+  roomType: z.string().trim().max(120).nullable().optional(),
+});
+
+const ManualRecord = z.discriminatedUnion("kind", [ManualLeg, ManualStay]);
+
+/** No trip is recorded before commercial flight, or years ahead of any booking window. */
+function implausibleYear(dates: readonly string[]): boolean {
+  const latest = new Date().getUTCFullYear() + 3;
+  return dates.some((d) => {
+    const year = Number(d.slice(0, 4));
+    return year < 1950 || year > latest;
+  });
+}
+
+/**
+ * Add a record by hand.
+ *
+ * It goes through the same pipeline as a parsed document — the same place resolution, the
+ * same journey matching — with one difference that decides everything else: its source is
+ * `manual`, so its evidence is `self_reported`, so it earns no status. It is on the map and
+ * in the archive, because it is the person's travel; it is not proof of it. Forward the
+ * booking later and the pipeline upgrades this record in place rather than adding a copy.
+ *
+ * Free on every plan: nothing is read, so there is nothing to meter.
+ */
+records.post("/", async (c) => {
+  const user = currentUser(c);
+  const body = ManualRecord.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+  const input = body.data;
+
+  const record: ConfirmedRecord =
+    input.kind === "segment"
+      ? {
+          kind: "segment",
+          mode: input.mode,
+          originCity: input.origin.city,
+          originCode: input.origin.code?.toUpperCase() ?? null,
+          destinationCity: input.destination.city,
+          destinationCode: input.destination.code?.toUpperCase() ?? null,
+          departureLocal: input.departureLocal,
+          arrivalLocal: input.arrivalLocal,
+          carrier: input.carrier || null,
+          serviceCode: input.serviceCode || null,
+          cabinClass: input.cabinClass ?? null,
+          lowConfidenceFields: input.timesApproximate ? ["departure_local", "arrival_local"] : [],
+        }
+      : {
+          kind: "stay",
+          mode: "stay",
+          property: input.property,
+          originCity: input.place.city,
+          originCode: input.place.code?.toUpperCase() ?? null,
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          roomType: input.roomType || null,
+        };
+
+  const dates = input.kind === "segment"
+    ? [input.departureLocal, input.arrivalLocal]
+    : [input.checkIn, input.checkOut];
+  if (implausibleYear(dates)) return c.json({ error: "implausible_date" }, 422);
+
+  const result = await transaction((tx) =>
+    materialise(tx, { userId: user.id, importJobId: null, source: "manual", records: [record] }),
+  );
+
+  const skipped = result.skipped[0];
+  if (skipped) {
+    // The pipeline's reasons are sentences for a log. The app needs a code it can word.
+    const code = /arrives before it departs/.test(skipped.reason)
+      ? "arrives_before_departure"
+      : /checks out before it checks in/.test(skipped.reason)
+        ? "checks_out_before_checking_in"
+        : "unusable_record";
+    return c.json({ error: code }, 422);
+  }
+
+  const duplicate = result.duplicates[0];
+  if (duplicate) {
+    // Already there — most often from a forwarded booking. Said plainly, with where it is,
+    // rather than silently adding a second copy the person then has to find and delete.
+    return c.json({ outcome: "already_in_archive", journeyId: duplicate.journeyId, recordId: duplicate.id });
+  }
+
+  return c.json(
+    { outcome: "created", journeyId: result.journeyId, recordId: result.segmentIds[0] ?? result.stayIds[0] },
+    201,
+  );
 });
 
 /** Each refusal names itself, so the app can say what is wrong rather than "failed". */
