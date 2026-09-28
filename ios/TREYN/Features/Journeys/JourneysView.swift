@@ -122,6 +122,11 @@ struct JourneysView: View {
                 LazyVStack(alignment: .leading, spacing: Space.xl, pinnedViews: []) {
                     header
 
+                    if let copyFrom = archive.showingCopyFrom {
+                        offlineNote(copyFrom)
+                            .padding(.horizontal, Space.gutter)
+                    }
+
                     switch archive.state {
                     case .loading where archive.journeys.isEmpty:
                         LoadingNote()
@@ -193,6 +198,27 @@ struct JourneysView: View {
                 )
             }
         }
+    }
+
+    // MARK: Offline
+
+    /// The archive still opens without a signal; this says it is the saved copy, and from
+    /// when, so a trip added on another device a minute ago is not mistaken for missing.
+    private func offlineNote(_ copyFrom: Date) -> some View {
+        let when = Calendar.current.isDateInToday(copyFrom)
+            ? Fmt.time(copyFrom)
+            : "\(Fmt.dayMonth(copyFrom)), \(Fmt.time(copyFrom))"
+        return HStack(spacing: Space.s) {
+            Image(systemName: "wifi.slash")
+                .font(.system(size: 12, weight: .semibold))
+            Text("Offline · your archive as of \(when)")
+                .font(Type.caption)
+        }
+        .foregroundStyle(Palette.inkSecondary)
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
+        .background(Capsule().fill(Palette.sunken))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Finding

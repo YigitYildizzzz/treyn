@@ -81,14 +81,44 @@ final class Archive {
 
     var isEmpty: Bool { journeys.isEmpty && state == .ready }
 
+    /// Set while the list on screen is the saved copy because the server could not be
+    /// reached: when that copy was taken. Nil whenever the server has just answered.
+    private(set) var showingCopyFrom: Date?
+    private var lastLoadedAt: Date?
+
+    /// Whose archive is in memory, so a different sign-in on the same phone starts clean.
+    private var ownerId: String?
+
     /// Fetch everything the archive holds.
     ///
     /// One request: the list carries its journeys' records, so the cards and the map are
     /// drawn from the same answer rather than a fan-out of follow-up calls.
+    ///
+    /// The saved copy goes on screen first, before the request, so the archive opens at
+    /// once and opens at all without a signal. The server's answer replaces it; if there
+    /// is no answer, the saved copy stays, marked with when it was saved.
     func load(using appSession: AppSession, force: Bool = false) async {
-        guard appSession.isSignedIn else { return }
+        guard appSession.isSignedIn, let userId = appSession.session?.userId else { return }
+        if ownerId != userId {
+            // Somebody else signed in: nothing of the last person's stays on screen.
+            ownerId = userId
+            journeys = []
+            pendingImports = []
+            heldImports = []
+            importQuota = nil
+            showingCopyFrom = nil
+            lastLoadedAt = nil
+            state = .idle
+        }
         if state == .loading { return }
-        if state == .ready, !force { return }
+        if state == .ready, !force, showingCopyFrom == nil { return }
+
+        var snapshotDate: Date?
+        if journeys.isEmpty, let snapshot = ArchiveCache.load(for: userId) {
+            journeys = snapshot.journeys
+            importQuota = snapshot.quota
+            snapshotDate = snapshot.savedAt
+        }
 
         state = .loading
         do {
@@ -102,7 +132,12 @@ final class Archive {
             pendingImports = importList.items.filter(\.isWaitingForReview)
             heldImports = importList.items.filter(\.isHeld)
             importQuota = importList.quota
+            showingCopyFrom = nil
+            lastLoadedAt = .now
             state = .ready
+            ArchiveCache.save(ArchiveSnapshot(
+                ownerId: userId, journeys: journeys, quota: importQuota, savedAt: .now,
+            ))
         } catch {
             // `async let` widens the typed throw to `any Error`, so the narrowing happens
             // here. Anything that is not one of ours is a bug, and says so rather than
@@ -113,6 +148,14 @@ final class Archive {
             // except sign in again, which this does.
             if apiError == .unauthorized {
                 appSession.signOut()
+                return
+            }
+
+            // No signal, or the server is down, and there is something to show: show it,
+            // and say how old it is, rather than an error over an archive the person has.
+            if apiError.isRetryable, !journeys.isEmpty {
+                showingCopyFrom = snapshotDate ?? lastLoadedAt ?? showingCopyFrom ?? .now
+                state = .ready
                 return
             }
             state = .failed(apiError.message)

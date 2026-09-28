@@ -104,7 +104,7 @@ nonisolated struct ImportListDTO: Decodable, Sendable {
 }
 
 /// The month's allowance, as the list reports it.
-nonisolated struct ImportQuotaDTO: Decodable, Sendable, Equatable {
+nonisolated struct ImportQuotaDTO: Codable, Sendable, Equatable {
     /// "member", "plus" or "tier777".
     let plan: String
     let used: Int

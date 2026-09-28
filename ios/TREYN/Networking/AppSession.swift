@@ -35,6 +35,7 @@ final class AppSession {
     func signOut() {
         session = nil
         SessionStore.clear()
+        ArchiveCache.clear()
     }
 
     /// Called when the server rejects the token. Treated as a sign-out rather than an
