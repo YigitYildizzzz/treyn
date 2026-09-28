@@ -69,7 +69,7 @@ struct AIConsentView: View {
                         }
 
                         Button("Privacy policy") {
-                            openURL(URL(string: "https://treyn.app/privacy")!)
+                            openURL(URL(string: "https://www.treyn.app/privacy")!)
                         }
                         .font(Type.caption)
                         .tint(Palette.navy)

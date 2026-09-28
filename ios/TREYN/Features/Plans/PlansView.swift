@@ -161,8 +161,8 @@ struct PlansView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: Space.l) {
-                Link("Terms", destination: URL(string: "https://treyn.app/terms")!)
-                Link("Privacy", destination: URL(string: "https://treyn.app/privacy")!)
+                Link("Terms", destination: URL(string: "https://www.treyn.app/terms")!)
+                Link("Privacy", destination: URL(string: "https://www.treyn.app/privacy")!)
             }
             .font(Type.caption)
             .tint(Palette.navy)

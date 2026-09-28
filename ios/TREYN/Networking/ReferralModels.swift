@@ -27,10 +27,13 @@ nonisolated struct ReferralSummary: Decodable, Sendable {
     let towardsNext: ReferralProgress
     let yearlyCap: Int
     let rules: ReferralRules
+    /// True until the account files its first trip or adds a code: the only window in which
+    /// somebody's invitation can still be credited. Optional for older servers.
+    let canEnterCode: Bool?
 
     /// The link a person actually shares. Built here rather than sent, because the code is
     /// the fact and the URL is a presentation of it.
-    var shareURL: URL? { URL(string: "https://treyn.app/i/\(code)") }
+    var shareURL: URL? { URL(string: "https://www.treyn.app/i/\(code)") }
 }
 
 nonisolated struct ClaimInviteBody: Encodable, Sendable {

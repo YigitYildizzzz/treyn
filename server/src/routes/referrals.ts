@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { transaction } from "../db.ts";
+import { queryOne, transaction } from "../db.ts";
 import { currentUser, requireAuth } from "../auth.ts";
 import { attachReferral, referralSummary } from "../domain/referral-service.ts";
 import {
@@ -23,9 +23,17 @@ referrals.use("*", requireAuth);
 referrals.get("/", async (c) => {
   const user = currentUser(c);
   const summary = await transaction((tx) => referralSummary(tx, user.id));
+  // A code is added before the first trip or not at all (see attachReferral), so the app
+  // only offers the field while that is still possible.
+  const open = await queryOne<{ can: boolean }>(
+    `SELECT NOT EXISTS (SELECT 1 FROM journeys WHERE owner_id = $1)
+        AND NOT EXISTS (SELECT 1 FROM referrals WHERE invitee_id = $1) AS can`,
+    [user.id],
+  );
 
   return c.json({
     ...summary,
+    canEnterCode: open?.can ?? false,
     // Sent with the numbers so the app never has to hardcode the rules — and so the two
     // can never drift into telling a person different things.
     rules: {

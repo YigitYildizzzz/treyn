@@ -13,6 +13,10 @@ struct InviteSection: View {
     @State private var errorMessage: String?
     @State private var isLoading = false
     @State private var copied = false
+    @State private var enteredCode = ""
+    @State private var claiming = false
+    @State private var claimMessage: String?
+    @State private var claimed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -106,6 +110,15 @@ struct InviteSection: View {
             }
         }
 
+        if summary.canEnterCode == true && !claimed {
+            enterCode
+        } else if claimed {
+            Text("Invitation added. It counts for your friend once you archive your first trip from a booking.")
+                .font(Type.caption)
+                .foregroundStyle(Palette.forest)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
         if summary.pending > 0 {
             // Named rather than hidden: somebody who invited four friends and sees nothing
             // assumes the feature is broken. It is not — they have not travelled yet.
@@ -113,6 +126,72 @@ struct InviteSection: View {
                 .font(Type.caption)
                 .foregroundStyle(Palette.inkTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The code somebody gave you, added before your first trip — the only time it can be.
+    private var enterCode: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Hairline()
+            Text("Got an invite code?")
+                .font(Type.bodyEmphasis)
+                .foregroundStyle(Palette.ink)
+            HStack(spacing: Space.s) {
+                TextField("", text: $enteredCode, prompt: Text("ABCD2345").foregroundStyle(Palette.inkTertiary))
+                    .textFieldStyle(.plain)
+                    .font(Type.code)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { Task { await claim() } }
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.s)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+                            .fill(Palette.sunken)
+                    )
+                    .accessibilityLabel("Invite code")
+                Button {
+                    Task { await claim() }
+                } label: {
+                    if claiming { ProgressView().controlSize(.small) } else { Text("Add") }
+                }
+                .buttonStyle(.bordered)
+                .tint(Palette.navy)
+                .disabled(claiming || enteredCode.trimmingCharacters(in: .whitespaces).count < 4)
+            }
+            Text(claimMessage ?? "Add it before you archive your first trip, so it counts for the friend who invited you.")
+                .font(Type.caption)
+                .foregroundStyle(claimMessage == nil ? Palette.inkTertiary : Palette.alert)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func claim() async {
+        let code = enteredCode.trimmingCharacters(in: .whitespaces)
+        guard code.count >= 4, !claiming else { return }
+        claiming = true
+        claimMessage = nil
+        defer { claiming = false }
+        do throws(APIError) {
+            let result = try await appSession.client.claimInvite(code: code)
+            if result.attached {
+                claimed = true
+            } else {
+                claimMessage = claimRefusal(result.reason)
+            }
+        } catch {
+            claimMessage = error.message
+        }
+    }
+
+    private func claimRefusal(_ reason: String?) -> String {
+        switch reason {
+        case "unknown_code": "That code doesn't match anybody's invitation. Check it and try again."
+        case "self_referral": "That's your own code. It's for the friends you invite."
+        case "already_travelling": "Codes can only be added before your first trip is archived."
+        case "already_referred": "You've already added an invitation."
+        default: "That didn't work. Try again in a moment."
         }
     }
 

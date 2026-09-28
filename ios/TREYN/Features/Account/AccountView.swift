@@ -563,7 +563,7 @@ struct AccountView: View {
 
             VStack(spacing: 0) {
                 Row(title: "Help", detail: "Answers to what people ask most", value: nil, chevron: true) {
-                    openURL(URL(string: "https://treyn.app/support")!)
+                    openURL(URL(string: "https://www.treyn.app/support")!)
                 }
                 Hairline(inset: Space.l)
                 Row(title: "Contact us", detail: nil, value: nil, chevron: true) {
@@ -571,11 +571,11 @@ struct AccountView: View {
                 }
                 Hairline(inset: Space.l)
                 Row(title: "Terms", detail: nil, value: nil, chevron: true) {
-                    openURL(URL(string: "https://treyn.app/terms")!)
+                    openURL(URL(string: "https://www.treyn.app/terms")!)
                 }
                 Hairline(inset: Space.l)
                 Row(title: "Privacy", detail: nil, value: nil, chevron: true) {
-                    openURL(URL(string: "https://treyn.app/privacy")!)
+                    openURL(URL(string: "https://www.treyn.app/privacy")!)
                 }
             }
             .cardSurface()

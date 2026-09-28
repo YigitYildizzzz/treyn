@@ -254,7 +254,20 @@ nonisolated struct APIClient: Sendable {
     /// archived anything, which the server enforces — an invite entered afterwards is
     /// somebody claiming credit for a user they did not bring.
     func claimInvite(code: String) async throws(APIError) -> ClaimInviteResponse {
-        try await postEncodable("v1/referrals/claim", body: ClaimInviteBody(code: code))
+        let (status, data) = try await exchange(
+            jsonRequest("v1/referrals/claim", method: "POST", body: ["code": code]))
+        // A refusal is an answer with a reason — an unknown code, your own code, too late —
+        // and each one is something the person can act on.
+        if status == 404 || status == 409,
+           let refusal = try? APIDecoding.decoder.decode(ClaimInviteResponse.self, from: data) {
+            return refusal
+        }
+        try requireSuccess(status)
+        do {
+            return try APIDecoding.decoder.decode(ClaimInviteResponse.self, from: data)
+        } catch {
+            throw .malformed(String(describing: error))
+        }
     }
 
     // MARK: Reading with AI
