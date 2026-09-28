@@ -58,7 +58,7 @@
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
   <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 28 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki sıra:</b> 6 Özellikler → 3 Apple öncesi hazırlık → 7 Temizlik. Diğerleri Apple hesabı gelince.</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 6 Özellikler, 3 Apple öncesi hazırlık ve 7 Temizlik bitti. Sırada 1'deki kararların ve Apple hesabının onayı var.</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -67,14 +67,17 @@
 </header>
 
 <div class="done-box">
-  <b>Bugüne kadar hazır:</b> Uygulama, sunucu ve site çalışıyor. Mailden arşive akış, fiyat ve mil takibi, statü puanları, davet sistemi ve abonelik altyapısı yapıldı. GitHub gizli deposu kuruldu, Railway ödendi, Apple Developer başvurusu yapıldı (annen adına, bireysel, Türkiye'den).
+  <b>Bugüne kadar hazır:</b> Uygulama, sunucu ve site çalışıyor. Mailden arşive akış, fiyat ve mil takibi, statü puanları, davet sistemi ve abonelik altyapısı yapıldı. GitHub gizli deposu kuruldu, Railway ödendi, Apple Developer başvurusu yapıldı (annen adına, bireysel, Türkiye'den). 28 Eylül'de 6, 3 ve 7 tamamlandı: tüm özellikler, App Review demo hesabı, destek sayfası, AI okuma izni ve temizlik.
 </div>
 
 <section>
   <div class="phase"><span class="num">1</span><h2>Kararlar</h2><span class="tag sen">SEN</span><span class="when">şimdi</span></div>
   <ul>
-    <li><span class="box"></span><span class="t">Paylaşım kartı: temel kart ücretsiz, tasarımlar Plus'ta mı; yoksa tamamen Plus mı?</span></li>
-    <li class="ok"><span class="box"></span><span class="t">Basılı kitap yok: yerine PDF yıllık kitap <small>Maliyeti sıfır; fiyatı ve hangi plana dahil olacağı sonra</small></span></li>
+    <li><span class="box"></span><span class="t">Paylaşım kartı <small>Şu an: Night tasarımı herkese ücretsiz, Paper ve Brass ile yıllık özet Plus'ta. İstersen tamamen Plus yaparız.</small></span></li>
+    <li><span class="box"></span><span class="t"><b>E-posta kutusu:</b> treyn.app adreslerine gelen postalar hangi kutuna gitsin? <small>Şu an treyn.app'in MX kaydı yok: hello@, support@, privacy@ adreslerine yazılan her mail geri dönüyor. Destek adresi App Review için şart. Onay verirsen yönlendirmeyi kurarım.</small></span></li>
+    <li><span class="box"></span><span class="t"><b>Annenin adı</b> <small>Gizlilik ve kullanım şartlarında sorumlu kişi olarak yazılacak</small></span></li>
+    <li><span class="box"></span><span class="t">Uygulamada AI okuma iznini bir kez ver <small>Hesap → Reading bookings with AI. Vermezsen ilettiğin rezervasyonlar okunmadan bekler, kotadan da düşmez.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Basılı kitap yok: yerine PDF yıllık kitap <small>Maliyeti sıfır; şimdilik 777'ye dahil. Ayrıca satılırsa Apple içi satın almayla.</small></span></li>
     <li><span class="box"></span><span class="t">Türk banka puanları (Worldpuan, Bonus, Maxipuan…) listeye eklensin mi?</span></li>
     <li><span class="box"></span><span class="t">777'nin fiyatı <small>Apple hesabı açılınca, gerçek fiyat basamaklarına bakarak</small></span></li>
   </ul>
@@ -94,11 +97,13 @@
 <section>
   <div class="phase"><span class="num">3</span><h2>Apple'dan önce hazırlık</h2><span class="tag ben">BEN</span><span class="when">hesap beklenirken</span></div>
   <ul>
-    <li><span class="box"></span><span class="t">İnceleme ekibi için demo hesap <small>Apple ekibi mail kodunu alamaz; sabit kodlu bir hesap yoksa ret gelir</small></span></li>
-    <li><span class="box"></span><span class="t">Destek sayfası: treyn.app/support</span></li>
-    <li><span class="box"></span><span class="t">Şifreleme beyanı ve sürümü 1.0 yapmak</span></li>
-    <li><span class="box"></span><span class="t">Gizlilik etiketlerinin taslağı <small>Hangi veri toplanıyor, neye kullanılıyor</small></span></li>
-    <li><span class="box"></span><span class="t">Gizlilik ve kullanım şartlarında sorumlu kişiyi güncellemek <small>Hesap sahibi annen olduğu için; metin senin onayınla</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">İnceleme ekibi için demo hesap <small>appreview@treyn.app, sabit kod; bilgiler Masaüstü'nde "TREYN-App-Review-Demo-Hesabi.txt". İçinde üç örnek seyahat var.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Destek sayfası: www.treyn.app/support</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Şifreleme beyanı (yalnızca HTTPS, muaf) ve sürüm 1.0</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Gizlilik etiketlerinin taslağı <small>docs/app-privacy.md: App Privacy formuna madde madde ne girileceği</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">AI ile okumaya açık izin <small>Apple kuralı 5.1.2: rezervasyonlar Anthropic'e ancak izinle gider</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Sandbox satın almaları ayrıldı <small>App Review ve TestFlight alımları tarihinde biter, bedava hafta vermez</small></span></li>
+    <li><span class="box"></span><span class="t">Gizlilik ve kullanım şartlarında sorumlu kişiyi güncellemek <small>Annenin adı gelince; metin senin onayınla</small></span></li>
   </ul>
 </section>
 
@@ -116,6 +121,10 @@
     <li><span class="box"></span><span class="t">Sandbox test hesabı <small>Gerçek Apple hesabından farklı bir e-posta ile</small></span></li>
     <li><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>Sertifika isteğini (CSR) ben üretirim, sen yüklersin</small></span></li>
     <li><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek</span></li>
+    <li><span class="box"></span><span class="t">App Review Information <small>"Sign-in required" işaretle; kullanıcı adı, kod ve notlar Masaüstü'ndeki dosyada</small></span></li>
+    <li><span class="box"></span><span class="t">App Privacy formu <small>docs/app-privacy.md'ye göre. Tracking: No.</small></span></li>
+    <li><span class="box"></span><span class="t">Adresler <small>Support URL: https://www.treyn.app/support · Privacy: https://www.treyn.app/privacy</small></span></li>
+    <li><span class="box"></span><span class="t">777 abonelikleri için Apple'ın "Family Sharing" seçeneğini açma <small>Kendi aile paylaşımımız var (5 kişi, tek kota); ikisi birden açık olursa kota ikiye katlanır</small></span></li>
   </ul>
 </section>
 
@@ -135,12 +144,12 @@
   <div class="phase"><span class="num">6</span><h2>Özellikler</h2><span class="tag ben">BEN</span><span class="when">her biri senin onayınla</span></div>
   <ul>
     <li class="ok"><span class="box"></span><span class="t">Elle kayıt <small>0 statü puanı, "Added manually" etiketi. Bilet sonradan iletilirse aynı kayıt yükselir; aynı belge iki kez iletilince kopya oluşmaz.</small></span></li>
-    <li><span class="box"></span><span class="t">Arama (herkese) ve filtreler (Plus)</span></li>
-    <li><span class="box"></span><span class="t">İnternetsiz çalışma</span></li>
-    <li><span class="box"></span><span class="t">Takvim (Plus) <small>Yaklaşan yolculuklar hatırlatmalarıyla, bir de "geçen yıl bugün buradaydın"</small></span></li>
-    <li><span class="box"></span><span class="t">Paylaşım kartı ve yıllık özet</span></li>
-    <li><span class="box"></span><span class="t">Aile paylaşımı ve toplu içe aktarma</span></li>
-    <li><span class="box"></span><span class="t">PDF yıllık kitap <small>Dijital ürün olduğu için Apple içi satın almayla satılır</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Arama (herkese) ve filtreler (Plus)</span></li>
+    <li class="ok"><span class="box"></span><span class="t">İnternetsiz çalışma</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Takvim (Plus) <small>Yaklaşan yolculuklar hatırlatmalarıyla, bir de "geçen yıl bugün buradaydın"</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Paylaşım kartı ve yıllık özet <small>Rakamlar yalnızca belgeli seyahatlerden; elle eklenenler haritada ama sayılmıyor</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Aile paylaşımı ve toplu içe aktarma (777) <small>5 kişi, tek kota; "ek olarak ilet" ile tek mailde 100 rezervasyon; 777'nin ilk ayı 500 belge</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">PDF yıllık kitap (777) <small>Telefonda üretilir, A5; yazdırılabilir</small></span></li>
   </ul>
   <div class="later">Sonraya: telefondan PDF yükleme · Gmail bağlantısı</div>
 </section>
@@ -148,8 +157,11 @@
 <section>
   <div class="phase"><span class="num">7</span><h2>Temizlik</h2><span class="tag ben">BEN</span></div>
   <ul>
-    <li><span class="box"></span><span class="t">Test hesabı (test@treyn.app), www yönlendirmesi, ara sıra düşen test, 200 milyar millik test kaydı</span></li>
-    <li><span class="box"></span><span class="t">Sunucu çökünce sana haber veren izleme</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Test hesabı (test@treyn.app) silindi, www yönlendirmesi ve canonical adresler tutarlı, ara sıra düşen test giderildi, 200 milyar millik kayıt zaten gerçek fiyatla (TRY 17.000) değişmiş</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Sunucu izleme <small>GitHub Actions saatte bir API ve siteyi kontrol eder; düşerse GitHub e-postası gelir</small></span></li>
+    <li><span class="box"></span><span class="t">Railway ayar dosyası (railway.json) yeni biçime taşınmalı <small>Eski biçim 1 Aralık 2026'ya kadar çalışıyor</small></span></li>
+    <li><span class="box"></span><span class="t">Vercel projesinde başka bir projeye ait ayarlar var <small>Supabase ve model anahtarları gibi. Bir bakıp temizleyelim.</small></span></li>
+    <li><span class="box"></span><span class="t">Erken erişim formu bildirimleri <small>EARLY_ACCESS_TO ayarlı değil; kayıtlar yalnızca Vercel loglarında</small></span></li>
   </ul>
 </section>
 
@@ -192,6 +204,7 @@
 <section>
   <div class="phase"><span class="num">11</span><h2>Yayın</h2><span class="tag birlikte">BİRLİKTE</span></div>
   <ul>
+    <li><span class="box"></span><span class="t">Onaydan sonra demo hesabın ayarlarını (REVIEW_EMAIL, REVIEW_CODE) Railway'den kaldırmak</span></li>
     <li><span class="box"></span><span class="t">İncelemeye göndermek <small>Abonelikler ekli, "yayını ben başlatacağım" seçili</small></span></li>
     <li><span class="box"></span><span class="t">Onay gelince lansman günü yayına almak <small>Aşamalı yayın açık</small></span></li>
     <li><span class="box"></span><span class="t">Siteye "App Store'dan indir" rozeti</span></li>
