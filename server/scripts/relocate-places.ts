@@ -25,6 +25,7 @@ interface UnlocatedPlace {
   code: string | null;
   latitude: number | null;
   timezone: string | null;
+  country: string | null;
 }
 
 export async function relocatePlaces(): Promise<{
@@ -36,9 +37,9 @@ export async function relocatePlaces(): Promise<{
   titles: number;
 }> {
   const stranded = await query<UnlocatedPlace>(
-    `SELECT id, city, code, latitude, timezone
+    `SELECT id, city, code, latitude, timezone, country
        FROM places
-      WHERE latitude IS NULL OR timezone IS NULL`,
+      WHERE latitude IS NULL OR timezone IS NULL OR country IS NULL`,
   );
   if (stranded.length === 0) {
     // Still worth a pass: a place may have been corrected on an earlier run, or by a
@@ -64,7 +65,9 @@ export async function relocatePlaces(): Promise<{
     }
 
     // Nothing new to say about this row.
-    if (place.latitude !== null && place.timezone !== null) continue;
+    // Places filed before the gazetteer had coordinates and a zone but never a country,
+    // which made every country count in the app wrong; they are filled in here too.
+    if (place.latitude !== null && place.timezone !== null && place.country !== null) continue;
 
     await transaction(async (tx) => {
       await tx.query(

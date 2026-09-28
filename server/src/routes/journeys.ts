@@ -285,11 +285,14 @@ interface TimelineRow {
   origin_code: string | null;
   origin_lat: number;
   origin_lon: number;
+  /** Null for a place the gazetteer could not identify. */
+  origin_country: string | null;
   destination_id: string;
   destination_city: string;
   destination_code: string | null;
   destination_lat: number;
   destination_lon: number;
+  destination_country: string | null;
   carrier: string | null;
   service_code: string | null;
   property: string | null;
@@ -311,9 +314,9 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             s.scheduled_departure AS starts_at,
             s.scheduled_arrival   AS ends_at,
             o.id AS origin_id, o.city AS origin_city, o.code AS origin_code,
-            o.latitude AS origin_lat, o.longitude AS origin_lon,
+            o.latitude AS origin_lat, o.longitude AS origin_lon, o.country AS origin_country,
             d.id AS destination_id, d.city AS destination_city, d.code AS destination_code,
-            d.latitude AS destination_lat, d.longitude AS destination_lon,
+            d.latitude AS destination_lat, d.longitude AS destination_lon, d.country AS destination_country,
             s.carrier, s.service_code,
             -- Sent so the app can render each time where it happens. A departure is
             -- 07:15 in Istanbul whoever is reading it; showing it in the reader's own
@@ -335,8 +338,8 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             st.evidence,
             st.check_in::timestamp AT TIME ZONE 'UTC',
             st.check_out::timestamp AT TIME ZONE 'UTC',
-            p.id, p.city, p.code, p.latitude, p.longitude,
-            p.id, p.city, p.code, p.latitude, p.longitude,
+            p.id, p.city, p.code, p.latitude, p.longitude, p.country,
+            p.id, p.city, p.code, p.latitude, p.longitude, p.country,
             NULL, NULL,
             -- A stay's dates are days, not instants, but the zone is what makes
             -- "checked in on the 2nd" mean the 2nd where the hotel is.
@@ -362,9 +365,9 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             s.scheduled_departure AS starts_at,
             s.scheduled_arrival   AS ends_at,
             o.id AS origin_id, o.city AS origin_city, o.code AS origin_code,
-            o.latitude AS origin_lat, o.longitude AS origin_lon,
+            o.latitude AS origin_lat, o.longitude AS origin_lon, o.country AS origin_country,
             d.id AS destination_id, d.city AS destination_city, d.code AS destination_code,
-            d.latitude AS destination_lat, d.longitude AS destination_lon,
+            d.latitude AS destination_lat, d.longitude AS destination_lon, d.country AS destination_country,
             s.carrier, s.service_code,
             -- Sent so the app can render each time where it happens. A departure is
             -- 07:15 in Istanbul whoever is reading it; showing it in the reader's own
@@ -386,8 +389,8 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             st.evidence,
             st.check_in::timestamp AT TIME ZONE 'UTC',
             st.check_out::timestamp AT TIME ZONE 'UTC',
-            p.id, p.city, p.code, p.latitude, p.longitude,
-            p.id, p.city, p.code, p.latitude, p.longitude,
+            p.id, p.city, p.code, p.latitude, p.longitude, p.country,
+            p.id, p.city, p.code, p.latitude, p.longitude, p.country,
             NULL, NULL,
             -- A stay's dates are days, not instants, but the zone is what makes
             -- "checked in on the 2nd" mean the 2nd where the hotel is.

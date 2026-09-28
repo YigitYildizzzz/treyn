@@ -3,6 +3,19 @@ import MapKit
 
 struct AtlasView: View {
     @Environment(Archive.self) private var archive
+    @Environment(AppSession.self) private var appSession
+    @State private var showingShare = false
+
+    /// Plus features on this screen are decided by the plan the server reported with the
+    /// archive, never by a flag of the app's own.
+    private var hasPlus: Bool {
+        guard let plan = archive.importQuota?.plan else { return false }
+        return plan == "plus" || plan == "tier777"
+    }
+
+    private func reload() {
+        Task { await archive.load(using: appSession, force: true) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -11,6 +24,7 @@ struct AtlasView: View {
                     header
                     map.padding(.horizontal, Space.gutter)
                     figures.padding(.horizontal, Space.gutter)
+                    yearCard.padding(.horizontal, Space.gutter)
                     // Directly under the totals: distance and countries say where travel
                     // took you, and this says what it cost — the same question asked of
                     // the same trips.
@@ -23,6 +37,60 @@ struct AtlasView: View {
             .background(Palette.paper)
             .scrollIndicators(.hidden)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingShare = true
+                    } label: {
+                        Label("Share your atlas", systemImage: "square.and.arrow.up")
+                    }
+                    .tint(Palette.navy)
+                    .disabled(archive.past.isEmpty)
+                }
+            }
+            .sheet(isPresented: $showingShare) {
+                ShareCardSheet(
+                    summary: TravelSummary(journeys: archive.journeys),
+                    title: "My travel atlas",
+                    hasPlus: hasPlus,
+                    onPlansClosed: reload,
+                )
+            }
+        }
+    }
+
+    // MARK: Your year
+
+    /// The way into the yearly recap, for the latest year with travel in it.
+    @ViewBuilder
+    private var yearCard: some View {
+        let calendar = Calendar.current
+        if let latest = archive.past.map({ calendar.component(.year, from: $0.start) }).max() {
+            NavigationLink {
+                YearRecapView(hasPlus: hasPlus, year: latest, onPlansClosed: reload)
+            } label: {
+                HStack(spacing: Space.m) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Palette.brass)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Your \(String(latest)) in travel")
+                            .font(Type.bodyEmphasis)
+                            .foregroundStyle(Palette.ink)
+                        Text(hasPlus ? "The year put together, with a card to share" : "The year put together, with Plus")
+                            .font(Type.caption)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
+                    Spacer(minLength: Space.s)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.inkTertiary)
+                }
+                .padding(Space.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface()
+            }
+            .buttonStyle(Pressable(scale: 0.985))
         }
     }
 

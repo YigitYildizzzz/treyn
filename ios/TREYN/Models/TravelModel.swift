@@ -332,7 +332,9 @@ nonisolated struct Journey: Identifiable, Hashable, Codable {
         return items.flatMap(\.places).compactMap { seen.insert($0.id).inserted ? $0 : nil }
     }
 
-    var countries: Set<String> { Set(places.map(\.country)) }
+    /// Countries named on the trip. A place whose country is unknown is left out rather
+    /// than counted as a country called "".
+    var countries: Set<String> { Set(places.map(\.country).filter { !$0.isEmpty }) }
 
     var nights: Int {
         items.reduce(0) { total, item in

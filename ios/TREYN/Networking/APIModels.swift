@@ -74,11 +74,14 @@ nonisolated struct TimelineItemDTO: Decodable, Sendable {
     let originCode: String?
     let originLat: Double?
     let originLon: Double?
+    /// Optional: older servers never sent it, and every country count read "1".
+    let originCountry: String?
 
     let destinationCity: String?
     let destinationCode: String?
     let destinationLat: Double?
     let destinationLon: Double?
+    let destinationCountry: String?
 
     let carrier: String?
     let serviceCode: String?
@@ -188,20 +191,23 @@ nonisolated extension TimelineItemDTO {
     var transportMode: TransportMode { TransportMode(rawValue: mode) ?? .flight }
 
     /// A place the app can draw, or nil when the server had no coordinates for it.
-    func place(city: String?, code: String?, lat: Double?, lon: Double?) -> Place? {
+    func place(city: String?, code: String?, country: String?, lat: Double?, lon: Double?) -> Place? {
         guard let city else { return nil }
         guard let lat, let lon else {
             // Named but unlocated. Kept, because the person confirmed this record and it
             // belongs in their timeline; the map filters on `isLocated` instead.
-            return Place(city: city, code: code, country: "",
+            return Place(city: city, code: code, country: country ?? "",
                          latitude: 0, longitude: 0, isLocated: false)
         }
-        return Place(city: city, code: code, country: "", latitude: lat, longitude: lon)
+        return Place(city: city, code: code, country: country ?? "", latitude: lat, longitude: lon)
     }
 
-    var origin: Place? { place(city: originCity, code: originCode, lat: originLat, lon: originLon) }
+    var origin: Place? {
+        place(city: originCity, code: originCode, country: originCountry, lat: originLat, lon: originLon)
+    }
     var destination: Place? {
-        place(city: destinationCity, code: destinationCode, lat: destinationLat, lon: destinationLon)
+        place(city: destinationCity, code: destinationCode, country: destinationCountry,
+              lat: destinationLat, lon: destinationLon)
     }
 }
 
