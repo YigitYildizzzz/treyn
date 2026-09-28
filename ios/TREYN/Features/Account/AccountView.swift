@@ -22,6 +22,7 @@ struct AccountView: View {
     @State private var showingResetConfirmation = false
     @State private var showingCalendarReset = false
     @State private var showingPlans = false
+    @State private var showingFamily = false
     @State private var isExporting = false
     @State private var exportedFile: URL?
     @State private var exportError: String?
@@ -33,6 +34,7 @@ struct AccountView: View {
                     if let account = model?.account {
                         identity(account)
                         plan(account)
+                        if account.family != nil { familySection(account) }
                         calendarSection(account)
                         importAddressSection(account)
                         connections
@@ -44,7 +46,7 @@ struct AccountView: View {
                             Task { await model?.load(force: true) }
                         }
                     } else {
-                        LoadingNote()
+                        LoadingNote(label: "Loading your account")
                     }
                 }
                 .padding(.horizontal, Space.gutter)
@@ -85,6 +87,17 @@ struct AccountView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Mail sent to your current address will stop arriving. Anything already in your archive stays.")
+            }
+            // Inside the stack: a destination declared outside it has nothing to push onto.
+            .navigationDestination(isPresented: $showingFamily) {
+                FamilyView(family: model?.account?.family) {
+                    // Joining or leaving changes the plan, and the plan decides what every
+                    // other screen offers.
+                    Task {
+                        await model?.load(force: true)
+                        await archive.load(using: appSession, force: true)
+                    }
+                }
             }
         }
         .sheet(isPresented: $showingPlans, onDismiss: {
@@ -183,7 +196,7 @@ struct AccountView: View {
                     }
                     .frame(height: 5)
 
-                    Text("Resets on the \(ordinal(account.quota.resetsOnDay)). Failed processing and re-sending the same document don't count.")
+                    Text(quotaNote(account))
                         .font(Type.caption)
                         .foregroundStyle(Palette.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -207,6 +220,64 @@ struct AccountView: View {
             }
             .cardSurface()
         }
+    }
+
+    private func quotaNote(_ account: AccountDTO) -> String {
+        var parts: [String] = []
+        if account.quota.firstMonth == true {
+            parts.append(String(localized: "Your first month on 777 reads up to 500, so years of past trips can come in at once."))
+        }
+        if account.quota.sharedWithFamily == true {
+            parts.append(String(localized: "One allowance for your whole family."))
+        }
+        parts.append(String(localized: "Resets on the \(ordinal(account.quota.resetsOnDay)). Failed processing and re-sending the same document don't count."))
+        return parts.joined(separator: " ")
+    }
+
+    // MARK: Family
+
+    private func familySection(_ account: AccountDTO) -> some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "Family")
+            VStack(spacing: 0) {
+                Row(
+                    title: LocalizedStringKey(familyTitle(account.family)),
+                    detail: LocalizedStringKey(familyDetail(account.family)),
+                    value: nil,
+                    chevron: true,
+                ) {
+                    showingFamily = true
+                }
+            }
+            .cardSurface()
+        }
+    }
+
+    private func familyTitle(_ family: FamilyDTO?) -> String {
+        guard let family else { return "" }
+        if family.isMember {
+            return String(localized: "\(family.owner?.presentedName ?? "Your")'s family")
+        }
+        return family.isOwner ? String(localized: "Your family") : String(localized: "Join a family")
+    }
+
+    private func familyDetail(_ family: FamilyDTO?) -> String {
+        guard let family else { return "" }
+        if family.isMember {
+            return family.active
+                ? String(localized: "You're on 777 through their family.")
+                : String(localized: "Their 777 has ended, so you're on your own plan.")
+        }
+        if family.isOwner {
+            if family.members.isEmpty && family.invites.isEmpty {
+                return String(localized: "Share 777 with up to \(family.seats) people.")
+            }
+            let joined = String(localized: "\(family.members.count) of \(family.seats) joined")
+            return family.invites.isEmpty
+                ? joined
+                : joined + String(localized: ", \(family.invites.count) invited")
+        }
+        return String(localized: "Enter a code somebody on 777 sent you.")
     }
 
     private func quotaFraction(_ account: AccountDTO) -> Double {

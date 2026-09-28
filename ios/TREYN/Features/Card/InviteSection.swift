@@ -24,7 +24,7 @@ struct InviteSection: View {
                 } else if let errorMessage {
                     RetryNote(message: errorMessage) { Task { await load(force: true) } }
                 } else {
-                    LoadingNote()
+                    LoadingNote(label: "Loading your invitations")
                 }
             }
             .padding(Space.l)

@@ -67,32 +67,39 @@ money per use, given to someone paying nothing, is the one thing in this design 
 lose money at scale. A lounge visit costs on the order of $25–35 at retail; a 777 member
 nets about $55 a year.
 
-**Rule: no benefit that costs us money reaches anyone who is not paying for 777.**
+**Rule: no benefit that costs us money reaches anyone who is not paying for 777.** A family
+member is on 777 without paying for it, so the rule reads "the person paying": members get
+777's features and share its allowance, and nothing that costs us money per use.
 
 | Status + plan | Airport and hotel |
 |---|---|
 | Cartographer + Free | Shown on the card, with an offer to activate it through Plus |
 | Cartographer + Plus | Partner discounts — funded by the partner, zero cost to us |
 | Cartographer + 777 | Discounts, plus one complimentary lounge visit a year |
-| Archivist + 777 | All of the above, plus a printed edition of the year |
+| Archivist + 777 | All of the above, plus the year as a PDF book |
 
 **The number of complimentary visits depends on the partner's per-visit rate.** At ~$30 a
 visit, one a year keeps 777 profitable; two would not. At ~$15, two would. Set the number
 when a partner contract exists, not before — and above ~$40 a visit, even one visit needs
 777's price revisited.
 
-The printed edition is 777-only for the same reason: a printed, shipped book costs more than
-a year of Plus earns.
+The yearly book is a PDF made on the phone, not a printed one: it costs nothing to produce,
+so it needs no margin to pay for printing and postage. It is 777-only for now, as a reason to
+choose 777. If it is ever sold separately, it is a digital good and goes through in-app
+purchase.
 
 ## 777 limits
 
-Decided before these features are built, so they are built to the limit rather than
-retrofitted:
+Decided before these features were built, and built to them:
 
-- **Family sharing:** the 100 documents a month are one pool for the whole family, not 100
-  each. Per person, a family of five on difficult documents would lose money.
-- **Bulk history import:** up to **500 documents in the first month**. A decade of forwarded
-  email arrives at once; unbounded, it is a single large cost spike.
+- **Family sharing:** up to five people join through single-use codes that expire after a
+  week. The 100 documents a month are one pool for the whole family, charged to the owner,
+  not 100 each. Per person, a family of five on difficult documents would lose money.
+- **Bulk history import:** up to **500 documents in the first month** on 777, about $3.50 of
+  reading. The month is fixed the first time an account is seen on 777, so cancelling and
+  coming back does not earn a second one, and a family shares it like any other month.
+  Emails forwarded as attachments are split into one import each (up to 100 per message),
+  and 777's hourly inbound limit is ten times the usual one.
 
 ## When a subscription ends
 

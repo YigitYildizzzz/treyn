@@ -257,6 +257,39 @@ nonisolated struct APIClient: Sendable {
         try await postEncodable("v1/referrals/claim", body: ClaimInviteBody(code: code))
     }
 
+    // MARK: Family
+
+    func family() async throws(APIError) -> FamilyDTO {
+        try await get("v1/family")
+    }
+
+    /// A new single-use invitation. Refused when the family is full, or when this person
+    /// has no 777 of their own to share.
+    func createFamilyInvite() async throws(APIError) -> FamilyOutcome<FamilyInviteDTO> {
+        try await refusable(jsonRequest("v1/family/invites", method: "POST", body: [String: String]()))
+    }
+
+    func cancelFamilyInvite(code: String) async throws(APIError) {
+        struct Ack: Decodable { let ok: Bool }
+        let _: Ack = try await delete("v1/family/invites/\(code)")
+    }
+
+    /// Join the family an invitation belongs to. Answered with the family as a member sees it.
+    func joinFamily(code: String) async throws(APIError) -> FamilyOutcome<FamilyDTO> {
+        try await refusable(jsonRequest("v1/family/join", method: "POST", body: ["code": code]))
+    }
+
+    func leaveFamily() async throws(APIError) {
+        struct Ack: Decodable { let ok: Bool }
+        struct Empty: Encodable, Sendable {}
+        let _: Ack = try await postEncodable("v1/family/leave", body: Empty())
+    }
+
+    func removeFamilyMember(id: String) async throws(APIError) {
+        struct Ack: Decodable { let ok: Bool }
+        let _: Ack = try await delete("v1/family/members/\(id)")
+    }
+
     func requestSignInCode(email: String) async throws(APIError) {
         struct Ack: Decodable { let ok: Bool }
         let _: Ack = try await post("v1/auth/request", body: ["email": email])
@@ -342,6 +375,33 @@ nonisolated struct APIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         return try await send(request)
+    }
+
+    private func jsonRequest(_ path: String, method: String, body: [String: String]) -> URLRequest {
+        var request = URLRequest(url: baseURL.appending(path: path))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.httpBody = try? JSONEncoder().encode(body)
+        return request
+    }
+
+    /// A request whose refusals are answers, not failures: "that invitation has expired"
+    /// is something to tell the person, where a dropped connection is something to retry.
+    private func refusable<T: Decodable>(_ request: URLRequest) async throws(APIError) -> FamilyOutcome<T> {
+        let (status, data) = try await exchange(request)
+        if [402, 404, 409, 410].contains(status),
+           let refusal = try? JSONDecoder().decode(RefusalBody.self, from: data) {
+            return .refused(refusal.error)
+        }
+        try requireSuccess(status)
+        do {
+            return .done(try APIDecoding.decoder.decode(T.self, from: data))
+        } catch {
+            throw .malformed(String(describing: error))
+        }
     }
 
     /// Bytes rather than a decoded body, for responses that are files.
@@ -438,6 +498,11 @@ nonisolated struct APIClient: Sendable {
             throw .malformed(String(describing: error))
         }
     }
+}
+
+/// `{"error": "family_full"}`: a refusal's body, for the requests that have them.
+nonisolated private struct RefusalBody: Decodable {
+    let error: String
 }
 
 /// What can go wrong, in terms a screen can act on.

@@ -13,6 +13,10 @@ nonisolated struct QuotaDTO: Decodable, Sendable {
     /// Day of the month the allowance resets, derived from when they subscribed.
     let resetsOnDay: Int
     let periodStart: String
+    /// One allowance for a whole family on 777. Optional for servers from before families.
+    let sharedWithFamily: Bool?
+    /// 777's first month, which reads more so past trips can come in at once.
+    let firstMonth: Bool?
 }
 
 nonisolated struct ArchiveCountsDTO: Decodable, Sendable {
@@ -55,7 +59,7 @@ nonisolated struct AccountDTO: Decodable, Sendable {
     let memberSince: Date
     /// "member", "plus" or "tier777".
     let plan: String
-    /// "free", "store" or "referral" — what is paying for the plan.
+    /// "free", "store", "referral" or "family" — what is paying for the plan.
     let planSource: String
     let planRenewsAt: Date?
     let quota: QuotaDTO
@@ -65,6 +69,8 @@ nonisolated struct AccountDTO: Decodable, Sendable {
     let capabilities: CapabilitiesDTO
     /// Optional so an account answer from before the calendar still decodes.
     let calendar: CalendarDTO?
+    /// Optional for the same reason, from before families.
+    let family: FamilyDTO?
 
     /// What to call someone when they have not told us their name.
     ///
@@ -86,6 +92,7 @@ nonisolated struct AccountDTO: Decodable, Sendable {
     var planDetail: String {
         switch planSource {
         case "referral": "Earned by inviting friends"
+        case "family": "Shared by \(family?.owner?.presentedName ?? "your family")"
         case "store": planRenewsAt == nil ? "Active" : "Renews \(Fmt.dayMonth(planRenewsAt!))"
         default: "No subscription"
         }

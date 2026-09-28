@@ -8,10 +8,14 @@ import SwiftUI
 /// Waiting on the first load. Only shown when there is nothing to show underneath: a
 /// refresh of an archive that already has records should not blank the screen.
 struct LoadingNote: View {
+    /// What is being waited for, said as what it is: a plans screen that reads "Fetching
+    /// your archive" is describing a different screen.
+    var label: LocalizedStringKey = "Fetching your archive"
+
     var body: some View {
         HStack(spacing: Space.s) {
             ProgressView().controlSize(.small)
-            Text("Fetching your archive")
+            Text(label)
                 .font(Type.callout)
                 .foregroundStyle(Palette.inkSecondary)
         }

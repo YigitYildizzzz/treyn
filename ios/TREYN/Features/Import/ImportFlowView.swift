@@ -87,6 +87,35 @@ struct ImportFlowView: View {
                 .font(Type.caption)
                 .foregroundStyle(Palette.inkTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // Bulk history import: the same address, many emails at once.
+            NavigationLink {
+                HistoryImportView()
+            } label: {
+                HStack(spacing: Space.m) {
+                    Image(systemName: "tray.full")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Palette.navy)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bring in years of bookings")
+                            .font(Type.bodyEmphasis)
+                            .foregroundStyle(Palette.ink)
+                        Text("Forward old confirmations as attachments, up to 100 at a time.")
+                            .font(Type.caption)
+                            .foregroundStyle(Palette.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: Space.s)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.inkTertiary)
+                }
+                .padding(Space.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface()
+            }
+            .buttonStyle(Pressable(scale: 0.985))
         }
         .animation(.snappy(duration: 0.2), value: copied)
     }

@@ -112,6 +112,10 @@ nonisolated struct ImportQuotaDTO: Codable, Sendable, Equatable {
     let remaining: Int
     /// "2026-10-22": when the next allowance begins.
     let resetsOn: String
+    /// One allowance for a whole family on 777. Optional: older servers, older saved copies.
+    let sharedWithFamily: Bool?
+    /// 777's first month, which reads up to 500.
+    let firstMonth: Bool?
 
     /// What a held booking is waiting for, in words. Nil on 777, which has no bigger plan
     /// to point at — its bookings are read at the reset, and that is all there is to say.

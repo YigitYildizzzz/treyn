@@ -28,7 +28,7 @@ struct PlansView: View {
                         if let message = store.message { messageView(message) }
                         footer(store)
                     } else {
-                        LoadingNote()
+                        LoadingNote(label: "Loading plans")
                     }
                 }
                 .padding(.horizontal, Space.gutter)
@@ -68,7 +68,7 @@ struct PlansView: View {
     @ViewBuilder
     private func plans(_ store: Store) -> some View {
         if store.isLoading && store.products.isEmpty {
-            LoadingNote()
+            LoadingNote(label: "Loading plans")
         } else if store.products.isEmpty {
             // Most often a build without its products configured — a simulator run without
             // the StoreKit test file, or before the App Store has them. Said as such rather

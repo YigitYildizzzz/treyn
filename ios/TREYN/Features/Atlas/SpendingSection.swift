@@ -70,7 +70,7 @@ struct SpendingSection: View {
     private var content: some View {
         switch state {
         case .idle, .loading:
-            LoadingNote()
+            LoadingNote(label: "Adding up what it cost")
         case .locked:
             locked
         case .failed(let message):
