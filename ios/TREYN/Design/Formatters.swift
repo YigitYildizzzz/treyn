@@ -98,6 +98,22 @@ nonisolated enum Fmt {
         date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
     }
 
+    /// The day as it was where it happened: a 00:40 departure from Istanbul is on the 28th
+    /// there, whatever day it was for the reader. Same fallback as `time(_:in:)`.
+    static func dayMonth(_ date: Date, in timeZone: String?) -> String {
+        guard let timeZone, let zone = TimeZone(identifier: timeZone) else { return dayMonth(date) }
+        var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+        style.timeZone = zone
+        return date.formatted(style)
+    }
+
+    /// A stay's check-in or check-out day. Stays are calendar days, which the archive keeps
+    /// as midnight UTC; shown in the reader's zone, anybody west of Greenwich would see
+    /// every hotel booked for the day before.
+    static func stayDay(_ date: Date) -> String {
+        dayMonth(date, in: "UTC")
+    }
+
     /// "18 October 2026"
     static func fullDate(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.wide).year().locale(locale))

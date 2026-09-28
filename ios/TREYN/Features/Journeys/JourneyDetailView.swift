@@ -481,10 +481,10 @@ private struct StayContent: View {
             }
 
             HStack(spacing: Space.s) {
-                Text(Fmt.dayMonth(stay.checkIn))
+                Text(Fmt.stayDay(stay.checkIn))
                 Image(systemName: "arrow.right")
                     .font(.system(size: 8, weight: .semibold))
-                Text(Fmt.dayMonth(stay.checkOut))
+                Text(Fmt.stayDay(stay.checkOut))
                 Text("·").foregroundStyle(Palette.inkTertiary)
                 Text(stay.place.city)
             }

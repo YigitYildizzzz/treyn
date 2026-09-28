@@ -10,9 +10,12 @@ struct YearRecapView: View {
     var onPlansClosed: () -> Void = {}
 
     @Environment(Archive.self) private var archive
+    @Environment(AppSession.self) private var appSession
     @State private var year: Int
     @State private var showingShare = false
     @State private var showingPlans = false
+    @State private var makingBook = false
+    @State private var book: URL?
 
     init(hasPlus: Bool, year: Int, onPlansClosed: @escaping () -> Void = {}) {
         self.hasPlus = hasPlus
@@ -26,6 +29,9 @@ struct YearRecapView: View {
     }
 
     private var recap: YearRecap { YearRecap(journeys: archive.journeys, year: year) }
+
+    /// The book is 777's, decided by the plan the server reported like every other gate.
+    private var has777: Bool { archive.importQuota?.plan == "tier777" }
 
     var body: some View {
         ScrollView {
@@ -58,6 +64,9 @@ struct YearRecapView: View {
         }
         .sheet(isPresented: $showingPlans, onDismiss: onPlansClosed) {
             PlansView()
+        }
+        .sheet(item: $book) { url in
+            YearBookPreview(url: url)
         }
     }
 
@@ -123,11 +132,64 @@ struct YearRecapView: View {
         }
         .buttonStyle(PrimaryButtonStyle())
 
+        bookSection
+
         if summary.handAdded > 0 {
             Text("\(summary.handAdded) \(summary.handAdded == 1 ? "record" : "records") added by hand \(summary.handAdded == 1 ? "is" : "are") on your map but not counted here.")
                 .font(Type.caption)
                 .foregroundStyle(Palette.inkTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: The book
+
+    /// The year as a PDF book on 777; on Plus, what 777 would add, said plainly.
+    @ViewBuilder
+    private var bookSection: some View {
+        if has777 {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Button {
+                    makeBook()
+                } label: {
+                    HStack(spacing: Space.s) {
+                        if makingBook { ProgressView().controlSize(.small) }
+                        Label(makingBook ? "Making the book" : "Make the year's book", systemImage: "book.closed")
+                    }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .disabled(makingBook)
+                Text("Every trip of the year with its map, as a PDF to keep or print.")
+                    .font(Type.caption)
+                    .foregroundStyle(Palette.inkTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Space.m) {
+                Text("The year as a book, every trip with its map, as a PDF to keep or print. It comes with 777.")
+                    .font(Type.callout)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("See 777") { showingPlans = true }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
+            .padding(Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
+        }
+    }
+
+    private func makeBook() {
+        makingBook = true
+        Task {
+            // A turn of the run loop first, so "Making the book" is on screen before the
+            // pages are drawn.
+            await Task.yield()
+            let session = appSession.session
+            let owner = session?.displayName.flatMap { $0.isEmpty ? nil : $0 }
+                ?? String((session?.email ?? "").prefix(while: { $0 != "@" }))
+            book = YearBook.make(journeys: archive.journeys, year: year, owner: owner)
+            makingBook = false
         }
     }
 
