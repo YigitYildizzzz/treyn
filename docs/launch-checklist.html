@@ -74,7 +74,7 @@
   <div class="phase"><span class="num">1</span><h2>Kararlar</h2><span class="tag sen">SEN</span><span class="when">şimdi</span></div>
   <ul>
     <li><span class="box"></span><span class="t">Paylaşım kartı <small>Şu an: Night tasarımı herkese ücretsiz, Paper ve Brass ile yıllık özet Plus'ta. İstersen tamamen Plus yaparız.</small></span></li>
-    <li><span class="box"></span><span class="t"><b>E-posta kutusu:</b> treyn.app adreslerine gelen postalar hangi kutuna gitsin? <small>Şu an treyn.app'in MX kaydı yok: hello@, support@, privacy@ adreslerine yazılan her mail geri dönüyor. Destek adresi App Review için şart. Onay verirsen yönlendirmeyi kurarım.</small></span></li>
+    <li><span class="box"></span><span class="t"><b>E-posta kutusu:</b> treyn.app adreslerine gelen postalar hangi kutuna gitsin? <small>Şu an treyn.app'in MX kaydı yok: hello@, support@, privacy@ adreslerine yazılan her mail geri dönüyor. Destek adresi App Review için şart. Onay verirsen yönlendirmeyi kurarım. Aynı adrese her yeni erken erişim kaydı için bir not da gönderebilirim.</small></span></li>
     <li><span class="box"></span><span class="t"><b>Annenin adı</b> <small>Gizlilik ve kullanım şartlarında sorumlu kişi olarak yazılacak</small></span></li>
     <li><span class="box"></span><span class="t">Uygulamada AI okuma iznini bir kez ver <small>Hesap → Reading bookings with AI. Vermezsen ilettiğin rezervasyonlar okunmadan bekler, kotadan da düşmez.</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Basılı kitap yok: yerine PDF yıllık kitap <small>Maliyeti sıfır; şimdilik 777'ye dahil. Ayrıca satılırsa Apple içi satın almayla.</small></span></li>
@@ -160,8 +160,8 @@
     <li class="ok"><span class="box"></span><span class="t">Test hesabı (test@treyn.app) silindi, www yönlendirmesi ve canonical adresler tutarlı, ara sıra düşen test giderildi, 200 milyar millik kayıt zaten gerçek fiyatla (TRY 17.000) değişmiş</span></li>
     <li class="ok"><span class="box"></span><span class="t">Sunucu izleme <small>GitHub Actions saatte bir API ve siteyi kontrol eder; düşerse GitHub e-postası gelir</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Railway ayarları yeni biçime taşındı <small>railway.json yerine .railway/railway.ts; iki servis de yeniden deploy edildi</small></span></li>
-    <li><span class="box"></span><span class="t">Vercel projesinde başka bir projeye ait ayarlar var <small>Supabase ve model anahtarları gibi. Bir bakıp temizleyelim.</small></span></li>
-    <li><span class="box"></span><span class="t">Erken erişim formu bildirimleri <small>EARLY_ACCESS_TO ayarlı değil; kayıtlar yalnızca Vercel loglarında</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Vercel'deki kullanılmayan 11 ayar kaldırıldı <small>Değerlerin yedeği: ~/Documents/TREYN/vercel-treyn-eski-degiskenler-yedek.env (yalnızca sen okuyabilirsin)</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Erken erişim kayıtları artık veritabanında <small>Site her kaydı imzalayıp API'ye gönderiyor; kaydedilemezse kişiye "tekrar dene" deniyor. Liste: scripts/early-access.ts</small></span></li>
   </ul>
 </section>
 
