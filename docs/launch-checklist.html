@@ -57,8 +57,8 @@
 <header>
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
-  <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 28 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 6 Özellikler, 3 Apple öncesi hazırlık ve 7 Temizlik bitti. Sırada 1'deki kararların ve Apple hesabının onayı var.</div>
+  <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 29 Eylül 2026</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 6 Özellikler, 3 Apple öncesi hazırlık ve 7 Temizlik bitti (28–29 Eylül). Sırada 1'deki kararların ve Apple hesabının onayı var; 4, 5 ve sonrası ona bağlı.</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -67,7 +67,8 @@
 </header>
 
 <div class="done-box">
-  <b>Bugüne kadar hazır:</b> Uygulama, sunucu ve site çalışıyor. Mailden arşive akış, fiyat ve mil takibi, statü puanları, davet sistemi ve abonelik altyapısı yapıldı. GitHub gizli deposu kuruldu, Railway ödendi, Apple Developer başvurusu yapıldı (annen adına, bireysel, Türkiye'den). 28 Eylül'de 6, 3 ve 7 tamamlandı: tüm özellikler, App Review demo hesabı, destek sayfası, AI okuma izni ve temizlik.
+  <b>Bugüne kadar hazır:</b> Uygulama, sunucu ve site çalışıyor. Mailden arşive akış, fiyat ve mil takibi, statü puanları, davet sistemi ve abonelik altyapısı yapıldı. GitHub gizli deposu kuruldu, Railway ödendi, Apple Developer başvurusu yapıldı (annen adına, bireysel, Türkiye'den).<br>
+  <b>28–29 Eylül:</b> Tüm özellikler (6), Apple öncesi hazırlık (3) ve temizlik (7) bitti. Yol üstünde 9 hata bulunup düzeltildi: yanlış ülke sayısı, kartı Fotoğraflar'a kaydederken çökme, hesap silindikten sonra aynı adresle kayıt olunamaması, yanlış ülkeye giden şehir adları (Venice → Florida gibi), 404 veren davet bağlantıları ve kod girilecek yerin olmaması, TestFlight alımlarının bedava hafta vermesi, bir gün kayan otel tarihleri, kaybolan erken erişim kayıtları, AI'ya izinsiz gönderim.
 </div>
 
 <section>
@@ -77,9 +78,11 @@
     <li><span class="box"></span><span class="t"><b>E-posta kutusu:</b> treyn.app adreslerine gelen postalar hangi kutuna gitsin? <small>Şu an treyn.app'in MX kaydı yok: hello@, support@, privacy@ adreslerine yazılan her mail geri dönüyor. Destek adresi App Review için şart. Onay verirsen yönlendirmeyi kurarım. Aynı adrese her yeni erken erişim kaydı için bir not da gönderebilirim.</small></span></li>
     <li><span class="box"></span><span class="t"><b>Annenin adı</b> <small>Gizlilik ve kullanım şartlarında sorumlu kişi olarak yazılacak</small></span></li>
     <li><span class="box"></span><span class="t">Uygulamada AI okuma iznini bir kez ver <small>Hesap → Reading bookings with AI. Vermezsen ilettiğin rezervasyonlar okunmadan bekler, kotadan da düşmez.</small></span></li>
-    <li class="ok"><span class="box"></span><span class="t">Basılı kitap yok: yerine PDF yıllık kitap <small>Maliyeti sıfır; şimdilik 777'ye dahil. Ayrıca satılırsa Apple içi satın almayla.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Basılı kitap yok: yerine PDF yıllık kitap <small>Maliyeti sıfır; yapıldı ve 777'ye dahil</small></span></li>
+    <li><span class="box"></span><span class="t">PDF kitap ayrıca da satılsın mı? <small>Satılırsa Apple içi satın almayla (dijital ürün)</small></span></li>
     <li><span class="box"></span><span class="t">Türk banka puanları (Worldpuan, Bonus, Maxipuan…) listeye eklensin mi?</span></li>
     <li><span class="box"></span><span class="t">777'nin fiyatı <small>Apple hesabı açılınca, gerçek fiyat basamaklarına bakarak</small></span></li>
+    <li><span class="box"></span><span class="t">İsteğe bağlı: eski Anthropic anahtarını iptal et <small>Vercel'den kaldırılan, TREYN'in kullanmadığı anahtar; o eski uygulama artık çalışmıyorsa Anthropic panelinden iptal et. Supabase anahtarlarına dokunma: aynı adlar exitradar projesinde de var.</small></span></li>
   </ul>
 </section>
 
@@ -98,11 +101,13 @@
   <div class="phase"><span class="num">3</span><h2>Apple'dan önce hazırlık</h2><span class="tag ben">BEN</span><span class="when">hesap beklenirken</span></div>
   <ul>
     <li class="ok"><span class="box"></span><span class="t">İnceleme ekibi için demo hesap <small>appreview@treyn.app, sabit kod; bilgiler Masaüstü'nde "TREYN-App-Review-Demo-Hesabi.txt". İçinde üç örnek seyahat var.</small></span></li>
-    <li class="ok"><span class="box"></span><span class="t">Destek sayfası: www.treyn.app/support</span></li>
+    <li class="ok"><span class="box"></span><span class="t">Destek sayfası: www.treyn.app/support <small>Sayfadaki support@treyn.app, 1'deki e-posta yönlendirmesi kurulunca çalışacak</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Şifreleme beyanı (yalnızca HTTPS, muaf) ve sürüm 1.0</span></li>
     <li class="ok"><span class="box"></span><span class="t">Gizlilik etiketlerinin taslağı <small>docs/app-privacy.md: App Privacy formuna madde madde ne girileceği</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">AI ile okumaya açık izin <small>Apple kuralı 5.1.2: rezervasyonlar Anthropic'e ancak izinle gider</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Sandbox satın almaları ayrıldı <small>App Review ve TestFlight alımları tarihinde biter, bedava hafta vermez</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Hesabını silen kişi aynı adresle yeniden kayıt olabiliyor <small>Eskiden sunucu hatası veriyordu; incelemeciler bunu dener</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Davet bağlantıları açılıyor, kod uygulamada girilebiliyor <small>www.treyn.app/i/KOD sayfası; Kart ekranında "Got an invite code?"</small></span></li>
     <li><span class="box"></span><span class="t">Gizlilik ve kullanım şartlarında sorumlu kişiyi güncellemek <small>Annenin adı gelince; metin senin onayınla</small></span></li>
   </ul>
 </section>
@@ -120,7 +125,7 @@
     <li><span class="box"></span><span class="t">Sunucu bildirimleri, Version 2 <small><code>https://api.treyn.app/v1/billing/apple/notifications</code></small></span></li>
     <li><span class="box"></span><span class="t">Sandbox test hesabı <small>Gerçek Apple hesabından farklı bir e-posta ile</small></span></li>
     <li><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>Sertifika isteğini (CSR) ben üretirim, sen yüklersin</small></span></li>
-    <li><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek</span></li>
+    <li><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek <small>Hesap gerekmiyor, şimdi de yapılabilir: apple.com/certificateauthority → "Apple Root CA - G3 Root"</small></span></li>
     <li><span class="box"></span><span class="t">App Review Information <small>"Sign-in required" işaretle; kullanıcı adı, kod ve notlar Masaüstü'ndeki dosyada</small></span></li>
     <li><span class="box"></span><span class="t">App Privacy formu <small>docs/app-privacy.md'ye göre. Tracking: No.</small></span></li>
     <li><span class="box"></span><span class="t">Adresler <small>Support URL: https://www.treyn.app/support · Privacy: https://www.treyn.app/privacy</small></span></li>
@@ -135,8 +140,9 @@
     <li><span class="box"></span><span class="t">Xcode imzalaması <small>Bireysel hesapta sertifika işleri hesap sahibinin Apple kimliğiyle yapılıyor; annenin hesabıyla, onun izniyle</small></span></li>
     <li><span class="box"></span><span class="t">Sandbox satın alma testi <small>Satın al, plan açılsın, yenilensin, iptal et, iade</small></span></li>
     <li><span class="box"></span><span class="t">Wallet'a kart ekleme testi</span></li>
-    <li><span class="box"></span><span class="t">Belge okuma testi <small>Bir rezervasyon maili iletip kontrol</small></span></li>
-    <li><span class="box"></span><span class="t">Gerçek uçuş testi <small>Edinburgh dönüşü: yolculuk "geçmiş"e geçmeli, karta puan yazılmalı</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Belge okuma testi <small>TK1343 maili iletildi ve okundu. Yeni izin adımından sonra: izin ver, bir rezervasyon daha ilet.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Gerçek uçuş testi <small>Edinburgh yolculuğu geçmişe geçti, karta 25 puan yazıldı</small></span></li>
+    <li><span class="box"></span><span class="t">Plus ve 777'yi gerçek bir sandbox alımıyla uçtan uca denemek <small>Filtre, takvim, yıllık özet; 777'de aile daveti, toplu içe aktarma, PDF kitap. Şimdiye kadar testlerle ve kilidi geçici açarak doğrulandı.</small></span></li>
   </ul>
 </section>
 
@@ -191,7 +197,7 @@
     <li><span class="box"></span><span class="t">Konumlandırma ve hedef kitle <small>TREYN'i tek cümlede anlatmak</small></span></li>
     <li><span class="box"></span><span class="t">Sosyal medya hesaplarını açmak <small>Instagram, TikTok, X: kullanıcı adları şimdiden alınsın</small></span></li>
     <li><span class="box"></span><span class="t">Basın kiti <small>Logo, ekran görüntüleri, kısa hikâye</small></span></li>
-    <li><span class="box"></span><span class="t">Lansman e-postası <small>Sitedeki bekleme listesine</small></span></li>
+    <li><span class="box"></span><span class="t">Lansman e-postası <small>Sitedeki bekleme listesine; liste artık veritabanında, CSV olarak çıkarılabiliyor</small></span></li>
     <li><span class="box"></span><span class="t">İçerik üreticileriyle iş birliği şartları <small>Sitedeki başvurular için</small></span></li>
     <li><span class="box"></span><span class="t">Seyahat toplulukları ve Product Hunt planı</span></li>
     <li><span class="box"></span><span class="t">Davet programını duyurmak <small>3 arkadaş = 1 ay Plus</small></span></li>
