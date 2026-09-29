@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 /**
  * Early access signups from the landing page.
  *
@@ -6,9 +8,11 @@
  * here: "at least one handle" for a creator partnership, the honeypot, and the
  * shape of an address.
  *
- * A signup is never dropped because of our own configuration. The record is
- * always written to the function log first, and the email is best effort on top
- * of that, so a missing RESEND_API_KEY costs us the notification, not the lead.
+ * The list lives in the API's database, not here. It used to be written to this
+ * function's log, which the host keeps for hours, so signups were being lost as
+ * they arrived. Each one is signed with a secret the site and the API share, and a
+ * signup the API could not store is said so to the person, rather than thanked for
+ * and dropped.
  */
 
 const MAX = { name: 80, email: 160, handle: 120 };
@@ -54,40 +58,35 @@ function page(status, title, message) {
 </body></html>` };
 }
 
-async function notify(record) {
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.EARLY_ACCESS_TO;
-  if (!key || !to) return { sent: false, reason: "not_configured" };
+async function store(record) {
+  const secret = process.env.EARLY_ACCESS_SECRET;
+  if (!secret) return { stored: false, reason: "not_configured" };
 
-  const lines = [
-    `Name:    ${record.name}`,
-    `Email:   ${record.email}`,
-    `Updates: ${record.updates ? "yes" : "no"}`,
-    record.creator
-      ? `Creator: ${["youtube", "instagram", "tiktok"]
-          .filter((k) => record[k])
-          .map((k) => `${k}=${record[k]}`)
-          .join("  ")}`
-      : "Creator: no",
-    `When:    ${record.at}`,
-  ];
+  const body = JSON.stringify({
+    name: record.name,
+    email: record.email,
+    updates: record.updates,
+    ...(record.youtube ? { youtube: record.youtube } : {}),
+    ...(record.instagram ? { instagram: record.instagram } : {}),
+    ...(record.tiktok ? { tiktok: record.tiktok } : {}),
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(`${process.env.TREYN_API_URL || "https://api.treyn.app"}/v1/early-access`, {
       method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.EARLY_ACCESS_FROM || "TREYN <onboarding@resend.dev>",
-        to: [to],
-        reply_to: record.email,
-        subject: `Early access: ${record.name}${record.creator ? " (creator)" : ""}`,
-        text: lines.join("\n"),
-      }),
+      headers: {
+        "content-type": "application/json",
+        "x-treyn-signature": signature,
+        "x-treyn-timestamp": timestamp,
+      },
+      body,
+      signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return { sent: false, reason: `resend_${res.status}` };
-    return { sent: true };
+    return res.ok ? { stored: true } : { stored: false, reason: `api_${res.status}` };
   } catch (err) {
-    return { sent: false, reason: `resend_threw_${err?.name || "error"}` };
+    return { stored: false, reason: `api_unreachable_${err?.name || "error"}` };
   }
 }
 
@@ -142,11 +141,15 @@ export default async function handler(req, res) {
     at: new Date().toISOString(),
   };
 
-  // Written before the email is attempted, so the lead survives a mail outage.
-  console.log(JSON.stringify(record));
-
-  const mail = await notify(record);
-  if (!mail.sent) console.warn(JSON.stringify({ type: "early_access_notify_failed", reason: mail.reason, email }));
+  const saved = await store(record);
+  if (!saved.stored) {
+    // Logged in full, so it can be recovered by hand while the log lasts, and said to the
+    // person: "thanks" for a signup nobody kept is the one answer this form must not give.
+    console.error(JSON.stringify({ ...record, type: "early_access_not_stored", reason: saved.reason }));
+    const p = page(503, "That didn't go through", "We couldn't save your request just now. Please send the form again in a minute.");
+    res.status(p.status).setHeader("content-type", "text/html; charset=utf-8");
+    return res.send(p.html);
+  }
 
   res.status(303).setHeader("location", "/thanks");
   return res.end();

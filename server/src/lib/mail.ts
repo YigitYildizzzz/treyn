@@ -63,6 +63,26 @@ export async function sendLoginCode(email: string, code: string): Promise<void> 
 }
 
 /**
+ * A short note to the people running TREYN, never to a user: "somebody asked for the
+ * beta". Best effort: the caller has already stored whatever the note is about.
+ */
+export async function sendTeamNote(to: string, subject: string, text: string, replyTo?: string): Promise<boolean> {
+  const key = env().RESEND_API_KEY;
+  const from = env().MAIL_FROM;
+  if (!key || !from) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Whether mail can actually be sent.
  *
  * Checked by the route, not at boot. Sign-in is one feature among several, and an

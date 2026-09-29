@@ -23,7 +23,7 @@ export default defineRailway(() => {
     build: { builder: "NIXPACKS" },
     deploy: { startCommand: "npm start" },
     domains: ["api.treyn.app"],
-    env: { ANTHROPIC_API_KEY: preserve(), DATABASE_URL: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), MAILGUN_SIGNING_KEY: preserve(), MAIL_FROM: preserve(), NODE_ENV: preserve(), RESEND_API_KEY: preserve(), REVIEW_CODE: preserve(), REVIEW_EMAIL: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
+    env: { ANTHROPIC_API_KEY: preserve(), DATABASE_URL: preserve(), EARLY_ACCESS_SECRET: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), MAILGUN_SIGNING_KEY: preserve(), MAIL_FROM: preserve(), NODE_ENV: preserve(), RESEND_API_KEY: preserve(), REVIEW_CODE: preserve(), REVIEW_EMAIL: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
   });
 
   return project("treyn", {

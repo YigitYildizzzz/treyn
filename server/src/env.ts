@@ -69,6 +69,13 @@ const Schema = z.object({
    * once the app is approved.
    */
   REVIEW_EMAIL: z.string().trim().toLowerCase().email().optional(),
+  /**
+   * Shared with the website, which signs every early-access signup it forwards here. The
+   * endpoint refuses everything while it is unset, like the inbound webhook.
+   */
+  EARLY_ACCESS_SECRET: z.string().min(32).optional(),
+  /** Where a note about each new signup goes. Unset, signups are stored and nobody is told. */
+  EARLY_ACCESS_NOTIFY: z.string().trim().email().optional(),
   REVIEW_CODE: z.string().regex(/^\d{6}$/, "REVIEW_CODE is six digits").optional(),
 
   ANTHROPIC_API_KEY: z.string().optional(),

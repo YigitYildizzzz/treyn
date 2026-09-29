@@ -16,6 +16,7 @@ import { billing } from "./routes/billing.ts";
 import { wallet } from "./routes/wallet.ts";
 import { connect } from "./routes/connect.ts";
 import { family } from "./routes/family.ts";
+import { earlyAccess } from "./routes/early-access.ts";
 
 const app = new Hono();
 
@@ -55,6 +56,7 @@ app.route("/v1/billing", billing);
 app.route("/v1/wallet", wallet);
 app.route("/v1/connect", connect);
 app.route("/v1/family", family);
+app.route("/v1/early-access", earlyAccess);
 
 const port = env().PORT;
 
