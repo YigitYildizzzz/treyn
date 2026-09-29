@@ -6,14 +6,27 @@ export default defineRailway(() => {
   const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "europe-west4-drams3a", sizeMB: 5000 });
   const worker = service("worker", {
     replicas: { "europe-west4-drams3a": 1 },
-    env: { DATABASE_URL: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), NODE_ENV: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
+    // What railway.json used to say, for both roles: one image, one start command, and
+    // bin/start.sh picks the role from TREYN_ROLE. Its restart policy (on failure, ten
+    // retries) is Railway's default, which is what an unset policy means, so it is not
+    // written here: set, it never reads back and every plan would show it as a change.
+    build: { builder: "NIXPACKS" },
+    deploy: { startCommand: "npm start" },
+    env: { ANTHROPIC_API_KEY: preserve(), DATABASE_URL: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), NODE_ENV: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
   });
   const api = service("api", {
     replicas: { "europe-west4-drams3a": 1 },
-    env: { DATABASE_URL: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), NODE_ENV: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
+    // What railway.json used to say, for both roles: one image, one start command, and
+    // bin/start.sh picks the role from TREYN_ROLE. Its restart policy (on failure, ten
+    // retries) is Railway's default, which is what an unset policy means, so it is not
+    // written here: set, it never reads back and every plan would show it as a change.
+    build: { builder: "NIXPACKS" },
+    deploy: { startCommand: "npm start" },
+    domains: ["api.treyn.app"],
+    env: { ANTHROPIC_API_KEY: preserve(), DATABASE_URL: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), MAILGUN_SIGNING_KEY: preserve(), MAIL_FROM: preserve(), NODE_ENV: preserve(), RESEND_API_KEY: preserve(), REVIEW_CODE: preserve(), REVIEW_EMAIL: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
   });
 
-  return project("merry-curiosity", {
+  return project("treyn", {
     resources: [worker, Postgres, api, postgresVolume],
   });
 });

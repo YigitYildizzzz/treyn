@@ -126,7 +126,13 @@ loads. This is also why `tsc` is only ever run as `npm run typecheck`.
 region to the people this app is for. Railway defaults to US; the move is free while the
 database is empty and a dump/restore afterwards.
 
-**Leaving Railway.** Nothing here is Railway-specific except this file, `railway.json` and
-`.railway/`. `bin/start.sh` is plain POSIX sh, and the rest is plain Node, plain SQL
+**Service settings live in `.railway/railway.ts`.** Start command, builder, domains and the
+names of every variable (values are never in the file: they are `preserve()`). It replaced
+`railway.json`, which Railway stops reading on 1 December 2026. Change settings there and
+check them with `railway config plan` before `railway config apply`; a variable missing from
+the file is a variable the apply would delete, so pull first (`railway config pull --force`)
+whenever one has been added in the dashboard.
+
+**Leaving Railway.** Nothing here is Railway-specific except this file and `.railway/`. `bin/start.sh` is plain POSIX sh, and the rest is plain Node, plain SQL
 migrations and a plain Postgres URL, so moving to a VPS or another platform is a
 `pg_dump`, a restore, and the same two commands.
