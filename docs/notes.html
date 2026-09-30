@@ -125,7 +125,7 @@
     <li><b>Belgeler/TREYN:</b> Vercel ayar yedeği ve Wallet anahtarı. İkisini de yalnızca sen okuyabilirsin; kimseyle paylaşma.</li>
     <li><b>Sunucu:</b> Railway'de api, worker ve veritabanı; adres api.treyn.app.</li>
     <li><b>Site:</b> Vercel; adres www.treyn.app.</li>
-    <li><b>Mail:</b> iletilen rezervasyonları Mailgun alıyor (in.treyn.app), giriş kodlarını Resend gönderiyor. treyn.app adreslerine gelen mail şu an hiçbir yere gitmiyor.</li>
+    <li><b>Mail:</b> treyn.app kutusu iCloud+'ta (hello@, support@, privacy@, yigit@). İletilen rezervasyonları Mailgun alıyor (in.treyn.app), giriş kodlarını ve bildirimleri Resend gönderiyor.</li>
     <li><b>İzleme:</b> GitHub saatte bir sunucuyu ve siteyi kontrol ediyor; düşerse mail atıyor.</li>
   </ul>
 </section>
@@ -143,9 +143,11 @@
 
 <section>
   <div class="phase"><span class="num">6</span><h2>Kalanlar</h2></div>
-  <h3>Senden bekleyen</h3>
+  <h3>Mail kuruldu (30 Eylül)</h3>
   <ul class="dots">
-    <li><b>hello@treyn.app kutusunu aç.</b> Sağlayıcıyı sen seç (iCloud+ varsa ücretsiz, Zoho'nun ücretsiz planı, Google Workspace ücretli). Verdiği DNS kayıtlarını ben eklerim, diğer adresleri hello@'ya yönlendiririm. App Review'dan önce çalışmalı.</li>
+    <li>hello@, support@, privacy@ ve yigit@ iCloud+'ta, aynı kutuda. Gönderen adları "Treyn Team", "Treyn Support", "Treyn Privacy Team"; senin adın yalnızca yigit@'da görünüyor.</li>
+    <li>Porkbun'ın iCloud'la çakışan yönlendirmesi kaldırıldı; site, API, Mailgun ve Resend kayıtları kontrol edildi, hepsi çalışıyor.</li>
+    <li>Üç servis ayrı işler yapıyor: iCloud senin kutun; Resend sunucunun otomatik maillerini hello@ adıyla gönderiyor (giriş kodları, erken erişim bildirimleri); Mailgun yalnızca iletilen rezervasyonları alıyor (@in.treyn.app).</li>
   </ul>
   <h3>Kontrol listesine göre sıradakiler</h3>
   <p>Kurulum annenin hesabıyla yapılıyor. Senin Apple hesabın yalnızca TestFlight'ta kendi telefonunda denemek için Faz 8'de eklenecek.</p>
