@@ -133,6 +133,28 @@ check them with `railway config plan` before `railway config apply`; a variable 
 the file is a variable the apply would delete, so pull first (`railway config pull --force`)
 whenever one has been added in the dashboard.
 
+**Apple certificates.** Wallet signing and the purchase check read certificates from files.
+The platform keeps no disk, so the api service carries each file base64-encoded in a
+variable, and `bin/certificates.sh` writes it out at boot to a private directory under
+`$TMPDIR`:
+
+| Variable | What | Source |
+|---|---|---|
+| `PASS_CERTIFICATE_BASE64` | Pass Type ID certificate, PEM | developer.apple.com → Identifiers → `pass.app.treyn.membership` |
+| `PASS_KEY_BASE64` | Its private key, PEM | Made on the Mac with the signing request; never leaves it except here |
+| `PASS_WWDR_BASE64` | Apple WWDR G4 intermediate, PEM | apple.com/certificateauthority |
+| `APPLE_ROOT_CERTS_BASE64` | Apple Root CA G3, DER; comma-separate to add another | apple.com/certificateauthority |
+
+`APPLE_TEAM_ID` is set as plain text. **The pass certificate expires on 30 October 2027.**
+To renew it:
+1. Make a new signing request and a new certificate.
+2. Convert the certificate to PEM: `openssl x509 -inform der`.
+3. Set both variables again with `--stdin`.
+4. Redeploy.
+
+A value that fails to decode is logged at boot and skipped, and Wallet answers "not
+configured" until it is fixed.
+
 **Leaving Railway.** Nothing here is Railway-specific except this file and `.railway/`. `bin/start.sh` is plain POSIX sh, and the rest is plain Node, plain SQL
 migrations and a plain Postgres URL, so moving to a VPS or another platform is a
 `pg_dump`, a restore, and the same two commands.
