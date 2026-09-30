@@ -7,6 +7,9 @@
 # how worker.ts knows to start its loop and install its own signal handlers.
 set -e
 
+# Apple's certificates, from the environment onto disk. See certificates.sh.
+. "$(dirname "$0")/certificates.sh"
+
 case "${TREYN_ROLE:-api}" in
   api)
     # The api service owns the schema. Running migrations here rather than as a manual
