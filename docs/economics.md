@@ -31,6 +31,7 @@ about 20%), the displayed price includes VAT, which comes off before Apple's sha
 | Plus, yearly | $24.99 | $1.48 | $1.77 |
 | 777, monthly | $9.99 | $7.08 | $8.49 |
 | 777, yearly | $77.99 | $4.60 | $5.52 |
+| 777, yearly, first year on the offer | $39.99 | $2.36 | $2.83 |
 
 App Store Connect shows exact proceeds per storefront when prices are entered. Those figures
 supersede these.
@@ -44,6 +45,7 @@ supersede these.
 | Plus, monthly | 30 | $0.21 | 90% |
 | 777, yearly | 100 | $0.70 | 85% |
 | 777, monthly | 100 | $0.70 | 90% |
+| 777, yearly, first year on the offer | 100 (500 in month one) | ~$0.93 average | ~60% |
 
 **Worst case** — every quota used, every document escalating to Opus: Plus yearly still
 nets +$0.62 a month, 777 yearly +$1.75. **The API is not a risk at current prices.**
@@ -101,6 +103,24 @@ price point; between $50 and $200 the points end in .99.
 - A single month of 777 nets about $7.08 in a VAT storefront. That covers a full
   500-document first month (about $3.50 of reading) with room to spare, so someone who
   subscribes for one month to import their history still pays for it.
+
+## 777 introductory offer
+
+Since 1 October 2026 a new 777 yearly subscriber pays **$39.99 for the first year**, then
+$77.99. It is an App Store introductory offer on `tier777_yearly`. It can be ended at any
+time in App Store Connect. The site does not mention it; the app will show it (phase 6),
+with the renewal price next to it, as Apple requires.
+
+- **Net in the first year:** about $28.33 in a VAT storefront and $33.99 in the US.
+- **Cost at full use:** a 500-document first month (~$3.50) plus eleven months at 100
+  (~$7.70), about $11.20. That leaves roughly $17 in a VAT storefront.
+- **Worst case:** if every document escalated to Opus, the year would cost about $45.60,
+  a loss of about $17. The escalation rate is the number to watch.
+- **Partner perks:** a complimentary lounge visit (~$25–35) in an offer year turns it into
+  a loss. Before paid partner perks go live, end the offer or keep offer-year subscribers
+  out of perks that cost money.
+- **Plus:** the first 777 year costs only $15 more than Plus yearly ($24.99), so some Plus
+  buyers will move up. What decides the offer is how many renew at $77.99.
 
 ## 777 limits
 
