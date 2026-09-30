@@ -57,8 +57,8 @@
 <header>
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
-  <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 29 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 6 Özellikler, 3 Apple öncesi hazırlık ve 7 Temizlik bitti (28–29 Eylül). Sırada 1'deki kararların ve Apple hesabının onayı var; 4, 5 ve sonrası ona bağlı.</div>
+  <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 30 Eylül 2026</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> Apple Developer hesabı 30 Eylül'de onaylandı. 6, 3 ve 7 bitti. Sıradaki: 2'nin kalanı (Team ID), 3'ün son maddesi (politikadaki isim), sonra 4 App Store Connect.</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -90,7 +90,7 @@
   <div class="phase"><span class="num">2</span><h2>Apple Developer hesabı</h2><span class="tag sen">SEN</span><span class="when">bekleniyor</span></div>
   <ul>
     <li class="ok"><span class="box"></span><span class="t">Başvuru yapıldı <small>Annen adına, bireysel (Individual), Türkiye'den</small></span></li>
-    <li><span class="box"></span><span class="t">Onay <small>Genelde 1–2 iş günü. Kimlik belgesi isterlerse annenin belgesiyle hemen gönderin.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Onay <small>30 Eylül'de geldi: Apple Developer Program ve App Store Connect hoş geldin mailleri</small></span></li>
     <li><span class="box"></span><span class="t">İki adımlı doğrulama kodları annenin cihazına gidecek <small>Senin telefonunu da güvenilir numara olarak ekleyin ya da kurulum sırasında annen ulaşılabilir olsun</small></span></li>
     <li><span class="box"></span><span class="t">Team ID'yi bana ilet <small>Membership sayfasında yazıyor</small></span></li>
   </ul>
@@ -119,12 +119,13 @@
     <li><span class="box"></span><span class="t">Önce mali müşavire danış <small>Türkiye'de bireysel mobil uygulama geliştiricilere özel bir gelir vergisi istisnası var (GVK 20/B): bu iş için açılan özel banka hesabı, bankanın kestiği %15 stopaj. Uygunsa App Store Connect'e o hesabın IBAN'ı girilir.</small></span></li>
     <li><span class="box"></span><span class="t"><b>Sonra:</b> Business bölümü: Paid Apps sözleşmesi, banka hesabı, vergi formu (W-8BEN), hepsi annen adına <small>Banka hesabı hesap sahibinin adına olmalı. Bu adım olmadan abonelik ne satılır ne test edilir; onayı birkaç gün sürebilir.</small></span></li>
     <li><span class="box"></span><span class="t">Small Business Program başvurusu <small>Apple'ın payı %30 yerine %15</small></span></li>
+    <li><span class="box"></span><span class="t">AB "tacir" (trader) beyanı <small>AB'de satış için zorunlu. Tacir olunca adres, telefon ve e-posta AB mağaza sayfasında herkese açık görünür; ev adresi görünmesin diye ayrı bir iş adresi ve telefon gerekebilir. Doldurmadan önce konuşalım.</small></span></li>
     <li><span class="box"></span><span class="t">Uygulama kaydı <small>Ad TREYN · English (U.S.) · Bundle ID <code>app.treyn.ios</code> · SKU <code>treyn-ios</code></small></span></li>
     <li><span class="box"></span><span class="t">"TREYN Plans" abonelik grubu <small><code>plus_monthly</code> $2.99 · <code>plus_yearly</code> $24.99 (seviye 2) · <code>tier777_yearly</code> (seviye 1)</small></span></li>
     <li><span class="box"></span><span class="t">Billing Grace Period: 16 gün <small>Kartı reddedilen aboneyi kaybetmemek için</small></span></li>
     <li><span class="box"></span><span class="t">Sunucu bildirimleri, Version 2 <small><code>https://api.treyn.app/v1/billing/apple/notifications</code></small></span></li>
     <li><span class="box"></span><span class="t">Sandbox test hesabı <small>Gerçek Apple hesabından farklı bir e-posta ile</small></span></li>
-    <li><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>Sertifika isteğini (CSR) ben üretirim, sen yüklersin</small></span></li>
+    <li><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>Sertifika isteği hazır: Masaüstü'nde TREYN-Wallet.certSigningRequest. Yükle, çıkan .cer dosyasını bana gönder.</small></span></li>
     <li><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek <small>Hesap gerekmiyor, şimdi de yapılabilir: apple.com/certificateauthority → "Apple Root CA - G3 Root"</small></span></li>
     <li><span class="box"></span><span class="t">App Review Information <small>"Sign-in required" işaretle; kullanıcı adı, kod ve notlar Masaüstü'ndeki dosyada</small></span></li>
     <li><span class="box"></span><span class="t">App Privacy formu <small>docs/app-privacy.md'ye göre. Tracking: No.</small></span></li>
