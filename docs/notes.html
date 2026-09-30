@@ -62,7 +62,7 @@
 <header>
   <div class="brand">TREYN</div>
   <h1>Notlar: ne yaptık, ne kaldı</h1>
-  <div class="sub">30 Eylül 2026. Kontrol listesi madde madde takip içindir; bu not hikâyenin tamamı, sade dille.</div>
+  <div class="sub">30 Eylül 2026 (akşam). Kontrol listesi madde madde takip içindir; bu not hikâyenin tamamı, sade dille.</div>
 </header>
 
 <section>
@@ -114,6 +114,7 @@
     <li>777'nin ilk ayı 500 belge, hesap başına bir kez.</li>
     <li>Rezervasyonlar Anthropic'in AI modeline ancak kullanıcı izin verirse gider.</li>
     <li>Sitedeki partner ve lounge metinleri şimdilik aynı kalıyor. Ürün dili İngilizce.</li>
+    <li><b>30 Eylül:</b> hello@ gerçek kutu, diğer adresler ona yönlenecek. Politikada "Nurten Yıldız" yazıyor. AI izni kurulumda sorulacak. PDF kitap ayrıca satılmayacak. Bankalardan yalnızca mil kazandıran programlar eklenecek. 777'ye aylık seçenek gelecek; yıllık her planda daha ucuz. Paylaşım kartına kendi fotoğrafını koyma (Plus). Bildirimler ve seyahat puanı ile not (günlük) eklenecek.</li>
   </ul>
 </section>
 
@@ -131,6 +132,7 @@
 
 <section>
   <div class="phase"><span class="num">5</span><h2>Gizlilik politikasında isim</h2></div>
+  <p><b>Karar (30 Eylül):</b> "TREYN is run by Nurten Yıldız" yazıldı ve yayında. Neden gerektiği:</p>
   <p>"TREYN Team" yazmak yetmiyor. KVKK ve GDPR, verilerden kimin sorumlu olduğunun (veri sorumlusu) gerçek bir kişi ya da şirket olarak yazılmasını istiyor; "TREYN Team" bir kişi de şirket de değil. Ayrıca App Store, bireysel hesapta satıcı olarak zaten annenin adını gösteriyor; politikada saklamak adı gizlemiyor.</p>
   <ul class="dots">
     <li><b>Önerim:</b> metnin her yerinde "TREYN" yazar. Adı yalnızca "Veri sorumlusu" satırında geçer, yanında iletişim e-postası olur. Ev adresi gerekmiyor.</li>
@@ -141,19 +143,13 @@
 
 <section>
   <div class="phase"><span class="num">6</span><h2>Kalanlar</h2></div>
-  <h3>Senin kararların</h3>
+  <h3>Senden bekleyen</h3>
   <ul class="dots">
-    <li>treyn.app mailleri hangi kutuna gitsin? App Review'dan önce destek adresi çalışmalı.</li>
-    <li>Politikadaki isim (yukarıdaki öneri) ve AB tacir bilgileri.</li>
-    <li>Uygulamada AI iznini bir kez aç: Hesap → Reading bookings with AI.</li>
-    <li>777'nin fiyatı: $77.77 seçilebiliyor mu, App Store Connect'te bakacağız.</li>
-    <li>Paylaşım kartı tamamen Plus mı olsun; PDF kitap ayrıca satılsın mı; Türk banka puanları eklensin mi.</li>
+    <li><b>hello@treyn.app kutusunu aç.</b> Sağlayıcıyı sen seç (iCloud+ varsa ücretsiz, Zoho'nun ücretsiz planı, Google Workspace ücretli). Verdiği DNS kayıtlarını ben eklerim, diğer adresleri hello@'ya yönlendiririm. App Review'dan önce çalışmalı.</li>
   </ul>
   <h3>Kontrol listesine göre sıradakiler</h3>
   <p>Listeyle aynı sırada. Her madde bitince orada işaretlenir.</p>
   <ol>
-    <li><b>Faz 2, Team ID:</b> developer.apple.com → Membership'teki Team ID'yi bana gönder. İki adımlı doğrulama kodları annenin telefonuna gidecek; kurulum sırasında ulaşılabilir olsun.</li>
-    <li><b>Faz 3, politikadaki isim:</b> yukarıdaki öneriye onay ver, metni ben güncelleyeyim.</li>
     <li><b>Faz 4, App Store Connect</b> (sen tıklarsın, ben adım adım yazarım):
       <ol type="a">
         <li>Kendi Apple hesabını Users and Access'ten Admin olarak ekle.</li>
@@ -161,7 +157,7 @@
         <li>Small Business Program başvurusu (Apple'ın payı %15'e iner).</li>
         <li>AB tacir beyanı (yukarıdaki uyarı).</li>
         <li>Uygulama kaydı: ad TREYN, English (U.S.), Bundle ID app.treyn.ios, SKU treyn-ios.</li>
-        <li>Abonelik grubu "TREYN Plans": plus_monthly $2.99 ve plus_yearly $24.99 (seviye 2), tier777_yearly $77.77 (seviye 1).</li>
+        <li>Abonelik grubu "TREYN Plans": plus_monthly $2.99 ve plus_yearly $24.99 (seviye 2); tier777_monthly ve tier777_yearly (seviye 1). 777 fiyatlarını burada birlikte belirleyeceğiz; yıllık, aylıktan ucuz olacak.</li>
         <li>Billing Grace Period 16 gün; sunucu bildirimleri Version 2, adres api.treyn.app/v1/billing/apple/notifications; bir sandbox test hesabı (gerçek hesabından farklı bir e-posta ile).</li>
         <li>Wallet: Pass Type ID pass.app.treyn.membership; sertifika isteği (CSR) Masaüstü'nde hazır, onu yükleyip çıkan dosyayı bana gönder.</li>
         <li>Apple Root CA G3: apple.com/certificateauthority'den indirip bana gönder (hesap gerekmez).</li>
@@ -172,6 +168,7 @@
     <li><b>Faz 5, ben:</b> Team ID ve sertifikaları sunucuya koyarım. Xcode imzalaması için bu Mac'te Xcode → Settings → Accounts'a annenin hesabı eklenir, kod onun telefonuna gelir. Sonra sandbox'ta Plus ve 777'yi baştan sona dener, Wallet'ı açarım.</li>
   </ol>
   <h3>Sonra</h3>
+  <p><b>Faz 6, yeni özellikler:</b> paylaşım kartına kendi fotoğrafın; açılışta bildirim ve AI izni; bildirimler ("Have a safe flight", eksik bağlantı, dönüşte "puanla"); seyahat puanı ve notu (PDF kitapta da); 777 aylık plan; mil kazandıran banka programları.</p>
   <p>Faz 8–12: TestFlight betası (önce sen ve yakın çevre, sonra bekleme listesi), App Store sayfası (ekran görüntüleri, açıklama), pazarlama ve yayın.</p>
 </section>
 
