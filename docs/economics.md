@@ -29,7 +29,8 @@ about 20%), the displayed price includes VAT, which comes off before Apple's sha
 |---|---|---|---|
 | Plus, monthly | $2.99 | $2.12 | $2.54 |
 | Plus, yearly | $24.99 | $1.48 | $1.77 |
-| 777, yearly | $77.77 | $4.59 | $5.51 |
+| 777, monthly | $9.99 | $7.08 | $8.49 |
+| 777, yearly | $77.99 | $4.60 | $5.52 |
 
 App Store Connect shows exact proceeds per storefront when prices are entered. Those figures
 supersede these.
@@ -41,10 +42,11 @@ supersede these.
 | Free | 5 | $0.035 | — |
 | Plus, yearly | 30 | $0.21 | 86% |
 | Plus, monthly | 30 | $0.21 | 90% |
-| 777 | 100 | $0.70 | 85% |
+| 777, yearly | 100 | $0.70 | 85% |
+| 777, monthly | 100 | $0.70 | 90% |
 
 **Worst case** — every quota used, every document escalating to Opus: Plus yearly still
-nets +$0.62 a month, 777 +$1.74. **The API is not a risk at current prices.**
+nets +$0.62 a month, 777 yearly +$1.75. **The API is not a risk at current prices.**
 
 These margins hold only because the allowance is enforced. Until September 2026 it was not
 on the path nearly everyone uses: forwarded email was counted but never checked, so every
@@ -87,6 +89,18 @@ The yearly book is a PDF made on the phone, not a printed one: it costs nothing 
 so it needs no margin to pay for printing and postage. It is 777-only for now, as a reason to
 choose 777. If it is ever sold separately, it is a digital good and goes through in-app
 purchase.
+
+## 777 prices
+
+Set on 30 September 2026: **$9.99 a month, $77.99 a year**. $77.77 is not an App Store
+price point; between $50 and $200 the points end in .99.
+
+- Monthly 777 costs the same per document as monthly Plus: about 10 cents. Family sharing,
+  the book and the history import come on top.
+- Yearly saves 35% on 777 and 30% on Plus, so the flagship yearly plan is the best deal.
+- A single month of 777 nets about $7.08 in a VAT storefront. That covers a full
+  500-document first month (about $3.50 of reading) with room to spare, so someone who
+  subscribes for one month to import their history still pays for it.
 
 ## 777 limits
 
