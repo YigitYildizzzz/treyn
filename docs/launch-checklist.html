@@ -58,7 +58,7 @@
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
   <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 30 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 sürüyor: App ID, Wallet sertifikası, Apple'ın kök sertifikaları ve uygulama kaydı tamam; sırada uygulama bilgileri. Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 sürüyor: App ID, Wallet sertifikası, Apple'ın kök sertifikaları, uygulama kaydı ve sunucu bildirimleri tamam; yaş 16+ seçildi. Sırada App Privacy, sonra abonelikler. Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -123,7 +123,7 @@
     <li class="ok"><span class="box"></span><span class="t">Uygulama kaydı <small>30 Eylül: açıldı. Ad TREYN · English (U.S.) · Bundle ID <code>app.treyn.ios</code> · SKU <code>treyn-ios</code></small></span></li>
     <li><span class="box"></span><span class="t">"TREYN Plans" abonelik grubu <small><code>plus_monthly</code> $2.99 · <code>plus_yearly</code> $24.99 (seviye 2) · <code>tier777_monthly</code> ve <code>tier777_yearly</code> (seviye 1). Yıllık, aylıktan ucuz; 777 fiyatları burada birlikte.</small></span></li>
     <li><span class="box"></span><span class="t">Billing Grace Period: 16 gün <small>Kartı reddedilen aboneyi kaybetmemek için</small></span></li>
-    <li><span class="box"></span><span class="t">Sunucu bildirimleri, Version 2 <small><code>https://api.treyn.app/v1/billing/apple/notifications</code></small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Sunucu bildirimleri, Version 2 <small>30 Eylül: production ve sandbox ikisi de girildi. <code>https://api.treyn.app/v1/billing/apple/notifications</code></small></span></li>
     <li><span class="box"></span><span class="t">Sandbox test hesabı <small>Gerçek Apple hesabından farklı bir e-posta ile</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>30 Eylül: alındı, anahtarımızla eşleşiyor. 30 Ekim 2027'ye kadar geçerli; ondan önce yenilenmeli.</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek <small>30 Eylül: G3 ve Wallet için WWDR G4 alındı; ikisi de Mac'in kendi Apple kök sertifikalarıyla doğrulandı.</small></span></li>
@@ -194,7 +194,7 @@
   <ul>
     <li><span class="box"></span><span class="t">Ekran görüntüleri (yalnızca iPhone)</span></li>
     <li><span class="box"></span><span class="t">Ad, alt başlık, açıklama, anahtar kelimeler, kategori (Travel) <small>Açıklamanın sonunda kullanım şartları bağlantısı olmalı (aboneliği olan uygulamalar için Apple kuralı 3.1.2): Terms of Use: https://www.treyn.app/terms</small></span></li>
-    <li><span class="box"></span><span class="t">Yaş derecelendirmesi, gizlilik etiketleri, gizlilik ve destek bağlantıları</span></li>
+    <li><span class="box"></span><span class="t">Yaş derecelendirmesi, gizlilik etiketleri, gizlilik ve destek bağlantıları <small>30 Eylül: yaş 16+ seçildi (şartlardaki 16 yaş sınırıyla aynı; iOS 26'dan eski sürümlerde 17+ görünür).</small></span></li>
     <li><span class="box"></span><span class="t">İnceleme notları ve demo hesap bilgisi</span></li>
   </ul>
 </section>

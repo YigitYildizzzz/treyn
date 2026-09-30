@@ -71,9 +71,11 @@ name them.
   ask per build.
 - **Sign-in required:** yes. Use the demo account in `~/Desktop/TREYN-App-Review-Demo-Hesabi.txt`.
 - **Account deletion:** in the app, Account → Delete account (guideline 5.1.1(v)).
-- **Age rating:** the policy says 16+. Answer the questionnaire with no objectionable
-  content. The rating it produces (4+) is about content; the policy's 16+ is about data.
-  Both can stand.
+- **Age rating:** 16+, set on 30 September 2026. The questionnaire has no objectionable
+  content and produces 4+, but the terms say "You need to be at least 16". Apple's own form
+  says to override upward when a EULA has an age requirement, so the last step uses
+  "Override to Higher Age Rating" → 16+. On iOS versions before 26, which have no 16+
+  tier, the store shows 17+.
 - **Third-party AI:** the review notes should say bookings are read by Anthropic's model,
   only after the in-app permission. The demo account's trips are already filed, so a
   reviewer can see the app without granting it.
