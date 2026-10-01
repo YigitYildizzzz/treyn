@@ -11,13 +11,34 @@ import { createZip, type ZipEntry } from "./zip.ts";
  *
  * The member number on the pass is opaque — generated, not derived from the account — so
  * that a photograph of the card reveals no user id, email or anything joinable.
+ *
+ * It is the same card as the one in the app: same colours per tier, same line where a name
+ * would go, same number. No name, on purpose — the app's card leaves it off for the same
+ * lock-screen reason.
  */
+
+export type PassTier = "passenger" | "explorer" | "cartographer" | "archivist";
+
+/** Printed where a name would be, as on the app's card. */
+export const HOLDER_LINE = "Window Seat, Always";
+
+/**
+ * One set of colours per tier, the app's own (MembershipTier.swift): stone for Passenger,
+ * forest, navy and near-black above it, brass on the light card and gold on the dark ones.
+ */
+const TIER_COLOURS: Record<PassTier, { background: string; foreground: string; label: string }> = {
+  passenger: { background: "rgb(239, 233, 221)", foreground: "rgb(23, 25, 28)", label: "rgb(138, 95, 34)" },
+  explorer: { background: "rgb(18, 51, 40)", foreground: "rgb(244, 240, 233)", label: "rgb(217, 166, 92)" },
+  cartographer: { background: "rgb(23, 54, 94)", foreground: "rgb(244, 240, 233)", label: "rgb(217, 166, 92)" },
+  archivist: { background: "rgb(26, 28, 32)", foreground: "rgb(244, 240, 233)", label: "rgb(217, 166, 92)" },
+};
 
 export interface PassInput {
   /** Opaque, stable, meaningless outside our own database. */
   memberNumber: string;
-  /** The name the user chose to display. Never an email. */
-  displayName: string;
+  /** Picks the colours and the artwork. */
+  tier: PassTier;
+  /** The tier's printed name: "Passenger", "Explorer"… */
   statusLabel: string;
   planLabel: string;
   /** Stable per pass, used by the update web service to authenticate a device. */
@@ -61,18 +82,18 @@ export function buildPassJson(input: PassInput, config: PassConfig): Record<stri
     serialNumber: input.serialNumber,
     description: "TREYN membership",
 
-    // Generic rather than storeCard: a store card's headline is a balance, and our reward
-    // credit is not the point of the membership. Revisit if that changes.
-    generic: {
+    // A store card because it is the only style with a full-width strip image, which is
+    // where the app card's engraved arcs go. Its headline is the member number, under the
+    // same line the app prints there, and the plan sits top right.
+    storeCard: {
+      headerFields: [
+        { key: "plan", label: "Plan", value: input.planLabel.toUpperCase() },
+      ],
       primaryFields: [
-        { key: "member", label: "Member", value: input.displayName },
+        { key: "number", label: HOLDER_LINE.toUpperCase(), value: input.memberNumber },
       ],
       secondaryFields: [
         { key: "status", label: "Status", value: input.statusLabel },
-        { key: "plan", label: "Plan", value: input.planLabel },
-      ],
-      auxiliaryFields: [
-        { key: "number", label: "Member number", value: input.memberNumber },
       ],
       backFields: [
         {
@@ -100,9 +121,9 @@ export function buildPassJson(input: PassInput, config: PassConfig): Record<stri
       },
     ],
 
-    backgroundColor: "rgb(18, 51, 40)",
-    foregroundColor: "rgb(245, 241, 234)",
-    labelColor: "rgb(168, 118, 47)",
+    backgroundColor: TIER_COLOURS[input.tier].background,
+    foregroundColor: TIER_COLOURS[input.tier].foreground,
+    labelColor: TIER_COLOURS[input.tier].label,
 
     webServiceURL: config.webServiceURL,
     authenticationToken: input.authenticationToken,

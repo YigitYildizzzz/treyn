@@ -1,15 +1,16 @@
 import { Hono } from "hono";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { emit, query, queryOne, transaction } from "../db.ts";
-import { currentUser, requireAuth } from "../auth.ts";
-import {
-  assemblePkpass,
-  buildPassJson,
-  generateAuthToken,
-  generateMemberNumber,
-} from "../wallet/pass.ts";
+import { currentUser, planForUser, requireAuth } from "../auth.ts";
+import { memberNumberFor } from "../domain/member-number.ts";
+import type { Plan } from "../domain/quota.ts";
+import type { Tier } from "../domain/tiers.ts";
+import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
+import { assemblePkpass, buildPassJson, generateAuthToken } from "../wallet/pass.ts";
 import { signManifest, signingMaterialFromEnv, SigningUnavailable } from "../wallet/sign.ts";
+import type { ZipEntry } from "../wallet/zip.ts";
 
 /**
  * Apple Wallet.
@@ -34,7 +35,7 @@ export const wallet = new Hono();
  * id — so until that account exists, the honest answer is no.
  */
 export function walletAvailable(): boolean {
-  return Boolean(signingMaterialFromEnv() && passImages() && passConfig().teamIdentifier);
+  return Boolean(signingMaterialFromEnv() && passImages("passenger") && passConfig().teamIdentifier);
 }
 
 function passConfig() {
@@ -47,16 +48,89 @@ function passConfig() {
   };
 }
 
-function passImages() {
+/** Each tier's artwork, drawn by assets/wallet/render.swift into a folder beside the icon. */
+const TIER_ARTWORK = ["logo.png", "logo@2x.png", "logo@3x.png", "strip.png", "strip@2x.png", "strip@3x.png"];
+
+function passImages(tier: Tier): ZipEntry[] | null {
   const iconPath = process.env.PASS_ICON;
   if (!iconPath) return null;
+  let icon: Buffer;
   try {
-    const icon = readFileSync(iconPath);
-    return [{ name: "icon.png", data: icon }, { name: "icon@2x.png", data: icon }];
+    icon = readFileSync(iconPath);
   } catch (error) {
     console.error(`[wallet] could not read PASS_ICON: ${(error as Error).message}`);
     return null;
   }
+  const images: ZipEntry[] = [{ name: "icon.png", data: icon }, { name: "icon@2x.png", data: icon }];
+  // A pass without the logo or the strip is still a valid pass, only a plainer one, so a
+  // missing file is skipped rather than refused.
+  for (const name of TIER_ARTWORK) {
+    try {
+      images.push({ name, data: readFileSync(path.join(path.dirname(iconPath), tier, name)) });
+    } catch {
+      // Plainer, not broken.
+    }
+  }
+  return images;
+}
+
+const TIER_NAMES: Record<Tier, string> = {
+  passenger: "Passenger",
+  explorer: "Explorer",
+  cartographer: "Cartographer",
+  archivist: "Archivist",
+};
+
+const PLAN_NAMES: Record<Plan, string> = { member: "Free", plus: "Plus", tier777: "777" };
+
+/**
+ * The pass as things stand now.
+ *
+ * Plan and tier are read fresh every time, so a card fetched again after a trip or an
+ * upgrade shows it, as the app's card does. Null when the box cannot sign.
+ */
+async function renderPass(pass: {
+  userId: string;
+  serialNumber: string;
+  memberNumber: string;
+  authToken: string;
+}): Promise<Buffer | null> {
+  const material = signingMaterialFromEnv();
+  const config = passConfig();
+  if (!material || !config.teamIdentifier) return null;
+
+  const plan = await planForUser(pass.userId);
+  // Settled first, as the account screen does, so Wallet and the app agree on the tier.
+  await reconcileTravelAwards(pass.userId, plan);
+  const { tier } = await travelStanding(pass.userId);
+  const images = passImages(tier);
+  if (!images) return null;
+
+  return assemblePkpass({
+    passJson: buildPassJson(
+      {
+        memberNumber: pass.memberNumber,
+        tier,
+        statusLabel: TIER_NAMES[tier],
+        planLabel: PLAN_NAMES[plan],
+        authenticationToken: pass.authToken,
+        serialNumber: pass.serialNumber,
+      },
+      config,
+    ),
+    images,
+    sign: (manifest) => signManifest(manifest, material),
+  });
+}
+
+function pkpassResponse(pkpass: Buffer): Response {
+  return new Response(new Uint8Array(pkpass), {
+    headers: {
+      "content-type": "application/vnd.apple.pkpass",
+      "content-disposition": `attachment; filename="treyn.pkpass"`,
+      "last-modified": new Date().toUTCString(),
+    },
+  });
 }
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -66,15 +140,15 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 wallet.post("/apple", requireAuth, async (c) => {
   const user = currentUser(c);
 
-  const material = signingMaterialFromEnv();
-  const images = passImages();
-
-  if (!material || !images || !passConfig().teamIdentifier) {
+  if (!walletAvailable()) {
     // An unsigned pass is not a pass — the device rejects it with no useful message. Say
     // so plainly here rather than shipping something that silently fails on the phone.
     console.error("[wallet] signing material, icon or team id is not configured");
     return c.json({ error: "not_configured" }, 503);
   }
+
+  // Outside the transaction on purpose; memberNumberFor says why.
+  const memberNumber = await memberNumberFor(user.id);
 
   const issued = await transaction(async (tx) => {
     // One live pass per user per platform. Reissuing keeps the same serial number so the
@@ -93,7 +167,6 @@ wallet.post("/apple", requireAuth, async (c) => {
     );
 
     const serialNumber = existing?.serial_number ?? randomUUID();
-    const memberNumber = existing?.member_number ?? generateMemberNumber();
 
     // The token rotates on every issue: a pass that has been re-downloaded invalidates
     // whatever the previous copy was carrying.
@@ -102,9 +175,10 @@ wallet.post("/apple", requireAuth, async (c) => {
     if (existing) {
       await tx.query(
         `UPDATE wallet_passes
-            SET auth_token_hash = $2, revision = revision + 1, state = 'active', updated_at = now()
+            SET auth_token_hash = $2, member_number = $3, revision = revision + 1,
+                state = 'active', updated_at = now()
           WHERE id = $1`,
-        [existing.id, hashToken(authToken)],
+        [existing.id, hashToken(authToken), memberNumber],
       );
     } else {
       await tx.query(
@@ -121,37 +195,18 @@ wallet.post("/apple", requireAuth, async (c) => {
       payload: { userId: user.id, platform: "apple", serialNumber },
     });
 
-    return { serialNumber, memberNumber, authToken };
+    return { serialNumber, authToken };
   });
 
-  const profile = await queryOne<{ display_name: string | null }>(
-    `SELECT display_name FROM users WHERE id = $1`,
-    [user.id],
-  );
-
   try {
-    const pkpass = await assemblePkpass({
-      passJson: buildPassJson(
-        {
-          memberNumber: issued.memberNumber,
-          displayName: profile?.display_name ?? "TREYN member",
-          statusLabel: "Member",
-          planLabel: user.plan === "member" ? "Free" : user.plan === "plus" ? "Plus" : "777",
-          authenticationToken: issued.authToken,
-          serialNumber: issued.serialNumber,
-        },
-        passConfig(),
-      ),
-      images,
-      sign: (manifest) => signManifest(manifest, material),
+    const pkpass = await renderPass({
+      userId: user.id,
+      serialNumber: issued.serialNumber,
+      memberNumber,
+      authToken: issued.authToken,
     });
-
-    return new Response(pkpass, {
-      headers: {
-        "content-type": "application/vnd.apple.pkpass",
-        "content-disposition": `attachment; filename="treyn.pkpass"`,
-      },
-    });
+    if (!pkpass) return c.json({ error: "not_configured" }, 503);
+    return pkpassResponse(pkpass);
   } catch (error) {
     if (error instanceof SigningUnavailable) {
       console.error(`[wallet] ${error.message}`);
@@ -169,7 +224,7 @@ wallet.post("/apple", requireAuth, async (c) => {
 async function authenticatePass(
   c: { req: { header: (name: string) => string | undefined } },
   serialNumber: string,
-): Promise<{ id: string; user_id: string } | null> {
+): Promise<{ id: string; user_id: string; token: string } | null> {
   const header = c.req.header("authorization");
   if (!header?.startsWith("ApplePass ")) return null;
 
@@ -188,7 +243,7 @@ async function authenticatePass(
   const b = Buffer.from(pass.auth_token_hash);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
 
-  return { id: pass.id, user_id: pass.user_id };
+  return { id: pass.id, user_id: pass.user_id, token };
 }
 
 /** The device asks to be told when this pass changes. */
@@ -254,13 +309,28 @@ wallet.get("/v1/devices/:deviceId/registrations/:passTypeId", async (c) => {
 
 /** The device fetches the current version of a pass. */
 wallet.get("/v1/passes/:passTypeId/:serial", async (c) => {
-  const pass = await authenticatePass(c, c.req.param("serial"));
+  const serialNumber = c.req.param("serial");
+  const pass = await authenticatePass(c, serialNumber);
   if (!pass) return c.body(null, 401);
 
-  // Regenerating here needs the same signing material as issuing; until that is wired for
-  // the device path this reports honestly rather than returning an unsigned pass the
-  // device would reject with no explanation.
-  return c.json({ error: "not_implemented" }, 501);
+  try {
+    const pkpass = await renderPass({
+      userId: pass.user_id,
+      serialNumber,
+      memberNumber: await memberNumberFor(pass.user_id),
+      // The device proved itself with this token, so the new version carries the same
+      // one. Rotating it here would strand a device that fails to save what we send.
+      authToken: pass.token,
+    });
+    if (!pkpass) return c.json({ error: "not_configured" }, 503);
+    return pkpassResponse(pkpass);
+  } catch (error) {
+    if (error instanceof SigningUnavailable) {
+      console.error(`[wallet] ${error.message}`);
+      return c.json({ error: "signing_failed" }, 503);
+    }
+    throw error;
+  }
 });
 
 /** Apple posts device-side errors here. Logged, never trusted. */

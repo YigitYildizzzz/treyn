@@ -9,6 +9,7 @@ import { z } from "zod";
 import { quotaPeriodFor, usedIn } from "../domain/quota-service.ts";
 import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
 import { walletAvailable } from "./wallet.ts";
+import { memberNumberFor } from "../domain/member-number.ts";
 
 /**
  * The account screen's own data.
@@ -70,6 +71,8 @@ account.get("/", async (c) => {
   return c.json({
     email: profile.email,
     displayName: profile.display_name,
+    // The number on the card, in the app and in Wallet alike.
+    memberNumber: await memberNumberFor(user.id),
     importAddress: profile.import_address,
     memberSince: profile.created_at,
     plan: user.plan,

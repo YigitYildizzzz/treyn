@@ -84,26 +84,13 @@ struct MembershipCardView: View {
         account = try? await appSession.client.account()
     }
 
-    /// The account's own identifier, grouped for reading.
+    /// The member number, as the server gives it: the same one the Wallet pass prints.
     ///
-    /// The placeholder was "0000 0000 0001" — it looked like a real number and was the
-    /// same for everybody. This is the first twelve characters of the account id: stable,
-    /// unique, and with letters in it, so nobody mistakes it for a payment card.
-    ///
-    /// Taken as written rather than converted to digits. An earlier version mapped hex
-    /// letters to their decimal values, which produced two characters for anything above
-    /// nine and crashed the app on launch.
+    /// It used to be the first twelve characters of the account id, which left one
+    /// membership with two numbers once the pass carried its own. The server's number is
+    /// random, so a photo of the card joins to nothing.
     private var memberNumber: String {
-        guard let id = appSession.session?.userId
-            .replacingOccurrences(of: "-", with: "")
-            .uppercased(),
-              id.count >= 12
-        else { return "———— ———— ————" }
-
-        let characters = Array(id.prefix(12))
-        return stride(from: 0, to: 12, by: 4)
-            .map { String(characters[$0..<($0 + 4)]) }
-            .joined(separator: " ")
+        account?.memberNumber ?? "———— ———— ————"
     }
 
     /// The rung the server says this person is on.

@@ -24,7 +24,7 @@ const CONFIG = {
 
 const INPUT = {
   memberNumber: "4820 7731 0094",
-  displayName: "Yiğit Yıldız",
+  tier: "explorer" as const,
   statusLabel: "Explorer",
   planLabel: "Plus",
   authenticationToken: "test-token",
@@ -101,7 +101,7 @@ test("the pass carries the membership and nothing else", () => {
   assert.equal(pass.passTypeIdentifier, CONFIG.passTypeIdentifier);
   assert.equal(pass.serialNumber, "abc123");
   assert.match(serialised, /Explorer/);
-  assert.match(serialised, /Plus/);
+  assert.match(serialised, /PLUS/);
 
   // The things a lock screen must never show.
   for (const forbidden of ["PNR", "roomNumber", "@", "passport"]) {
@@ -110,6 +110,24 @@ test("the pass carries the membership and nothing else", () => {
       `pass must not contain ${forbidden}`,
     );
   }
+});
+
+test("the card wears its tier's colours, the same ones the app's card uses", () => {
+  const passenger = buildPassJson({ ...INPUT, tier: "passenger" }, CONFIG) as any;
+  const explorer = buildPassJson(INPUT, CONFIG) as any;
+  assert.equal(passenger.backgroundColor, "rgb(239, 233, 221)");
+  assert.equal(passenger.foregroundColor, "rgb(23, 25, 28)");
+  assert.equal(explorer.backgroundColor, "rgb(18, 51, 40)");
+  assert.equal(explorer.labelColor, "rgb(217, 166, 92)");
+});
+
+test("no name on the card: the line the app prints there, then the member number", () => {
+  const pass = buildPassJson(INPUT, CONFIG) as any;
+  const [primary] = pass.storeCard.primaryFields;
+  assert.equal(primary.label, "WINDOW SEAT, ALWAYS");
+  assert.equal(primary.value, INPUT.memberNumber);
+  assert.equal(pass.storeCard.headerFields[0].value, "PLUS");
+  assert.equal(pass.storeCard.secondaryFields[0].value, "Explorer");
 });
 
 test("the barcode carries only the member number", () => {

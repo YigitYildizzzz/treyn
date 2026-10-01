@@ -55,6 +55,9 @@ nonisolated struct CapabilitiesDTO: Decodable, Sendable {
 nonisolated struct AccountDTO: Decodable, Sendable {
     let email: String
     let displayName: String?
+    /// The number on the card, the same one the Wallet pass prints. Optional so an older
+    /// server's answer still decodes.
+    let memberNumber: String?
     let importAddress: String
     let memberSince: Date
     /// "member", "plus" or "tier777".
