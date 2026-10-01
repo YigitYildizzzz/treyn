@@ -123,11 +123,13 @@ test("the card wears its tier's colours, the same ones the app's card uses", () 
 
 test("no name on the card: the line the app prints there, then the member number", () => {
   const pass = buildPassJson(INPUT, CONFIG) as any;
-  const [primary] = pass.storeCard.primaryFields;
-  assert.equal(primary.label, "WINDOW SEAT, ALWAYS");
-  assert.equal(primary.value, INPUT.memberNumber);
+  const [number] = pass.storeCard.secondaryFields;
+  assert.equal(number.label, "WINDOW SEAT, ALWAYS");
+  assert.equal(number.value, INPUT.memberNumber);
   assert.equal(pass.storeCard.headerFields[0].value, "PLUS");
-  assert.equal(pass.storeCard.secondaryFields[0].value, "Explorer");
+  assert.equal(pass.storeCard.auxiliaryFields[0].value, "Explorer");
+  // Nothing over the strip: Wallet would set it in white.
+  assert.equal(pass.storeCard.primaryFields, undefined);
 });
 
 test("the barcode carries only the member number", () => {

@@ -83,16 +83,18 @@ export function buildPassJson(input: PassInput, config: PassConfig): Record<stri
     description: "TREYN membership",
 
     // A store card because it is the only style with a full-width strip image, which is
-    // where the app card's engraved arcs go. Its headline is the member number, under the
-    // same line the app prints there, and the plan sits top right.
+    // where the app card's engraved arcs go. Nothing is placed over the strip: Wallet sets
+    // text there in white whatever the card's colours, which vanishes on the light card.
+    // So the member number, under the line the app prints above it, comes after the strip,
+    // then the status, with the plan top right.
     storeCard: {
       headerFields: [
         { key: "plan", label: "Plan", value: input.planLabel.toUpperCase() },
       ],
-      primaryFields: [
+      secondaryFields: [
         { key: "number", label: HOLDER_LINE.toUpperCase(), value: input.memberNumber },
       ],
-      secondaryFields: [
+      auxiliaryFields: [
         { key: "status", label: "Status", value: input.statusLabel },
       ],
       backFields: [
