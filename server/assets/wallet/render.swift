@@ -19,6 +19,9 @@ func colour(_ hex: UInt32, _ alpha: CGFloat) -> NSColor {
 
 struct Tier {
     let name: String
+    /// The card's colour. The strip is filled with it: Wallet picks the colour of the text
+    /// over a strip from the strip itself, and treats a see-through one as dark.
+    let base: NSColor
     let ink: NSColor
     /// Darker than the app's sheen. Wallet draws the pass flat, without the app's lighting,
     /// and lines that faint would vanish.
@@ -26,13 +29,13 @@ struct Tier {
 }
 
 let tiers = [
-    Tier(name: "passenger", ink: colour(0x17191C, 0.95), engraving: colour(0x000000, 0.07)),
-    Tier(name: "explorer", ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
-    Tier(name: "cartographer", ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
-    Tier(name: "archivist", ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
+    Tier(name: "passenger", base: colour(0xEFE9DD, 1), ink: colour(0x17191C, 0.95), engraving: colour(0x000000, 0.07)),
+    Tier(name: "explorer", base: colour(0x123328, 1), ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
+    Tier(name: "cartographer", base: colour(0x17365E, 1), ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
+    Tier(name: "archivist", base: colour(0x1A1C20, 1), ink: colour(0xF4F0E9, 0.95), engraving: colour(0xFFFFFF, 0.09)),
 ]
 
-/// Draws at every scale Wallet asks for, in points, onto a transparent canvas.
+/// Draws at every scale Wallet asks for, in points, starting from a transparent canvas.
 func render(_ name: String, in folder: String, size: CGSize, draw: (CGContext, CGSize) -> Void) {
     for scale in 1...3 {
         let rep = NSBitmapImageRep(
@@ -71,6 +74,8 @@ for tier in tiers {
     // The strip is a window onto the app's card: same curve, drawn across a card-shaped
     // rectangle, showing the band between the logo and the status line.
     render("strip", in: folder, size: CGSize(width: 375, height: 123)) { context, canvas in
+        context.setFillColor(tier.base.cgColor)
+        context.fill(CGRect(origin: .zero, size: canvas))
         context.translateBy(x: 0, y: canvas.height)
         context.scaleBy(x: 1, y: -1)
         context.translateBy(x: 0, y: -60)
