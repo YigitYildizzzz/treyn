@@ -81,7 +81,9 @@ The demo account already holds three trips (Lisbon; Rome and Florence; an upcomi
 
 In-app purchases: Plus and 777 are auto-renewing subscriptions in the "TREYN Plans" group. They are offered from Account > See plans.
 
-Reading bookings: a forwarded booking email is read by Anthropic's Claude model only after the user allows it in the app. To try it, forward any booking confirmation to the account's import address (Account > Your import address) and allow reading when the app asks.
+After signing in, one screen asks two optional questions: reading bookings with AI, and notifications.
+
+Reading bookings: a forwarded booking email is read by Anthropic's Claude model only after the user allows it in the app. To try it, tap Allow reading on that first screen (or later: Account > Reading bookings with AI), then forward any booking confirmation to the account's import address (Account > Your import address).
 
 Apple Wallet: Card tab > Add to Apple Wallet.
 Account deletion: Account > Delete account.
