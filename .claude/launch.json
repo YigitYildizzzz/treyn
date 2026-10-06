@@ -4,8 +4,23 @@
     {
       "name": "treyn-web",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4321", "--directory", "web"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--directory",
+        "web"
+      ],
       "port": 4321
+    },
+    {
+      "name": "treyn-api-local",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd server && node --env-file=.env --env-file-if-exists=.env.screens src/server.ts"
+      ],
+      "port": 4000
     }
   ]
 }
