@@ -58,7 +58,7 @@
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
   <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 30 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 ve 9'un web kısmı bitti (6 Ekim): mağaza sayfası, görseller, inceleme bilgileri girildi; Paid Apps kabul edildi, DSA incelemede. Kalan: mali müşavir (banka, vergi), Small Business onayı. Sırada: Xcode'a annenin hesabı (sen) ve 6. fazın özellikleri (ben). Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 ve 9'un web kısmı bitti (6 Ekim): mağaza sayfası, görseller, inceleme bilgileri girildi; Paid Apps kabul edildi, DSA incelemede. Kalan: mali müşavir (banka, vergi), Small Business onayı. İmzalama API anahtarıyla çözüldü, ilk sürüm (1.0, 66) TestFlight'a yüklendi (6 Ekim). Sırada: TestFlight'tan telefona kurmak (sen) ve 6. fazın özellikleri (ben). Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -138,7 +138,7 @@
   <div class="phase"><span class="num">5</span><h2>Bağlantı ve test</h2><span class="tag ben">BEN</span><span class="when">sertifikalar gelince</span></div>
   <ul>
     <li class="ok"><span class="box"></span><span class="t">Team ID ve sertifikaları sunucuya koymak <small>1 Ekim: Team ID, Wallet sertifikası ve anahtarı, WWDR G4 ve Apple Root CA G3 sunucuda. Canlı sunucuda deneme imzası atıldı ve doğrulandı; Wallet "hazır" diyor, satın almalar artık doğrulanabiliyor.</small></span></li>
-    <li><span class="box"></span><span class="t">Xcode imzalaması <small>Bireysel hesapta sertifika işleri hesap sahibinin Apple kimliğiyle yapılıyor; annenin hesabıyla, onun izniyle</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Xcode imzalaması <small>6 Ekim: Xcode hesabı yerine App Store Connect API anahtarıyla (Admin, <code>~/Documents/TREYN/appstore-connect</code>, depoda değil). Apple'ın bulutta tuttuğu dağıtım sertifikasıyla imzalanıyor; Mac'te imza anahtarı yok, cihaz kaydı gerekmiyor. Her yükleme tek komut: <code>ios/bin/upload.sh</code> (yapı numarası = commit sayısı).</small></span></li>
     <li><span class="box"></span><span class="t">Sandbox satın alma testi <small>Satın al, plan açılsın, yenilensin, iptal et, iade</small></span></li>
     <li><span class="box"></span><span class="t">Wallet'a kart ekleme testi <small>1 Ekim: simülatörde canlı sunucunun imzaladığı kart Apple'ın "Add" ekranında açıldı, yani imza iOS'ça kabul ediliyor. Gerçek telefonda eklemek kaldı.</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Belge okuma testi <small>TK1343 maili iletildi ve okundu. Yeni izin adımından sonra: izin ver, bir rezervasyon daha ilet.</small></span></li>
@@ -184,7 +184,7 @@
   <div class="phase"><span class="num">8</span><h2>Beta: TestFlight</h2><span class="tag birlikte">BİRLİKTE</span></div>
   <ul>
     <li class="ok"><span class="box"></span><span class="t">Kendi Apple hesabını App Store Connect'e ekle <small>6 Ekim: eklendi, Developer rolüyle, davet kabul edildi. Kurulum annenin hesabıyla yapılıyor; seninki yalnızca TestFlight'ta kendi telefonunda denemek için gerekli (iç test edenler App Store Connect kullanıcısı olmalı)</small></span></li>
-    <li><span class="box"></span><span class="t">İlk sürümü yüklemek</span></li>
+    <li class="ok"><span class="box"></span><span class="t">İlk sürümü yüklemek <small>6 Ekim: 1.0 (66) yüklendi. İç test grubu "TREYN Team" açıldı (tüm sürümleri otomatik alır), sen eklendin; davet e-postayla gelir.</small></span></li>
     <li><span class="box"></span><span class="t">İç test: sen ve yakın çevre</span></li>
     <li><span class="box"></span><span class="t">Dış test: sitedeki bekleme listesi, gruplar halinde</span></li>
     <li><span class="box"></span><span class="t">Geri bildirimleri toplayıp düzeltmek</span></li>
