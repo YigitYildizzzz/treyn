@@ -58,7 +58,7 @@
   <div class="brand">TREYN</div>
   <h1>Yayına kadar kontrol listesi</h1>
   <div class="sub">Sırayla, madde madde ilerliyoruz. Biten işaretlenir, sonrakine geçilir. Son adım: App Store'da yayın. · Güncellendi: 30 Eylül 2026</div>
-  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 neredeyse bitti: App ID, sertifikalar, uygulama kaydı, uygulama bilgileri, gizlilik formu, dört abonelik, ödeme süresi ve sandbox hesabı tamam. Kalan: yasal bilgi güncellemesi ve Paid Apps sözleşmesi (annenin telefonuyla), mali müşavir, Datça posta kutusu. 5'in sunucu kısmı bitti; sırada Xcode'a annenin hesabı ve imzalama. Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
+  <div class="sub" style="margin-top:4px"><b>Şu anki durum:</b> 1, 2 ve 3 bitti (30 Eylül). 4 ve 9'un web kısmı bitti (6 Ekim): mağaza sayfası, görseller, inceleme bilgileri girildi; Paid Apps kabul edildi, DSA incelemede. Kalan: mali müşavir (banka, vergi), Small Business onayı. Sırada: Xcode'a annenin hesabı (sen) ve 6. fazın özellikleri (ben). Bekleyen: mali müşavir (4), AB tacir adresi kararı (4), uygulama kaydı (4).</div>
   <div class="legend">
     <span><span class="tag sen">SEN</span> senin yapacağın</span>
     <span><span class="tag ben">BEN</span> benim yapacağım</span>
@@ -127,9 +127,9 @@
     <li class="ok"><span class="box"></span><span class="t">Sandbox test hesabı <small>1 Ekim: açıldı, Gmail adresine +sandbox1 ekli adresle, ülke United States. treyn.app adresleri kabul edilmiyor.</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Wallet: Pass Type ID <code>pass.app.treyn.membership</code> ve sertifikası <small>30 Eylül: alındı, anahtarımızla eşleşiyor. 30 Ekim 2027'ye kadar geçerli; ondan önce yenilenmeli.</small></span></li>
     <li class="ok"><span class="box"></span><span class="t">Apple Root CA G3 dosyasını indirip bana vermek <small>30 Eylül: G3 ve Wallet için WWDR G4 alındı; ikisi de Mac'in kendi Apple kök sertifikalarıyla doğrulandı.</small></span></li>
-    <li><span class="box"></span><span class="t">App Review Information <small>"Sign-in required" işaretle; kullanıcı adı, kod ve notlar Masaüstü'ndeki dosyada</small></span></li>
-    <li><span class="box"></span><span class="t">App Privacy formu <small>docs/app-privacy.md'ye göre. Tracking: No.</small></span></li>
-    <li><span class="box"></span><span class="t">Adresler <small>Support URL: https://www.treyn.app/support · Privacy: https://www.treyn.app/privacy</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">App Review Information <small>"Sign-in required" işaretle; kullanıcı adı, kod ve notlar Masaüstü'ndeki dosyada</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">App Privacy formu <small>docs/app-privacy.md'ye göre. Tracking: No.</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Adresler <small>Support URL: https://www.treyn.app/support · Privacy: https://www.treyn.app/privacy</small></span></li>
     <li><span class="box"></span><span class="t">777 abonelikleri için Apple'ın "Family Sharing" seçeneğini açma <small>Dört abonelikte de "Multiseat Purchases" kapalı, satış yeri yalnızca App Store (2026'da gelen çoklu koltuk satışı varsayılan olarak açık geliyor). Kendi aile paylaşımımız var (5 kişi, tek kota); ikisi birden açık olursa kota ikiye katlanır</small></span></li>
   </ul>
 </section>
@@ -194,10 +194,10 @@
 <section>
   <div class="phase"><span class="num">9</span><h2>App Store sayfası</h2><span class="tag birlikte">BİRLİKTE</span></div>
   <ul>
-    <li><span class="box"></span><span class="t">Ekran görüntüleri (yalnızca iPhone) <small>6 Ekim: 6 görsel hazır, üç boyutta (Masaüstü → TREYN-App-Store-Gorselleri): demo hesabıyla, Archivist ve 777 olarak, yerel sunucuda çekildi. App Store Connect'e yüklenecek.</small></span></li>
-    <li><span class="box"></span><span class="t">Ad, alt başlık, açıklama, anahtar kelimeler, kategori (Travel) <small>6 Ekim: metinler docs/app-store-listing.md'de hazır (tanıtım metni, açıklama, anahtar kelimeler, inceleme notu). 777'nin tüm ayrıcalıkları açıklamada: ayda 100 belge (ilk ay 500), 2 kat statü puanı, 5 kişiyi davet, geçmiş aktarma, PDF yıllık kitap, öncelikli destek. Açıklamanın sonunda kullanım şartları bağlantısı olmalı (aboneliği olan uygulamalar için Apple kuralı 3.1.2): Terms of Use: https://www.treyn.app/terms</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Ekran görüntüleri (yalnızca iPhone) <small>6 Ekim: 6 görsel yüklendi (demo hesabı, Archivist ve 777, yerel sunucuda çekildi; dosyalar Masaüstü → TREYN-App-Store-Gorselleri).</small></span></li>
+    <li class="ok"><span class="box"></span><span class="t">Ad, alt başlık, açıklama, anahtar kelimeler, kategori (Travel) <small>6 Ekim: girildi (tanıtım metni, açıklama, anahtar kelimeler; kaynak docs/app-store-listing.md). 777'nin tüm ayrıcalıkları açıklamada: ayda 100 belge (ilk ay 500), 2 kat statü puanı, 5 kişiyi davet, geçmiş aktarma, PDF yıllık kitap, öncelikli destek. Açıklamanın sonunda kullanım şartları bağlantısı olmalı (aboneliği olan uygulamalar için Apple kuralı 3.1.2): Terms of Use: https://www.treyn.app/terms</small></span></li>
     <li><span class="box"></span><span class="t">Yaş derecelendirmesi, gizlilik etiketleri, gizlilik ve destek bağlantıları <small>30 Eylül: yaş 16+ seçildi (şartlardaki 16 yaş sınırıyla aynı; iOS 26'dan eski sürümlerde 17+ görünür).</small></span></li>
-    <li><span class="box"></span><span class="t">İnceleme notları ve demo hesap bilgisi</span></li>
+    <li class="ok"><span class="box"></span><span class="t">İnceleme notları ve demo hesap bilgisi</span></li>
   </ul>
 </section>
 
