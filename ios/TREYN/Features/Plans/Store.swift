@@ -19,9 +19,12 @@ final class Store {
     /// The plans, in the order they are offered. These exact identifiers must be used when
     /// the products are created in App Store Connect — the server maps them to plans by
     /// name, and a product it does not recognise grants nothing.
-    static let productIds = ["plus_yearly", "plus_monthly", "tier777_yearly"]
+    static let productIds = ["plus_yearly", "plus_monthly", "tier777_yearly", "tier777_monthly"]
 
     private(set) var products: [Product] = []
+    /// Products whose introductory offer this Apple Account can still take. Asked of the
+    /// App Store, because only it knows whether the offer has been used.
+    private(set) var introEligible: Set<Product.ID> = []
     private(set) var isLoading = false
     private(set) var purchasing: Product.ID?
     private(set) var message: Message?
@@ -68,6 +71,12 @@ final class Store {
             let loaded = try await Product.products(for: Self.productIds)
             // In offer order, not whatever order the store returns them in.
             products = Self.productIds.compactMap { id in loaded.first { $0.id == id } }
+            var eligible: Set<Product.ID> = []
+            for product in products {
+                guard let subscription = product.subscription, subscription.introductoryOffer != nil else { continue }
+                if await subscription.isEligibleForIntroOffer { eligible.insert(product.id) }
+            }
+            introEligible = eligible
         } catch {
             message = .failed("We could not reach the App Store. Check your connection and try again.")
         }

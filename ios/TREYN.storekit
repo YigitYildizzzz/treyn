@@ -17,15 +17,63 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "24.99",
+          "displayPrice": "77.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6700000013",
+          "introductoryOffer": {
+            "displayPrice": "39.99",
+            "internalID": "6700000015",
+            "numberOfPeriods": 1,
+            "paymentMode": "payUpFront",
+            "subscriptionPeriod": "P1Y"
+          },
+          "localizations": [
+            {
+              "description": "100 documents a month, status twice as fast, invite up to 5 people.",
+              "displayName": "777 (Yearly)",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "tier777_yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "777 Yearly",
+          "subscriptionGroupID": "21000001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "9.99",
           "familyShareable": false,
           "groupNumber": 2,
+          "internalID": "6700000014",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "100 documents a month, status twice as fast, invite up to 5 people.",
+              "displayName": "777",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "tier777_monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "777 Monthly",
+          "subscriptionGroupID": "21000001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "24.99",
+          "familyShareable": false,
+          "groupNumber": 3,
           "internalID": "6700000011",
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "30 automatic documents a month and your year added up.",
-              "displayName": "Plus",
+              "description": "30 documents a month, filters, your calendar and your year added up.",
+              "displayName": "Plus (Yearly)",
               "locale": "en_US"
             }
           ],
@@ -40,12 +88,12 @@
           "codeOffers": [],
           "displayPrice": "2.99",
           "familyShareable": false,
-          "groupNumber": 2,
+          "groupNumber": 4,
           "internalID": "6700000012",
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "30 automatic documents a month and your year added up.",
+              "description": "30 documents a month, filters, your calendar and your year added up.",
               "displayName": "Plus",
               "locale": "en_US"
             }
@@ -53,27 +101,6 @@
           "productID": "plus_monthly",
           "recurringSubscriptionPeriod": "P1M",
           "referenceName": "Plus Monthly",
-          "subscriptionGroupID": "21000001",
-          "type": "RecurringSubscription"
-        },
-        {
-          "adHocOffers": [],
-          "codeOffers": [],
-          "displayPrice": "77.77",
-          "familyShareable": false,
-          "groupNumber": 1,
-          "internalID": "6700000013",
-          "introductoryOffer": null,
-          "localizations": [
-            {
-              "description": "100 automatic documents a month, status twice as fast, priority support.",
-              "displayName": "777",
-              "locale": "en_US"
-            }
-          ],
-          "productID": "tier777_yearly",
-          "recurringSubscriptionPeriod": "P1Y",
-          "referenceName": "777 Yearly",
           "subscriptionGroupID": "21000001",
           "type": "RecurringSubscription"
         }
