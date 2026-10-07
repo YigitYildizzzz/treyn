@@ -63,7 +63,9 @@ async function forward(userId: string, recordsIn: unknown[], total?: object): Pr
       payload: { userId, records: recordsIn, journeyTitle: null, total: total ?? null },
     }),
   );
-  await runBatch();
+  // Until the queue is empty, not one batch: events other tests left behind can fill a
+  // batch and leave this booking unread when the assertions run.
+  while ((await runBatch()) > 0) { /* drain */ }
 }
 
 const typedFlight = {
@@ -121,6 +123,73 @@ test("typing in a leg the archive already has says so instead of copying it", op
   assert.equal((await legs(user.id)).length, 1);
   const journeys = await query(`SELECT id FROM journeys WHERE owner_id = $1 AND deleted_at IS NULL`, [user.id]);
   assert.equal(journeys.length, 1, "no empty trip left behind");
+});
+
+test("a leg at the same hours as another is refused, naming the other, and nothing is filed", options, async () => {
+  const user = await newUser();
+  assert.equal((await typeIn(user.token, typedFlight)).status, 201);
+
+  const paris = {
+    ...typedFlight,
+    destination: { city: "Paris", code: "CDG" },
+    departureLocal: "2026-11-02T08:30",
+    arrivalLocal: "2026-11-02T11:00",
+  };
+  const response = await records.request("/", {
+    method: "POST",
+    headers: { authorization: `Bearer ${user.token}`, "content-type": "application/json" },
+    body: JSON.stringify(paris),
+  });
+  assert.equal(response.status, 422);
+  const body = (await response.json()) as {
+    error: string;
+    conflict: { originCity: string; destinationCity: string; departureLocal: string };
+  };
+  assert.equal(body.error, "overlaps");
+  assert.equal(body.conflict.destinationCity, "Edinburgh");
+  assert.equal(body.conflict.departureLocal, "2026-11-02T08:00");
+
+  assert.equal((await legs(user.id)).length, 1, "the refused leg is not filed");
+  const journeys = await query(`SELECT id FROM journeys WHERE owner_id = $1 AND deleted_at IS NULL`, [user.id]);
+  assert.equal(journeys.length, 1, "no empty trip left behind");
+});
+
+test("leaving the minute the last leg lands is a connection, not an overlap", options, async () => {
+  const user = await newUser();
+  assert.equal((await typeIn(user.token, typedFlight)).status, 201);
+  // Lands in Edinburgh at 10:30; the train south leaves at 10:30.
+  const onward = {
+    kind: "segment",
+    mode: "train",
+    origin: { city: "Edinburgh" },
+    destination: { city: "London" },
+    departureLocal: "2026-11-02T10:30",
+    arrivalLocal: "2026-11-02T15:00",
+  };
+  assert.equal((await typeIn(user.token, onward)).status, 201);
+});
+
+test("moving a leg on top of another is refused", options, async () => {
+  const user = await newUser();
+  await typeIn(user.token, typedFlight);
+  const later = await typeIn(user.token, {
+    ...typedFlight,
+    origin: { city: "Edinburgh", code: "EDI" },
+    destination: { city: "Istanbul", code: "IST" },
+    departureLocal: "2026-11-09T11:00",
+    arrivalLocal: "2026-11-09T17:30",
+  });
+  assert.equal(later.status, 201);
+
+  const response = await records.request(`/segments/${later.body.recordId}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${user.token}`, "content-type": "application/json" },
+    body: JSON.stringify({ departureLocal: "2026-11-02T09:00", arrivalLocal: "2026-11-02T15:30" }),
+  });
+  assert.equal(response.status, 422);
+  assert.equal(((await response.json()) as { error: string }).error, "overlaps");
+  const kept = (await legs(user.id)).map((leg) => leg.departure);
+  assert.deepEqual(kept, ["2026-11-02T08:00", "2026-11-09T11:00"], "the edit is not kept");
 });
 
 test("a stay typed in by hand, and nonsense refused with a reason", options, async () => {

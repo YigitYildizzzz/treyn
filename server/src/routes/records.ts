@@ -3,6 +3,7 @@ import { z } from "zod";
 import { transaction } from "../db.ts";
 import { currentUser, requireAuth } from "../auth.ts";
 import { deleteRecord, editSegment, editStay } from "../domain/record-edits.ts";
+import { OverlapError, refuseOverlaps } from "../domain/overlaps.ts";
 import { clearPayment, loadPayments, setPayment, valuePayment } from "../domain/payments.ts";
 import { SUGGESTED_CURRENCIES } from "../domain/money.ts";
 import { materialise, type ConfirmedRecord } from "../ingest/pipeline.ts";
@@ -141,9 +142,22 @@ records.post("/", async (c) => {
     : [input.checkIn, input.checkOut];
   if (implausibleYear(dates)) return c.json({ error: "implausible_date" }, 422);
 
-  const result = await transaction((tx) =>
-    materialise(tx, { userId: user.id, importJobId: null, source: "manual", records: [record] }),
-  );
+  let result: Awaited<ReturnType<typeof materialise>>;
+  try {
+    result = await transaction(async (tx) => {
+      const written = await materialise(tx, {
+        userId: user.id, importJobId: null, source: "manual", records: [record],
+      });
+      // A leg new to the archive must not cross one already in it. An upgrade is the
+      // same leg it was, so only fresh ones are checked.
+      const fresh = written.segmentIds.filter((id) => !written.upgraded.includes(id));
+      await refuseOverlaps(tx, user.id, fresh);
+      return written;
+    });
+  } catch (error) {
+    if (error instanceof OverlapError) return c.json({ error: "overlaps", conflict: error.other }, 422);
+    throw error;
+  }
 
   const skipped = result.skipped[0];
   if (skipped) {
@@ -189,9 +203,18 @@ records.patch("/segments/:id", async (c) => {
     return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
   }
 
-  const result = await transaction((tx) =>
-    editSegment(tx, user.id, c.req.param("id"), body.data),
-  );
+  let result: Awaited<ReturnType<typeof editSegment>>;
+  try {
+    result = await transaction(async (tx) => {
+      const edited = await editSegment(tx, user.id, c.req.param("id"), body.data);
+      // New times must not put the leg on top of another one.
+      if (edited.ok) await refuseOverlaps(tx, user.id, [c.req.param("id")]);
+      return edited;
+    });
+  } catch (error) {
+    if (error instanceof OverlapError) return c.json({ error: "overlaps", conflict: error.other }, 422);
+    throw error;
+  }
   if (!result.ok) return c.json({ error: result.error }, STATUS[result.error] ?? 422);
   return c.json({ ok: true, changed: result.changed });
 });
