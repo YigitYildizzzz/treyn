@@ -137,6 +137,7 @@ nonisolated struct SignedInUserDTO: Decodable, Sendable {
     let email: String
     let displayName: String?
     let importAddress: String
+    let termsAccepted: Bool?
 }
 
 // MARK: - Decoding

@@ -57,6 +57,8 @@ nonisolated enum AddRecordOutcome: Sendable, Equatable {
     /// The server refused it for a reason the form can name: `arrives_before_departure`,
     /// `checks_out_before_checking_in`, `implausible_date`, `unusable_record`.
     case refused(String)
+    /// It would sit on top of a leg already in the archive, which is named.
+    case overlaps(OverlapDTO)
 }
 
 // MARK: - Place suggestions

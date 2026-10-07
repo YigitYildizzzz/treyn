@@ -55,6 +55,8 @@ nonisolated struct CapabilitiesDTO: Decodable, Sendable {
 nonisolated struct AccountDTO: Decodable, Sendable {
     let email: String
     let displayName: String?
+    /// Optional: servers from before the app asked do not send it.
+    let termsAccepted: Bool?
     /// The number on the card, the same one the Wallet pass prints. Optional so an older
     /// server's answer still decodes.
     let memberNumber: String?
@@ -112,4 +114,9 @@ nonisolated struct PurchaseVerified: Decodable, Sendable {
     let ok: Bool
     let productId: String
     let validUntil: Date?
+}
+
+/// The name as the server kept it: tidied of stray spaces, otherwise as typed.
+nonisolated struct DisplayNameDTO: Decodable, Sendable {
+    let displayName: String
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct TREYNApp: App {
@@ -11,13 +12,19 @@ struct TREYNApp: App {
     /// Built here, once, rather than lazily in `body`: `body` runs many times, and a store
     /// created in it can be created twice, which is two listeners recording one purchase.
     @State private var store: Store
+    /// Set as the notification delegate before the first frame: a tap on a notification
+    /// that launches the app is delivered during launch, and has to find it there.
+    @State private var router: NotificationRouter
 
     init() {
         let session = AppSession()
         let store = Store(session: session)
         store.startListening()
+        let router = NotificationRouter()
+        UNUserNotificationCenter.current().delegate = router
         _appSession = State(initialValue: session)
         _store = State(initialValue: store)
+        _router = State(initialValue: router)
     }
 
     var body: some Scene {
@@ -27,6 +34,7 @@ struct TREYNApp: App {
                     RootView()
                         .environment(archive)
                         .environment(store)
+                        .environment(router)
                 } else {
                     // The model is rebuilt with the session each time, so a sign-out
                     // followed by a sign-in cannot reuse a half-finished code step.
@@ -146,6 +154,10 @@ final class Archive {
             ArchiveCache.save(ArchiveSnapshot(
                 ownerId: userId, journeys: journeys, quota: importQuota, savedAt: .now,
             ))
+            // What is pending follows what the server just said, in the background: a list
+            // on screen should not wait for notifications to be rebuilt.
+            let latest = journeys
+            Task { await TripNotifications.refresh(journeys: latest, using: appSession) }
         } catch {
             // `async let` widens the typed throw to `any Error`, so the narrowing happens
             // here. Anything that is not one of ours is a bug, and says so rather than

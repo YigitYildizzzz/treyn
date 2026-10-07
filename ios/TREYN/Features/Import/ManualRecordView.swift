@@ -281,6 +281,8 @@ struct ManualRecordView: View {
                     alreadyInArchive = true
                 case .refused(let reason):
                     problem = message(for: reason)
+                case .overlaps(let other):
+                    problem = other.message
                 }
             } catch {
                 appSession.handleExpiry(error)

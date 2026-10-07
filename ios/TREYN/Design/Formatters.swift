@@ -19,6 +19,17 @@ nonisolated enum Fmt {
         return c
     }
 
+    /// A name as the membership card prints it: in capitals, by the rules of its language.
+    ///
+    /// Turkish dots its capital i — Ali is ALİ, Yiğit is YİĞİT — so a phone set to Turkish
+    /// or Azerbaijani, or a name with a letter only those use, is cased that way. The server
+    /// prints the Wallet pass by the same rule from the language sent with the name.
+    static func printedName(_ name: String) -> String {
+        let language = locale.language.languageCode?.identifier
+        let dotted = language == "tr" || language == "az" || name.contains { "ğĞşŞıİ".contains($0) }
+        return name.uppercased(with: Locale(identifier: dotted ? "tr_TR" : "en_US_POSIX"))
+    }
+
     /// "09:15" / "9:15 AM" — follows the device's 12/24-hour setting.
     static func time(_ date: Date) -> String {
         date.formatted(.dateTime.hour().minute().locale(locale))

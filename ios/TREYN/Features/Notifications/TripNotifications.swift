@@ -1,0 +1,188 @@
+import Foundation
+import UserNotifications
+
+/// The notifications TREYN sends: a note before each departure — flight, train, bus or
+/// ferry — and a heads-up when an upcoming trip has a missing leg. The first-run screen
+/// lists what is sent, and anything added here is added there in the same change: the
+/// question once a trip is over arrives with the trip rating it asks for.
+///
+/// Scheduled on the phone from the archive, never pushed from a server: the trips and their
+/// times are already here, a notification the phone schedules itself still arrives on a
+/// plane, and no device token goes anywhere.
+///
+/// Rebuilt from scratch after every load the server answers, so what is pending is exactly
+/// what the archive says now — a trip added, a flight moved, a journey deleted — and nothing
+/// left over from before.
+enum TripNotifications {
+    /// Ours, so a rebuild removes only what it put there.
+    private static let prefix = "treyn."
+    /// iOS keeps 64 pending for an app; the soonest are the ones that matter.
+    private static let limit = 60
+
+    struct Planned: Equatable {
+        let id: String
+        let date: Date
+        let title: String
+        let body: String
+        let journeyId: UUID
+    }
+
+    /// Looks up the missing legs of trips still to come, then rebuilds. Without permission
+    /// it does nothing and asks the server nothing.
+    static func refresh(journeys: [Journey], using appSession: AppSession, now: Date = .now) async {
+        guard await isAllowed() else { return }
+        var gaps: [UUID: [GapDTO]] = [:]
+        for journey in journeys where journey.start > now {
+            do throws(APIError) {
+                gaps[journey.id] = try await appSession.client.gaps(journeyId: journey.id.uuidString).gaps
+            } catch {
+                // Better the notifications already pending than a rebuild that silently
+                // drops a warning because the network blinked.
+                return
+            }
+        }
+        await reschedule(plan(journeys: journeys, gaps: gaps, now: now))
+    }
+
+    /// What should be pending for these journeys, soonest first. Pure, so it can be read
+    /// and checked without a phone.
+    static func plan(journeys: [Journey], gaps: [UUID: [GapDTO]], now: Date) -> [Planned] {
+        var planned: [Planned] = []
+        for journey in journeys where journey.end > now {
+            for item in journey.items {
+                guard case .segment(let leg) = item else { continue }
+                let at = leg.scheduledDeparture.addingTimeInterval(-lead(for: leg.mode))
+                guard at > now else { continue }
+                planned.append(Planned(
+                    id: "\(prefix)departure.\(leg.id.uuidString)",
+                    date: at,
+                    title: farewell(for: leg.mode),
+                    body: departureLine(leg),
+                    journeyId: journey.id,
+                ))
+            }
+
+            if let missing = gaps[journey.id], let first = missing.first,
+               let at = ahead(of: journey.start, now: now) {
+                let more = missing.count - 1
+                planned.append(Planned(
+                    id: "\(prefix)gap.\(journey.id.uuidString)",
+                    date: at,
+                    title: String(localized: "A missing leg in \(journey.title)"),
+                    body: more > 0
+                        ? String(localized: "Nothing yet from \(first.from.city) to \(first.to.city), and \(more) more. Add how you are getting there.")
+                        : String(localized: "Nothing yet from \(first.from.city) to \(first.to.city). Add how you are getting there."),
+                    journeyId: journey.id,
+                ))
+            }
+        }
+        return planned.sorted { $0.date < $1.date }
+    }
+
+    static func isAllowed() async -> Bool {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .authorized, .provisional, .ephemeral: true
+        default: false
+        }
+    }
+
+    /// On sign-out: nobody should hear about the last person's flights.
+    static func clear() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+    }
+
+    // MARK: Private
+
+    private static func reschedule(_ planned: [Planned]) async {
+        let center = UNUserNotificationCenter.current()
+        let ours = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: ours)
+
+        for item in planned.prefix(limit) {
+            // An interval, not a calendar date: a flight leaves at one instant wherever
+            // the phone happens to be when it fires.
+            let interval = item.date.timeIntervalSinceNow
+            guard interval > 1 else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = item.title
+            content.body = item.body
+            content.sound = .default
+            content.userInfo = ["journeyId": item.journeyId.uuidString]
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
+        }
+    }
+
+    /// How long before departure the note arrives. Two hours for a flight: on the way to
+    /// the airport, before the phone goes away. One for the rest: a station or a pier asks
+    /// for less time than a security queue.
+    private static func lead(for mode: TransportMode) -> TimeInterval {
+        mode == .flight ? 2 * 60 * 60 : 60 * 60
+    }
+
+    private static func farewell(for mode: TransportMode) -> String {
+        switch mode {
+        case .flight: String(localized: "Have a safe flight")
+        case .ferry: String(localized: "Have a good crossing")
+        default: String(localized: "Have a good journey")
+        }
+    }
+
+    /// "TK198 to Tokyo leaves at 01:25", in the departure's own time — the time on the
+    /// ticket, not the phone's.
+    private static func departureLine(_ leg: Segment) -> String {
+        let time = Fmt.time(leg.scheduledDeparture, in: leg.departureTimezone)
+        if let code = leg.serviceCode, !code.isEmpty {
+            return String(localized: "\(code) to \(leg.destination.city) leaves at \(time).")
+        }
+        switch leg.mode {
+        case .flight: return String(localized: "Your flight to \(leg.destination.city) leaves at \(time).")
+        case .train: return String(localized: "Your train to \(leg.destination.city) leaves at \(time).")
+        case .bus: return String(localized: "Your bus to \(leg.destination.city) leaves at \(time).")
+        default: return String(localized: "Your ferry to \(leg.destination.city) leaves at \(time).")
+        }
+    }
+
+    /// Ten in the morning two days before, else the day before, else six hours before: the
+    /// first of those still to come. Fixed points, so a rebuild never keeps pushing it on.
+    private static func ahead(of start: Date, now: Date) -> Date? {
+        let calendar = Calendar.autoupdatingCurrent
+        let day = calendar.startOfDay(for: start)
+        let tenAM = { (offset: Int) -> Date? in
+            calendar.date(byAdding: .day, value: offset, to: day)
+                .flatMap { calendar.date(bySettingHour: 10, minute: 0, second: 0, of: $0) }
+        }
+        return [tenAM(-2), tenAM(-1), start.addingTimeInterval(-6 * 60 * 60)]
+            .compactMap { $0 }
+            .first { $0 > now && $0 < start }
+    }
+}
+
+/// Where a tapped notification asked to go. The system's callback sets it; the journeys
+/// list reads it, opens the journey and clears it.
+@Observable
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    var journeyToOpen: UUID?
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+    ) async {
+        guard let raw = response.notification.request.content.userInfo["journeyId"] as? String,
+              let id = UUID(uuidString: raw)
+        else { return }
+        await MainActor.run { journeyToOpen = id }
+    }
+
+    /// Shown with the app open too: a note about a flight matters most at the gate, with
+    /// the boarding pass on screen. Kept in the list as well, or a banner missed while
+    /// looking at something else is gone for good.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+}

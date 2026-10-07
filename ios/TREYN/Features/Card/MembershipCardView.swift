@@ -20,10 +20,9 @@ struct MembershipCardView: View {
                     header
 
                     MembershipCard(
-                        // Not their name, on purpose: the card is visible on a locked
-                        // screen, and a name beside a flight is more than anybody needs
-                        // to hand a stranger glancing at a phone.
-                        holder: "Window Seat, Always",
+                        // Their name, as they gave it. The card carries nothing beside it
+                        // that a stranger could use: no flight, no hotel, no booking.
+                        holder: holderName,
                         memberNumber: memberNumber,
                         tier: tier,
                         plan: account?.planLabel ?? "—"
@@ -44,7 +43,7 @@ struct MembershipCardView: View {
                 }
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -82,6 +81,17 @@ struct MembershipCardView: View {
         // account screen is where a failure to reach us belongs. What this must never do
         // is fill the gap with a plausible default.
         account = try? await appSession.client.account()
+        // A name given on another phone reaches this one here.
+        if let name = account?.displayName, !name.isEmpty, name != appSession.session?.displayName {
+            appSession.updateDisplayName(name)
+        }
+    }
+
+    /// The name the person gave for their card, from the session, which a change made on
+    /// this phone updates at once. Nil until they have given one.
+    private var holderName: String? {
+        guard let name = appSession.session?.displayName, !name.isEmpty else { return nil }
+        return name
     }
 
     /// The member number, as the server gives it: the same one the Wallet pass prints.
@@ -305,7 +315,9 @@ private struct IndicatorRow: View {
 /// What is deliberately *not* on it: the next hotel, a room number, a PNR, a home address.
 /// A Wallet card is visible on a locked phone in someone else's hand.
 struct MembershipCard: View {
-    let holder: String
+    /// The person's name, or nil before they have given one: the card then prints the line
+    /// it has always printed in its place.
+    let holder: String?
     let memberNumber: String
     let tier: MembershipTier
     let plan: String
@@ -333,7 +345,7 @@ struct MembershipCard: View {
         .rotation3DEffect(.degrees(rotationY), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
         .gesture(dragToTilt)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("TREYN membership card. \(holder), \(tier.displayName) status, \(plan) plan.")
+        .accessibilityLabel("TREYN membership card. \(holder ?? "Window Seat, Always"), \(tier.displayName) status, \(plan) plan.")
     }
 
     // Capped so the card leans rather than spins, and divided so the movement lags the
@@ -393,7 +405,8 @@ struct MembershipCard: View {
             Spacer()
 
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(holder.uppercased())
+                // In the capitals of the name's own language: YİĞİT, not YIĞIT.
+                Text(holder.map(Fmt.printedName) ?? "WINDOW SEAT, ALWAYS")
                     .font(.system(.subheadline, weight: .medium))
                     .tracking(1.6)
                     .foregroundStyle(style.ink(0.88))
@@ -477,7 +490,7 @@ private extension Double {
         VStack(spacing: Space.l) {
             ForEach(MembershipTier.allCases, id: \.self) { tier in
                 MembershipCard(
-                    holder: "Window Seat, Always",
+                    holder: tier == .passenger ? nil : "Yiğit Yıldız",
                     memberNumber: "0000 0000 0001",
                     tier: tier,
                     plan: tier == .passenger ? "Member" : "Plus"
@@ -486,7 +499,7 @@ private extension Double {
         }
         .padding(Space.gutter)
     }
-    .background(Palette.paper)
+    .pageBackground()
 }
 
 /// Apple's own "Add to Wallet" sheet. The system shows the card and asks; the app does not

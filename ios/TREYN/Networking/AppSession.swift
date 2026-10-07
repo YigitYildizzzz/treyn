@@ -30,12 +30,29 @@ final class AppSession {
         SessionStore.save(session)
     }
 
+    /// Keeps a new name with the session, so the card and the first-run screen have it
+    /// without asking the server again.
+    func updateDisplayName(_ name: String) {
+        guard var session else { return }
+        session.displayName = name
+        self.session = session
+        SessionStore.save(session)
+    }
+
+    func markTermsAccepted() {
+        guard var session else { return }
+        session.termsAccepted = true
+        self.session = session
+        SessionStore.save(session)
+    }
+
     /// Forgets the account on this device. The archive itself is untouched: signing out is
     /// not deleting, and the two must never be the same button.
     func signOut() {
         session = nil
         SessionStore.clear()
         ArchiveCache.clear()
+        TripNotifications.clear()
     }
 
     /// Called when the server rejects the token. Treated as a sign-out rather than an

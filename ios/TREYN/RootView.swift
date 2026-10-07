@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppSession.self) private var appSession
+    @Environment(NotificationRouter.self) private var router
     @State private var selection: Destination = .journeys
     @State private var isImporting = false
     @State private var showingOnboarding = false
@@ -25,20 +26,28 @@ struct RootView: View {
             ImportFlowView()
         }
         // Once per person on this phone, over the archive rather than before it, so what
-        // they are being asked about is right behind the question.
+        // they are being asked about is right behind the question. Again whenever the
+        // account has no name yet or the terms are not accepted.
         .fullScreenCover(isPresented: $showingOnboarding) {
             OnboardingView {
                 if let userId = appSession.session?.userId { OnboardingRecord.markSeen(userId) }
                 showingOnboarding = false
             }
         }
+        .onChange(of: router.journeyToOpen) { _, id in
+            if id != nil { selection = .journeys }
+        }
         .task(id: appSession.session?.userId) {
             guard let userId = appSession.session?.userId else { return }
-            showingOnboarding = !OnboardingRecord.hasSeen(userId)
+            // Seen before or not, it comes back while the account has no name or has not
+            // accepted the current terms: the card needs the one, the app the other.
+            let named = !(appSession.session?.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let accepted = appSession.session?.termsAccepted == true
+            showingOnboarding = !OnboardingRecord.hasSeen(userId) || !named || !accepted
         }
     }
 }
 
 #Preview {
-    RootView().environment(Archive()).environment(AppSession())
+    RootView().environment(Archive()).environment(AppSession()).environment(NotificationRouter())
 }

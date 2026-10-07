@@ -37,6 +37,13 @@ final class AccountModel {
 
         do {
             account = try await session.client.account()
+            // A name given on another phone reaches this one here.
+            if let name = account?.displayName, !name.isEmpty, name != session.session?.displayName {
+                session.updateDisplayName(name)
+            }
+            if account?.termsAccepted == true, session.session?.termsAccepted != true {
+                session.markTermsAccepted()
+            }
         } catch {
             session.handleExpiry(error)
             errorMessage = error.message

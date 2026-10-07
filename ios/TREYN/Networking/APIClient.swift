@@ -84,9 +84,10 @@ nonisolated struct APIClient: Sendable {
 
         let (status, data) = try await exchange(request)
         if status == 422 {
-            struct Refusal: Decodable { let error: String }
-            let reason = (try? JSONDecoder().decode(Refusal.self, from: data))?.error
-            return .refused(reason ?? "unusable_record")
+            struct Refusal: Decodable { let error: String; let conflict: OverlapDTO? }
+            let refusal = try? JSONDecoder().decode(Refusal.self, from: data)
+            if refusal?.error == "overlaps", let other = refusal?.conflict { return .overlaps(other) }
+            return .refused(refusal?.error ?? "unusable_record")
         }
         try requireSuccess(status)
 
@@ -130,8 +131,26 @@ nonisolated struct APIClient: Sendable {
     /// A partial update rather than the whole record: sending every field back would let a
     /// screen that loaded stale data quietly overwrite a correction made somewhere else,
     /// and it would make every save look like an edit of everything.
-    func editSegment(id: String, _ edit: SegmentEditBody) async throws(APIError) -> RecordEditResponse {
-        try await patch("v1/records/segments/\(id)", body: edit)
+    /// An edit to a leg. Moving it on top of another leg comes back as an outcome naming
+    /// that leg, not as an error: the form has to say which one.
+    func editSegment(id: String, _ edit: SegmentEditBody) async throws(APIError) -> SegmentEditOutcome {
+        var request = URLRequest(url: baseURL.appending(path: "v1/records/segments/\(id)"))
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.httpBody = try? JSONEncoder().encode(edit)
+
+        let (status, data) = try await exchange(request)
+        if status == 422 {
+            struct Refusal: Decodable { let error: String; let conflict: OverlapDTO? }
+            if let refusal = try? JSONDecoder().decode(Refusal.self, from: data),
+               refusal.error == "overlaps", let other = refusal.conflict {
+                return .overlaps(other)
+            }
+        }
+        try requireSuccess(status)
+        return .saved
     }
 
     func editStay(id: String, _ edit: StayEditBody) async throws(APIError) -> RecordEditResponse {
@@ -278,6 +297,22 @@ nonisolated struct APIClient: Sendable {
         return try await postEncodable("v1/account/ai-consent", body: Body(granted: granted))
     }
 
+    /// Accepts the Terms of Use and the Privacy Policy as they stand: the server names the
+    /// version, because the pages just opened are the live ones.
+    func acceptTerms() async throws(APIError) {
+        struct Empty: Encodable, Sendable {}
+        struct Accepted: Decodable { let termsAccepted: Bool }
+        let _: Accepted = try await postEncodable("v1/account/terms", body: Empty())
+    }
+
+    /// The name on the card, with the phone's language: the server prints the Wallet pass in
+    /// capitals by it, as `Fmt.printedName` does the app's card.
+    func setDisplayName(_ name: String) async throws(APIError) -> DisplayNameDTO {
+        struct Body: Encodable, Sendable { let displayName: String; let locale: String? }
+        let locale = Locale.autoupdatingCurrent.language.languageCode?.identifier
+        return try await postEncodable("v1/account/name", body: Body(displayName: name, locale: locale))
+    }
+
     // MARK: Family
 
     func family() async throws(APIError) -> FamilyDTO {
@@ -326,6 +361,7 @@ nonisolated struct APIClient: Sendable {
             email: response.user.email,
             displayName: response.user.displayName,
             importAddress: response.user.importAddress,
+            termsAccepted: response.user.termsAccepted,
         )
     }
 

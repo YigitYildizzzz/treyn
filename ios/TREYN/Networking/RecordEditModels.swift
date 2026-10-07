@@ -78,3 +78,42 @@ nonisolated enum RecordEditError {
         }
     }
 }
+
+/// The leg already in the archive that a new or moved one would sit on top of.
+///
+/// Nobody is on two journeys at once, so the server refuses the second and names the
+/// first; the screen says which one, because only the person knows which of the two
+/// really happened.
+nonisolated struct OverlapDTO: Decodable, Sendable, Equatable {
+    let mode: String
+    let serviceCode: String?
+    let originCity: String
+    let destinationCity: String
+    /// The times on the ticket, local to each end: "2026-10-07T16:19".
+    let departureLocal: String
+    let arrivalLocal: String
+
+    /// "TK1979, Istanbul to London, 7 Oct, 16:19–20:19"
+    var summary: String {
+        let parse = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day().time(includingFractionalSeconds: false)
+        let route = String(localized: "\(originCity) to \(destinationCity)")
+        let name = serviceCode.map { "\($0), \(route)" } ?? route
+        // Read and printed in the same fixed zone, so the wall times come back as typed.
+        guard let departure = try? parse.parse(departureLocal + ":00"),
+              let arrival = try? parse.parse(arrivalLocal + ":00")
+        else { return name }
+        let day = Fmt.dayMonth(departure, in: "GMT")
+        return "\(name), \(day), \(Fmt.time(departure, in: "GMT"))–\(Fmt.time(arrival, in: "GMT"))"
+    }
+
+    /// What the form says when it refuses.
+    var message: String {
+        String(localized: "This overlaps \(summary). Nobody is on two journeys at once: if one of them changed, edit or delete that one first.")
+    }
+}
+
+/// How an edit to a leg came out: saved, or refused because it would sit on another leg.
+nonisolated enum SegmentEditOutcome: Sendable, Equatable {
+    case saved
+    case overlaps(OverlapDTO)
+}

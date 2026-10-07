@@ -22,6 +22,7 @@ struct AccountView: View {
     @State private var showingResetConfirmation = false
     @State private var showingCalendarReset = false
     @State private var showingPlans = false
+    @State private var editingName = false
     @State private var showingFamily = false
     @State private var showingConsent = false
     @State private var showingConsentOff = false
@@ -34,7 +35,9 @@ struct AccountView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     if let account = model?.account {
-                        identity(account)
+                        Button { editingName = true } label: { identity(account) }
+                            .buttonStyle(Pressable())
+                            .accessibilityHint("Changes the name on your card")
                         plan(account)
                         if account.family != nil { familySection(account) }
                         calendarSection(account)
@@ -54,7 +57,7 @@ struct AccountView: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
@@ -111,6 +114,33 @@ struct AccountView: View {
         .sheet(item: $exportedFile) { url in
             ShareSheet(items: [url])
         }
+        .sheet(isPresented: $editingName) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.xl) {
+                        Text("As it goes on your membership card, here and in Apple Wallet. A card already in Wallet shows the new name once it refreshes: open it, tap ··· and pull down.")
+                            .font(Type.callout)
+                            .foregroundStyle(Palette.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        NameForm(current: model?.account?.displayName, actionTitle: "Save") { _ in
+                            editingName = false
+                            Task { await model?.load(force: true) }
+                        }
+                    }
+                    .padding(.horizontal, Space.gutter)
+                    .padding(.vertical, Space.l)
+                }
+                .pageBackground()
+                .navigationTitle("Your name")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Cancel") { editingName = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .task {
             if model == nil { model = AccountModel(session: appSession) }
             await model?.load()
@@ -146,8 +176,13 @@ struct AccountView: View {
             }
 
             Spacer(minLength: 0)
+
+            Image(systemName: "pencil")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Palette.inkTertiary)
         }
         .padding(.top, Space.s)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 

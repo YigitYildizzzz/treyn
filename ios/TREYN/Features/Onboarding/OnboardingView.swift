@@ -1,13 +1,18 @@
 import SwiftUI
 import UserNotifications
 
-/// What TREYN asks for the first time somebody signs in on a phone: permission to read
-/// their bookings with an AI model, and to send notifications. Together, once, before
-/// there is a booking to read or a trip to remind them of.
+/// What TREYN asks the first time somebody signs in on a phone: their name, for the card,
+/// when the account has none yet; then permission to read their bookings with an AI model,
+/// and to send notifications. Once, before there is a booking to read or a trip to remind
+/// them of.
+///
+/// The name comes first, with the one tick the app will not open without — the Terms of
+/// Use and the Privacy Policy, read and accepted. Those two are the required answers; the
+/// permissions after them are not.
 ///
 /// Both are optional and both say exactly what they are for. Reading a booking sends its
 /// text to Anthropic, so the company is named and the limits are stated; the
-/// notifications are three kinds, listed, and there are no others. "Continue" works with
+/// notifications are listed by kind, and there are no others. "Continue" works with
 /// either, both or neither, and each answer can be changed later: reading in Account,
 /// notifications in the phone's Settings.
 struct OnboardingView: View {
@@ -25,7 +30,55 @@ struct OnboardingView: View {
     /// Already allowed on another phone, or a moment ago on this one.
     private var readingIsOn: Bool { allowedReading || archive.aiConsent?.granted == true }
 
+    private var hasName: Bool {
+        !(appSession.session?.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var acceptedTerms: Bool { appSession.session?.termsAccepted == true }
+
+    /// The name and the tick come first, together; the permissions only once both are in.
+    private var firstStepDone: Bool { hasName && acceptedTerms }
+
     var body: some View {
+        Group {
+            if firstStepDone { permissions } else { nameStep }
+        }
+        .pageBackground()
+        .animation(.snappy(duration: 0.3), value: firstStepDone)
+        .task {
+            notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        }
+    }
+
+    private var nameStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.xl) {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text("Your name")
+                        .font(Type.display)
+                        .foregroundStyle(Palette.ink)
+                        .treynDisplayTracking()
+                    Text("As it goes on your membership card, here and in Apple Wallet. You can change it in Account.")
+                        .font(Type.callout)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, Space.xxl)
+
+                NameForm(
+                    current: appSession.session?.displayName,
+                    actionTitle: "Continue",
+                    requireTerms: !acceptedTerms,
+                ) { _ in }
+            }
+            .padding(.horizontal, Space.gutter)
+            .padding(.bottom, Space.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var permissions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xl) {
                 VStack(alignment: .leading, spacing: Space.s) {
@@ -70,7 +123,7 @@ struct OnboardingView: View {
                 permission(
                     symbol: "bell",
                     title: "Notifications",
-                    text: "A note before each flight, a heads-up when a trip is missing a connection — no way from the airport to the hotel, say — and, once you are back, a question: how was it? Nothing else, and never marketing.",
+                    text: "A note before each departure — flight, train, bus or ferry — and a heads-up when an upcoming trip has a missing leg, say you land in Rome and the hotel is in Florence. Nothing else, and never marketing.",
                 ) {
                     switch notifications {
                     case .authorized, .provisional, .ephemeral:
@@ -103,11 +156,7 @@ struct OnboardingView: View {
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.xxl)
         }
-        .background(Palette.paper)
         .scrollIndicators(.hidden)
-        .task {
-            notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        }
     }
 
     private func permission(
@@ -170,5 +219,7 @@ struct OnboardingView: View {
         let center = UNUserNotificationCenter.current()
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
         notifications = await center.notificationSettings().authorizationStatus
+        // Trips already in the archive get theirs now, not at the next refresh.
+        await TripNotifications.refresh(journeys: archive.journeys, using: appSession)
     }
 }

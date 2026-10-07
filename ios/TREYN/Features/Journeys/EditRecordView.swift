@@ -239,7 +239,12 @@ struct EditRecordView: View {
                     // Nothing typed, nothing sent. A save that changes nothing should cost
                     // a round trip, not a record's provenance.
                     if body.isEmpty { dismiss(); return }
-                    _ = try await appSession.client.editSegment(id: segment.id.uuidString, body)
+                    if case .overlaps(let other) = try await appSession.client.editSegment(
+                        id: segment.id.uuidString, body
+                    ) {
+                        errorMessage = other.message
+                        return
+                    }
                 case .stay(let stay):
                     let body = stayEdit(from: stay)
                     if body.isEmpty { dismiss(); return }

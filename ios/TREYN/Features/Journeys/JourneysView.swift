@@ -10,6 +10,8 @@ struct JourneysView: View {
     @State private var showingAccount = false
     @State private var showingPlans = false
     @State private var showingConsent = false
+    @State private var path = NavigationPath()
+    @Environment(NotificationRouter.self) private var router
 
     /// Documents read and waiting on the person. Distinct from the review banner below,
     /// which is about uncertain fields in records already filed.
@@ -151,8 +153,18 @@ struct JourneysView: View {
         Task { await archive.load(using: appSession, force: true) }
     }
 
+    /// Opens the journey a tapped notification named, once the archive holds it: at launch
+    /// the tap can arrive before the list does.
+    private func openRequestedJourney() {
+        guard let id = router.journeyToOpen,
+              let journey = archive.journeys.first(where: { $0.id == id })
+        else { return }
+        router.journeyToOpen = nil
+        path = NavigationPath([journey])
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.xl, pinnedViews: []) {
                     header
@@ -184,7 +196,7 @@ struct JourneysView: View {
                 }
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .searchable(text: $search, prompt: "Trips, cities, flights")
             .refreshable { await archive.load(using: appSession, force: true) }
@@ -221,6 +233,8 @@ struct JourneysView: View {
             .navigationDestination(for: Journey.self) { journey in
                 JourneyDetailView(journey: journey)
             }
+            .onChange(of: router.journeyToOpen) { openRequestedJourney() }
+            .onChange(of: archive.journeys) { openRequestedJourney() }
             .sheet(isPresented: $showingAccount) {
                 AccountView()
             }
