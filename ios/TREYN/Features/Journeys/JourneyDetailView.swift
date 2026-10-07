@@ -26,8 +26,12 @@ struct JourneyDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xl) {
                 header
+                // A trip that is over opens on how it was: that is where the
+                // morning-after notification lands, and the answer reads like a diary
+                // heading over the itinerary.
+                if !live.isUpcoming { ReviewSection(journey: live) }
                 timeline
-                if let note = live.note { noteCard(note) }
+                if live.isUpcoming, let note = live.note { noteCard(note) }
                 // Above the cost and the provenance: an incomplete trip is a more urgent
                 // thing to tell somebody than what the complete part of it cost.
                 GapSection(journey: live)

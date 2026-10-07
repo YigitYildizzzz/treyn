@@ -196,6 +196,11 @@ nonisolated struct APIClient: Sendable {
 
     // MARK: Missing legs
 
+    /// How the trip was. The whole review each time; all of it empty takes it back.
+    func saveReview(journeyId: String, _ body: TripReviewBody) async throws(APIError) -> TripReviewDTO {
+        try await put("v1/journeys/\(journeyId)/review", body: body)
+    }
+
     func gaps(journeyId: String) async throws(APIError) -> GapsResponse {
         try await get("v1/journeys/\(journeyId)/gaps")
     }

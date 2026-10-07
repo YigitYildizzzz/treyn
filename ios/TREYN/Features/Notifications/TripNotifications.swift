@@ -2,9 +2,9 @@ import Foundation
 import UserNotifications
 
 /// The notifications TREYN sends: a note before each departure — flight, train, bus or
-/// ferry — and a heads-up when an upcoming trip has a missing leg. The first-run screen
-/// lists what is sent, and anything added here is added there in the same change: the
-/// question once a trip is over arrives with the trip rating it asks for.
+/// ferry — a heads-up when an upcoming trip has a missing leg, and, the morning after a
+/// trip ends, a question: how was it? The first-run screen lists exactly these; anything
+/// added here is added there in the same change.
 ///
 /// Scheduled on the phone from the archive, never pushed from a server: the trips and their
 /// times are already here, a notification the phone schedules itself still arrives on a
@@ -62,6 +62,18 @@ enum TripNotifications {
                 ))
             }
 
+            // The morning after it ends, while there is no answer yet. Answering takes it
+            // away at the next rebuild.
+            if journey.review == nil, let at = morning(after: journey.end), at > now {
+                planned.append(Planned(
+                    id: "\(prefix)review.\(journey.id.uuidString)",
+                    date: at,
+                    title: String(localized: "How was \(journey.title)?"),
+                    body: String(localized: "A few stars and a note for yourself, while it is still fresh."),
+                    journeyId: journey.id,
+                ))
+            }
+
             if let missing = gaps[journey.id], let first = missing.first,
                let at = ahead(of: journey.start, now: now) {
                 let more = missing.count - 1
@@ -77,6 +89,13 @@ enum TripNotifications {
             }
         }
         return planned.sorted { $0.date < $1.date }
+    }
+
+    /// Ten the morning after the trip ends, wherever the phone is by then.
+    private static func morning(after end: Date) -> Date? {
+        let calendar = Calendar.autoupdatingCurrent
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end))
+            .flatMap { calendar.date(bySettingHour: 10, minute: 0, second: 0, of: $0) }
     }
 
     static func isAllowed() async -> Bool {

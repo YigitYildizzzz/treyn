@@ -37,6 +37,11 @@ enum YearBook {
             for (index, chunk) in chunks.enumerated() {
                 pages.append(AnyView(BookTrip(journey: trip, items: chunk, continued: index > 0)))
             }
+            // How it was, when the person has said: on a page of its own, so a long note
+            // never pushes the itinerary off the paper.
+            if trip.review != nil || !(trip.note ?? "").isEmpty {
+                pages.append(AnyView(BookReview(journey: trip)))
+            }
         }
         pages.append(AnyView(BookClosing(owner: owner, made: now, handAdded: recap.summary.handAdded)))
 
@@ -303,6 +308,51 @@ private struct BookTrip: View {
             }
         }
         .padding(.vertical, 7)
+    }
+}
+
+/// The trip in the person's own words: three ratings and the note they kept.
+private struct BookReview: View {
+    let journey: Journey
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("\(journey.title), how it was")
+                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .foregroundStyle(Ink.text)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+
+            if let review = journey.review {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let value = review.trip { rating("The trip", value) }
+                    if let value = review.stay { rating("The stay", value) }
+                    if let value = review.travel { rating("The travel", value) }
+                }
+            }
+
+            if let note = journey.note, !note.isEmpty {
+                Text(note)
+                    .font(.system(size: 12, design: .serif))
+                    .foregroundStyle(Ink.text)
+                    .lineSpacing(3)
+                    .lineLimit(30)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func rating(_ label: String, _ value: Int) -> some View {
+        HStack(spacing: 10) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(Ink.secondary)
+                .frame(width: 72, alignment: .leading)
+            Text(String(repeating: "★", count: value) + String(repeating: "☆", count: 5 - value))
+                .font(.system(size: 12))
+                .foregroundStyle(Ink.accent)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

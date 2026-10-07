@@ -26,6 +26,12 @@ nonisolated struct JourneySummaryDTO: Decodable, Sendable {
     /// What the whole trip cost, in the person's own currency. Null when nothing on it has
     /// a price — which is most trips, and is not an error.
     let total: TripSpendDTO?
+    /// How the trip was, by the person: 1 to 5 each, any of them absent. Optional so an
+    /// older server's answer still decodes.
+    let ratingTrip: Int?
+    let ratingStay: Int?
+    let ratingTravel: Int?
+    let reviewedAt: Date?
 }
 
 nonisolated struct JourneyListDTO: Decodable, Sendable {
@@ -274,6 +280,38 @@ nonisolated extension JourneySummaryDTO {
             isShared: isShared,
             note: note,
             total: total,
+            review: reviewedAt.map {
+                TripReview(trip: ratingTrip, stay: ratingStay, travel: ratingTravel, reviewedAt: $0)
+            },
         )
     }
+}
+
+/// A trip's review as sent: the whole of it each time, every field present, absent ones as
+/// null. All empty takes the review back.
+nonisolated struct TripReviewBody: Encodable, Sendable {
+    let trip: Int?
+    let stay: Int?
+    let travel: Int?
+    let note: String?
+
+    private enum CodingKeys: String, CodingKey { case trip, stay, travel, note }
+
+    // Written out because the synthesised version leaves nil out, and the server reads a
+    // missing rating as a malformed request rather than as "not rated".
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(trip, forKey: .trip)
+        try container.encode(stay, forKey: .stay)
+        try container.encode(travel, forKey: .travel)
+        try container.encode(note, forKey: .note)
+    }
+}
+
+nonisolated struct TripReviewDTO: Decodable, Sendable {
+    let ratingTrip: Int?
+    let ratingStay: Int?
+    let ratingTravel: Int?
+    let note: String?
+    let reviewedAt: Date?
 }

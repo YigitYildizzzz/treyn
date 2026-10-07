@@ -306,6 +306,15 @@ nonisolated enum JourneyItem: Identifiable, Hashable, Codable {
 
 // MARK: - Journey
 
+/// How a trip was, in the person's own words: the trip, the stay and the travel, 1 to 5
+/// each. Any of them may be missing — a trip with no hotel has no stay to rate.
+nonisolated struct TripReview: Hashable, Codable, Sendable {
+    var trip: Int?
+    var stay: Int?
+    var travel: Int?
+    var reviewedAt: Date
+}
+
 nonisolated struct Journey: Identifiable, Hashable, Codable {
     var id = UUID()
     var title: String
@@ -315,6 +324,8 @@ nonisolated struct Journey: Identifiable, Hashable, Codable {
     var note: String?
     /// What the trip cost, in the person's own currency. Nil when nothing on it is priced.
     var total: TripSpendDTO?
+    /// How it was, once the person has said. Nil until then.
+    var review: TripReview? = nil
 
     var start: Date { items.map(\.start).min() ?? .now }
     var end: Date { items.map(\.end).max() ?? .now }
