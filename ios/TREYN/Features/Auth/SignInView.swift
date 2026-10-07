@@ -30,7 +30,7 @@ struct SignInView: View {
             .padding(.bottom, Space.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Palette.paper)
+        .pageBackground()
         .scrollDismissesKeyboard(.interactively)
         .animation(.snappy(duration: 0.28), value: model.step)
         .animation(.snappy(duration: 0.2), value: model.errorMessage)

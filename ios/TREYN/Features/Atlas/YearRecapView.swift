@@ -56,7 +56,7 @@ struct YearRecapView: View {
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.xxxl)
         }
-        .background(Palette.paper)
+        .pageBackground()
         .scrollIndicators(.hidden)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingShare) {

@@ -206,6 +206,19 @@ extension View {
     }
 }
 
+extension View {
+    /// The page itself: paper, reaching under the keyboard as well as under the bars.
+    ///
+    /// A plain `.background(Palette.paper)` stops where the keyboard begins. The keyboard
+    /// floats with rounded corners, so past those corners shows whatever lies under the
+    /// page — the system's white, or black in dark mode — and it reads as a fault around
+    /// every text field. Paper has to go under the keyboard for its corners to show the
+    /// page. Every screen's outermost background uses this.
+    func pageBackground() -> some View {
+        background(Palette.paper.ignoresSafeArea())
+    }
+}
+
 /// A full-width hairline that respects the page gutter.
 struct Hairline: View {
     var inset: CGFloat = 0

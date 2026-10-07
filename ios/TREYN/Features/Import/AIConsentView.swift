@@ -78,7 +78,7 @@ struct AIConsentView: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.vertical, Space.xl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

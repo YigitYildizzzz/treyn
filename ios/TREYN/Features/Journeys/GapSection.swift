@@ -134,7 +134,7 @@ private struct AnswerGapView: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .navigationTitle("Missing leg")
             .navigationBarTitleDisplayMode(.inline)

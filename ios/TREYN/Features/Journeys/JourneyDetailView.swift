@@ -38,7 +38,7 @@ struct JourneyDetailView: View {
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.xxxl)
         }
-        .background(Palette.paper)
+        .pageBackground()
         .scrollIndicators(.hidden)
         .sheet(item: $editing) { item in
             EditRecordView(item: item)

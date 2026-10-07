@@ -50,7 +50,7 @@ struct ShareCardSheet: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .navigationTitle("Share")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

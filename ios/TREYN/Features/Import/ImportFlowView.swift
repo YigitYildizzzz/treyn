@@ -21,7 +21,7 @@ struct ImportFlowView: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .navigationTitle("Add a record")
             .navigationBarTitleDisplayMode(.inline)

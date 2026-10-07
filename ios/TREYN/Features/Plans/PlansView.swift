@@ -34,7 +34,7 @@ struct PlansView: View {
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
             }
-            .background(Palette.paper)
+            .pageBackground()
             .scrollIndicators(.hidden)
             .navigationTitle("Plans")
             .navigationBarTitleDisplayMode(.inline)
