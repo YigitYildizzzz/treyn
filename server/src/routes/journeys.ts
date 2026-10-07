@@ -336,6 +336,8 @@ interface TimelineRow {
   carrier: string | null;
   service_code: string | null;
   property: string | null;
+  /** The departure or arrival time is a guess the person never made. */
+  times_guessed: boolean;
 }
 
 /**
@@ -364,7 +366,13 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             s.departure_timezone, s.arrival_timezone,
             s.cabin_class::text, s.fare_brand, s.aircraft_registration,
             NULL::text AS room_type,
-            NULL::text AS property
+            NULL::text AS property,
+            -- Times nobody gave: a filled gap's window, or "I don't remember the times".
+            -- The app shows them as approximate, never as a schedule.
+            EXISTS (SELECT 1 FROM field_evidence fe
+                     WHERE fe.entity_type = 'segment' AND fe.entity_id = s.id
+                       AND fe.field IN ('departure_local', 'arrival_local')
+                       AND fe.confidence < 0.5) AS times_guessed
        FROM segments s
        JOIN places o ON o.id = s.origin_id
        JOIN places d ON d.id = s.destination_id
@@ -386,7 +394,8 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             p.timezone, p.timezone,
             NULL, NULL, NULL,
             st.room_type,
-            st.property
+            st.property,
+            false
        FROM stays st
        JOIN places p ON p.id = st.place_id
       WHERE st.owner_id = $1 AND st.deleted_at IS NULL
@@ -415,7 +424,13 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             s.departure_timezone, s.arrival_timezone,
             s.cabin_class::text, s.fare_brand, s.aircraft_registration,
             NULL::text AS room_type,
-            NULL::text AS property
+            NULL::text AS property,
+            -- Times nobody gave: a filled gap's window, or "I don't remember the times".
+            -- The app shows them as approximate, never as a schedule.
+            EXISTS (SELECT 1 FROM field_evidence fe
+                     WHERE fe.entity_type = 'segment' AND fe.entity_id = s.id
+                       AND fe.field IN ('departure_local', 'arrival_local')
+                       AND fe.confidence < 0.5) AS times_guessed
        FROM segments s
        JOIN places o ON o.id = s.origin_id
        JOIN places d ON d.id = s.destination_id
@@ -437,7 +452,8 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             p.timezone, p.timezone,
             NULL, NULL, NULL,
             st.room_type,
-            st.property
+            st.property,
+            false
        FROM stays st
        JOIN places p ON p.id = st.place_id
       WHERE st.owner_id = $1 AND st.journey_id = $2 AND st.deleted_at IS NULL
