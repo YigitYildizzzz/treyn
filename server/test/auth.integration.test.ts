@@ -91,9 +91,14 @@ test("a correct code signs in, and the first sign-in creates the account", optio
   const res = await post("/verify", { email: EMAIL, code });
   assert.equal(res.status, 200);
 
-  const body = (await res.json()) as { token: string; user: { importAddress: string } };
+  const body = (await res.json()) as {
+    token: string;
+    user: { importAddress: string; termsAccepted: boolean };
+  };
   assert.ok(body.token.length > 20, "no session token");
   assert.match(body.user.importAddress, /@in\.treyn\.app$/, "no import address issued");
+  // A new account has accepted nothing yet: the app asks before it opens.
+  assert.equal(body.user.termsAccepted, false);
 
   const session = await queryOne(
     `SELECT s.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = $1`,

@@ -11,6 +11,7 @@ import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.t
 import { walletAvailable } from "./wallet.ts";
 import { memberNumberFor } from "../domain/member-number.ts";
 import { normaliseDisplayName, normaliseLocale, setDisplayName } from "../domain/display-name.ts";
+import { acceptTerms, hasAcceptedCurrentTerms, TERMS_VERSION } from "../domain/terms.ts";
 
 /**
  * The account screen's own data.
@@ -33,8 +34,10 @@ account.get("/", async (c) => {
     import_address: string;
     created_at: string;
     calendar_token: string | null;
+    terms_version: string | null;
   }>(
-    `SELECT email, display_name, import_address, created_at, calendar_token FROM users WHERE id = $1`,
+    `SELECT email, display_name, import_address, created_at, calendar_token, terms_version
+       FROM users WHERE id = $1`,
     [user.id],
   );
   if (!profile) return c.json({ error: "not_found" }, 404);
@@ -72,6 +75,7 @@ account.get("/", async (c) => {
   return c.json({
     email: profile.email,
     displayName: profile.display_name,
+    termsAccepted: hasAcceptedCurrentTerms(profile.terms_version),
     // The number on the card, in the app and in Wallet alike.
     memberNumber: await memberNumberFor(user.id),
     importAddress: profile.import_address,
@@ -171,6 +175,16 @@ account.post("/ai-consent", async (c) => {
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const { released } = await setAiConsent(user.id, body.data.granted);
   return c.json({ granted: body.data.granted, provider: AI_PROVIDER, released });
+});
+
+/**
+ * Accept the Terms of Use and the Privacy Policy as they stand now: the version is ours to
+ * name, never the app's, because the pages the person just opened are the live ones.
+ */
+account.post("/terms", async (c) => {
+  const user = currentUser(c);
+  await acceptTerms(user.id);
+  return c.json({ termsAccepted: true, version: TERMS_VERSION });
 });
 
 const Name = z.object({

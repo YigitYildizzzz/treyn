@@ -10,6 +10,7 @@ import {
   issueSessionToken,
 } from "../lib/crypto.ts";
 import { canSendMail, MailNotSent, sendLoginCode } from "../lib/mail.ts";
+import { hasAcceptedCurrentTerms } from "../domain/terms.ts";
 
 /**
  * Sign in by emailed code.
@@ -157,8 +158,13 @@ auth.post("/verify", async (c) => {
     );
     if (!consumed) return null;
 
-    let user = await tx.queryOne<{ id: string; display_name: string | null; import_address: string }>(
-      `SELECT id, display_name, import_address FROM users
+    let user = await tx.queryOne<{
+      id: string;
+      display_name: string | null;
+      import_address: string;
+      terms_version: string | null;
+    }>(
+      `SELECT id, display_name, import_address, terms_version FROM users
         WHERE email = $1 AND deleted_at IS NULL`,
       [email],
     );
@@ -168,7 +174,7 @@ auth.post("/verify", async (c) => {
       user = await tx.queryOne(
         `INSERT INTO users (email, locale, home_timezone, import_address, email_identity)
          VALUES ($1, 'en', 'Europe/Istanbul', $2, $3)
-         RETURNING id, display_name, import_address`,
+         RETURNING id, display_name, import_address, terms_version`,
         // The normalised mailbox is written at creation, not computed later: referral
         // eligibility asks whether two accounts share an inbox, and that question has to
         // be answerable about an account made a year ago.
@@ -196,6 +202,8 @@ auth.post("/verify", async (c) => {
       email,
       displayName: result.user.display_name,
       importAddress: result.user.import_address,
+      // So the app knows at once whether to ask before it opens.
+      termsAccepted: hasAcceptedCurrentTerms(result.user.terms_version),
     },
   });
 });
