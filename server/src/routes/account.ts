@@ -10,6 +10,7 @@ import { quotaPeriodFor, usedIn } from "../domain/quota-service.ts";
 import { reconcileTravelAwards, travelStanding } from "../domain/travel-awards.ts";
 import { walletAvailable } from "./wallet.ts";
 import { memberNumberFor } from "../domain/member-number.ts";
+import { normaliseDisplayName, normaliseLocale, setDisplayName } from "../domain/display-name.ts";
 
 /**
  * The account screen's own data.
@@ -170,6 +171,26 @@ account.post("/ai-consent", async (c) => {
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const { released } = await setAiConsent(user.id, body.data.granted);
   return c.json({ granted: body.data.granted, provider: AI_PROVIDER, released });
+});
+
+const Name = z.object({
+  displayName: z.string(),
+  /** The phone's language, for printing the name in capitals; see `printedName`. */
+  locale: z.string().optional(),
+});
+
+/**
+ * The name on the card. Asked right after the first sign-in, changeable from the account
+ * screen; `normaliseDisplayName` says what is tidied and what is refused.
+ */
+account.post("/name", async (c) => {
+  const user = currentUser(c);
+  const body = Name.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid_request" }, 400);
+  const name = normaliseDisplayName(body.data.displayName);
+  if (!name) return c.json({ error: "invalid_name" }, 400);
+  await setDisplayName(user.id, name, normaliseLocale(body.data.locale));
+  return c.json({ displayName: name });
 });
 
 /**

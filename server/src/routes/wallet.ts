@@ -105,11 +105,17 @@ async function renderPass(pass: {
   const { tier } = await travelStanding(pass.userId);
   const images = passImages(tier);
   if (!images) return null;
+  const holder = await queryOne<{ display_name: string | null; name_locale: string | null }>(
+    `SELECT display_name, name_locale FROM users WHERE id = $1`,
+    [pass.userId],
+  );
 
   return assemblePkpass({
     passJson: buildPassJson(
       {
         memberNumber: pass.memberNumber,
+        holderName: holder?.display_name ?? null,
+        holderLocale: holder?.name_locale ?? null,
         tier,
         statusLabel: TIER_NAMES[tier],
         planLabel: PLAN_NAMES[plan],

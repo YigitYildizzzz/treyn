@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createZip, type ZipEntry } from "./zip.ts";
+import { printedName } from "../domain/display-name.ts";
 
 /**
  * Building a TREYN membership pass.
@@ -12,14 +13,15 @@ import { createZip, type ZipEntry } from "./zip.ts";
  * The member number on the pass is opaque — generated, not derived from the account — so
  * that a photograph of the card reveals no user id, email or anything joinable.
  *
- * It is the same card as the one in the app: same colours per tier, same line where a name
- * would go, same number. No name, on purpose — the app's card leaves it off for the same
- * lock-screen reason.
+ * It is the same card as the one in the app: same colours per tier, the person's name above
+ * the same number. A name is not one of the things above: the pass sets no place or time
+ * that would bring it onto the lock screen by itself, so it shows only when its owner opens
+ * Wallet. Somebody who has not given a name gets the line the app prints in its place.
  */
 
 export type PassTier = "passenger" | "explorer" | "cartographer" | "archivist";
 
-/** Printed where a name would be, as on the app's card. */
+/** Printed where the name goes when there is none yet, as on the app's card. */
 export const HOLDER_LINE = "Window Seat, Always";
 
 /**
@@ -36,6 +38,10 @@ const TIER_COLOURS: Record<PassTier, { background: string; foreground: string; l
 export interface PassInput {
   /** Opaque, stable, meaningless outside our own database. */
   memberNumber: string;
+  /** The name the person gave for their card; null until they have. */
+  holderName: string | null;
+  /** The language the name was given in, which decides its capitals. */
+  holderLocale: string | null;
   /** Picks the colours and the artwork. */
   tier: PassTier;
   /** The tier's printed name: "Passenger", "Explorer"… */
@@ -85,14 +91,20 @@ export function buildPassJson(input: PassInput, config: PassConfig): Record<stri
     // A store card because it is the only style with a full-width strip image, which is
     // where the app card's engraved arcs go. Nothing is placed over the strip: Wallet sets
     // text there in white whatever the card's colours, which vanishes on the light card.
-    // So the member number, under the line the app prints above it, comes after the strip,
-    // then the status, with the plan top right.
+    // So the member number, under the name as the app prints it above, comes after the
+    // strip, then the status, with the plan top right.
     storeCard: {
       headerFields: [
         { key: "plan", label: "Plan", value: input.planLabel.toUpperCase() },
       ],
       secondaryFields: [
-        { key: "number", label: HOLDER_LINE.toUpperCase(), value: input.memberNumber },
+        {
+          key: "number",
+          label: input.holderName
+            ? printedName(input.holderName, input.holderLocale)
+            : HOLDER_LINE.toUpperCase(),
+          value: input.memberNumber,
+        },
       ],
       auxiliaryFields: [
         { key: "status", label: "Status", value: input.statusLabel },

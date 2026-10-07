@@ -24,6 +24,8 @@ const CONFIG = {
 
 const INPUT = {
   memberNumber: "4820 7731 0094",
+  holderName: null as string | null,
+  holderLocale: null as string | null,
   tier: "explorer" as const,
   statusLabel: "Explorer",
   planLabel: "Plus",
@@ -121,7 +123,15 @@ test("the card wears its tier's colours, the same ones the app's card uses", () 
   assert.equal(explorer.labelColor, "rgb(217, 166, 92)");
 });
 
-test("no name on the card: the line the app prints there, then the member number", () => {
+test("the person's name above the member number, cased as the app's card cases it", () => {
+  const pass = buildPassJson({ ...INPUT, holderName: "Ali Demir", holderLocale: "tr" }, CONFIG) as any;
+  const [number] = pass.storeCard.secondaryFields;
+  // Given on a Turkish phone: a dotted İ, not the default I.
+  assert.equal(number.label, "ALİ DEMİR");
+  assert.equal(number.value, INPUT.memberNumber);
+});
+
+test("without a name yet: the line the app prints there, then the member number", () => {
   const pass = buildPassJson(INPUT, CONFIG) as any;
   const [number] = pass.storeCard.secondaryFields;
   assert.equal(number.label, "WINDOW SEAT, ALWAYS");
