@@ -31,7 +31,7 @@ struct AIConsentView: View {
                             .font(Type.display)
                             .foregroundStyle(Palette.ink)
                             .treynDisplayTracking()
-                        Text("When you forward a booking, TREYN sends the text of that email or document to \(provider), the company that makes the Claude AI model, to read the travel details out of it. What it finds comes back to you as a draft to check.")
+                        Text("When you forward a booking, TREYN reads it with Claude, an AI model made by \(provider), over an encrypted connection. What it finds comes back to you as a draft to check.")
                             .font(Type.callout)
                             .foregroundStyle(Palette.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)

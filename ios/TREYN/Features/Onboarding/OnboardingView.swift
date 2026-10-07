@@ -95,8 +95,11 @@ struct OnboardingView: View {
 
                 permission(
                     symbol: "text.viewfinder",
-                    title: "Read your bookings",
-                    text: "When you forward a booking, its text goes to \(provider), the company that makes the Claude AI model, to read the travel details out of it. Only the bookings you send, and \(provider) may not use them to train its models. Without this, forwarded bookings wait, unread.",
+                    title: "Read your bookings, securely",
+                    // Anthropic is named, not "our AI model": the booking leaves TREYN for
+                    // them, and Apple (5.1.2) and data protection law both require saying so
+                    // before permission is given.
+                    text: "When you forward a booking, TREYN reads it with Claude, an AI model made by \(provider), over an encrypted connection. Only the bookings you send are read, and never to train the model. Without this, forwarded bookings wait, unread.",
                 ) {
                     if readingIsOn {
                         allowed("Reading is on. Turn it off in Account at any time.")
