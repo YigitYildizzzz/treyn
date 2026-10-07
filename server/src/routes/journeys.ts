@@ -20,6 +20,7 @@ journeys.get("/", async (c) => {
     `SELECT j.id,
             j.title,
             j.note,
+            j.rating_trip, j.rating_stay, j.rating_travel, j.reviewed_at,
             j.share_token IS NOT NULL AS is_shared,
             MIN(t.starts_at) AS starts_at,
             MAX(t.ends_at)   AS ends_at,
@@ -80,7 +81,8 @@ journeys.get("/", async (c) => {
 journeys.get("/:id", async (c) => {
   const user = currentUser(c);
   const journey = await queryOne(
-    `SELECT id, title, note, share_token IS NOT NULL AS is_shared, created_at
+    `SELECT id, title, note, rating_trip, rating_stay, rating_travel, reviewed_at,
+            share_token IS NOT NULL AS is_shared, created_at
        FROM journeys
       WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL`,
     [c.req.param("id"), user.id],
@@ -102,6 +104,44 @@ journeys.get("/:id", async (c) => {
     // the floor rather than the best item in it.
     evidence: weakestEvidence(items.map((i) => i.evidence)),
   });
+});
+
+const Rating = z.number().int().min(1).max(5).nullable();
+
+/** The whole review each time: what is sent is what is kept. */
+const Review = z.object({
+  trip: Rating,
+  stay: Rating,
+  travel: Rating,
+  note: z.string().max(4000).nullable(),
+});
+
+/**
+ * How the trip was: the trip, the stay and the travel rated apart, and a note.
+ *
+ * Asked the morning after a trip ends, and changeable any time after. Sending nothing at
+ * all — no stars, no words — takes the review back, rather than leaving an empty one.
+ */
+journeys.put("/:id/review", async (c) => {
+  const user = currentUser(c);
+  const id = z.string().uuid().safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "not_found" }, 404);
+  const body = Review.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+
+  const { trip, stay, travel } = body.data;
+  const note = body.data.note?.trim() || null;
+  const reviewed = trip !== null || stay !== null || travel !== null || note !== null;
+  const row = await queryOne(
+    `UPDATE journeys
+        SET rating_trip = $3, rating_stay = $4, rating_travel = $5, note = $6,
+            reviewed_at = CASE WHEN $7::boolean THEN now() END
+      WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL
+      RETURNING id, rating_trip, rating_stay, rating_travel, note, reviewed_at`,
+    [id.data, user.id, trip, stay, travel, note, reviewed],
+  );
+  if (!row) return c.json({ error: "not_found" }, 404);
+  return c.json(row);
 });
 
 /**

@@ -263,7 +263,8 @@ account.get("/export", async (c) => {
   const user = currentUser(c);
 
   const journeys = await query(
-    `SELECT id, title, note, created_at FROM journeys
+    `SELECT id, title, note, rating_trip, rating_stay, rating_travel, reviewed_at, created_at
+       FROM journeys
       WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY created_at`,
     [user.id],
   );
