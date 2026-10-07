@@ -8,54 +8,93 @@ import SwiftUI
 /// easier one is still right there, because a bus ticket from 2019 is not coming back.
 struct GapSection: View {
     let journey: Journey
+    /// Loaded by the journey screen, which only draws this section when there are some.
+    let gaps: [GapDTO]
+    let reload: () async -> Void
 
-    @Environment(Archive.self) private var archive
-    @Environment(AppSession.self) private var appSession
+    @Environment(NotificationRouter.self) private var router
 
-    @State private var gaps: [GapDTO] = []
-    @State private var isLoading = false
     @State private var answering: GapDTO?
 
     var body: some View {
-        Group {
-            if !gaps.isEmpty {
-                VStack(alignment: .leading, spacing: Space.m) {
-                    SectionHeader(title: "Missing legs")
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "Missing legs")
 
-                    VStack(spacing: Space.m) {
-                        ForEach(gaps) { gap in
-                            GapCard(gap: gap) { answering = gap }
-                        }
-                    }
-
-                    Text("We spotted these by comparing where one record ends with where the next begins. Nothing is added until you say so.")
-                        .font(Type.caption)
-                        .foregroundStyle(Palette.inkTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Space.m) {
+                ForEach(gaps) { gap in
+                    GapCard(gap: gap, window: window(for: gap)) { answering = gap }
                 }
             }
+
+            Text("We spotted these by comparing where one record ends with where the next begins. Nothing is added until you say so.")
+                .font(Type.caption)
+                .foregroundStyle(Palette.inkTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .task(id: journey.id) { await load() }
         .sheet(item: $answering) { gap in
-            AnswerGapView(journey: journey, gap: gap) {
-                Task { await load() }
+            AnswerGapView(journey: journey, gap: gap, window: window(for: gap)) {
+                Task { await reload() }
             }
         }
-        .animation(.snappy(duration: 0.2), value: gaps)
+        .onAppear(perform: answerRequested)
+        .onChange(of: router.gapToAnswer) { answerRequested() }
+        .onChange(of: gaps) { answerRequested() }
     }
 
-    private func load() async {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
-        // Silent on failure: a gap nobody is told about is a feature that did not run,
-        // not a broken screen. The journey itself is unaffected.
-        gaps = (try? await appSession.client.gaps(journeyId: journey.id.uuidString))?.gaps ?? []
+    /// Straight to the answer when a "Forgot a leg?" notification brought the person here.
+    private func answerRequested() {
+        guard let wanted = router.gapToAnswer, let gap = gaps.first(where: { $0.id == wanted }) else { return }
+        router.gapToAnswer = nil
+        answering = gap
     }
+
+    /// "In Rome from Aug 7, 10:35 · due in Florence by Aug 10, 10:15": the window the leg
+    /// fits in, each end in its own place's time, as on the tickets either side. A hotel
+    /// end gives a day, not a time: check-in hours are the hotel's, not the person's.
+    private func window(for gap: GapDTO) -> String {
+        func item(_ id: String) -> JourneyItem? {
+            journey.items.first { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+        }
+        func moment(_ date: Date, _ item: JourneyItem?, arriving: Bool) -> String {
+            switch item {
+            case .segment(let leg)?:
+                let zone = arriving ? leg.arrivalTimezone : leg.departureTimezone
+                return "\(Fmt.dayMonth(date, in: zone)), \(Fmt.time(date, in: zone))"
+            case .stay(let stay)?:
+                return Fmt.dayMonth(date, in: stay.timezone)
+            case nil:
+                return Fmt.dayMonth(date)
+            }
+        }
+        let opens = moment(gap.opensAt, item(gap.afterItemId), arriving: true)
+        let closes = moment(gap.closesAt, item(gap.beforeItemId), arriving: false)
+        return String(localized: "In \(gap.from.city) from \(opens) · due in \(gap.to.city) by \(closes)")
+    }
+
+}
+
+/// "Train", "Bus": a mode as the screen says it.
+private func modeName(_ value: String) -> String {
+    switch value {
+    case "train":  String(localized: "Train")
+    case "bus":    String(localized: "Bus")
+    case "ferry":  String(localized: "Ferry")
+    case "flight": String(localized: "Flight")
+    default:       value.capitalized
+    }
+}
+
+/// "Train, about 2 hr · Bus, about 3 hr 15 min": the plausible ways, with rough times.
+private func likelyOptions(_ gap: GapDTO) -> String? {
+    let options = gap.likelyModes.prefix(3).compactMap { mode in
+        gap.estimate(for: mode).map { String(localized: "\(modeName(mode)), about \($0)") }
+    }
+    return options.isEmpty ? nil : options.joined(separator: " · ")
 }
 
 private struct GapCard: View {
     let gap: GapDTO
+    let window: String
     let onAnswer: () -> Void
 
     var body: some View {
@@ -64,20 +103,30 @@ private struct GapCard: View {
                 Image(systemName: "questionmark.circle")
                     .font(.system(size: 15))
                     .foregroundStyle(Palette.unverified)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(gap.question)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(gap.prompt)
                         .font(Type.bodyEmphasis)
                         .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(window)
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(gap.route)
                         .font(Type.caption)
                         .foregroundStyle(Palette.inkSecondary)
+                    if let options = likelyOptions(gap) {
+                        Text(options)
+                            .font(Type.caption)
+                            .foregroundStyle(Palette.inkTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 0)
             }
 
             Button(action: onAnswer) {
-                Text("Answer this")
+                Text(gap.isAhead ? "Add this leg" : "Answer this")
                     .font(Type.callout)
                     .foregroundStyle(Palette.navy)
             }
@@ -96,6 +145,7 @@ private struct GapCard: View {
 private struct AnswerGapView: View {
     let journey: Journey
     let gap: GapDTO
+    let window: String
     let onFilled: () -> Void
 
     @Environment(Archive.self) private var archive
@@ -110,9 +160,10 @@ private struct AnswerGapView: View {
     @State private var checkedAndFoundNothing = false
     @State private var arrivedButHeld = false
 
-    init(journey: Journey, gap: GapDTO, onFilled: @escaping () -> Void) {
+    init(journey: Journey, gap: GapDTO, window: String, onFilled: @escaping () -> Void) {
         self.journey = journey
         self.gap = gap
+        self.window = window
         self.onFilled = onFilled
         _mode = State(initialValue: gap.modeChoices.first ?? "train")
     }
@@ -149,9 +200,13 @@ private struct AnswerGapView: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(gap.question)
+            Text(gap.prompt)
                 .font(Type.title)
                 .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(window)
+                .font(Type.callout)
+                .foregroundStyle(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(gap.route)
                 .font(Type.callout)
@@ -164,7 +219,7 @@ private struct AnswerGapView: View {
 
     private var documentPath: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            SectionHeader(title: "If you still have the ticket")
+            SectionHeader(title: gap.isAhead ? "If you've booked it" : "If you still have the ticket")
 
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("Forward it and we read the real times, the operator and the fare. A leg backed by its booking also counts towards your status; one you type in does not.")
@@ -244,6 +299,13 @@ private struct AnswerGapView: View {
                 }
                 .pickerStyle(.segmented)
 
+                if let estimate = gap.estimate(for: mode) {
+                    Text("About \(estimate) by \(modeName(mode).lowercased()), worked out from the distance. Not a timetable.")
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 TextField("Operator (optional)", text: $carrier)
                     .textFieldStyle(.roundedBorder)
 
@@ -267,16 +329,6 @@ private struct AnswerGapView: View {
             }
             .padding(Space.l)
             .cardSurface()
-        }
-    }
-
-    private func modeName(_ value: String) -> String {
-        switch value {
-        case "train":  "Train"
-        case "bus":    "Bus"
-        case "ferry":  "Ferry"
-        case "flight": "Flight"
-        default:       value.capitalized
         }
     }
 

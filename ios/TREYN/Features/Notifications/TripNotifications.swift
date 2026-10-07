@@ -25,6 +25,8 @@ enum TripNotifications {
         let title: String
         let body: String
         let journeyId: UUID
+        /// The missing leg to open straight onto, for the heads-up about one.
+        var gapId: String? = nil
     }
 
     /// Looks up the missing legs of trips still to come, then rebuilds. Without permission
@@ -80,11 +82,14 @@ enum TripNotifications {
                 planned.append(Planned(
                     id: "\(prefix)gap.\(journey.id.uuidString)",
                     date: at,
-                    title: String(localized: "A missing leg in \(journey.title)"),
+                    title: String(localized: "Forgot a leg?"),
+                    // Named by its day, not its title: a trip called "Rome" missing the leg
+                    // from Rome reads as a riddle.
                     body: more > 0
-                        ? String(localized: "Nothing yet from \(first.from.city) to \(first.to.city), and \(more) more. Add how you are getting there.")
-                        : String(localized: "Nothing yet from \(first.from.city) to \(first.to.city). Add how you are getting there."),
+                        ? String(localized: "Your trip on \(Fmt.dayMonth(journey.start)) has nothing yet from \(first.from.city) to \(first.to.city), and \(more) more. Tap to add it.")
+                        : String(localized: "Your trip on \(Fmt.dayMonth(journey.start)) has nothing yet from \(first.from.city) to \(first.to.city). Tap to add it."),
                     journeyId: journey.id,
+                    gapId: first.id,
                 ))
             }
         }
@@ -128,7 +133,9 @@ enum TripNotifications {
             content.title = item.title
             content.body = item.body
             content.sound = .default
-            content.userInfo = ["journeyId": item.journeyId.uuidString]
+            var info: [String: String] = ["journeyId": item.journeyId.uuidString]
+            if let gapId = item.gapId { info["gap"] = gapId }
+            content.userInfo = info
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
         }
@@ -184,15 +191,20 @@ enum TripNotifications {
 @Observable
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     var journeyToOpen: UUID?
+    /// A missing leg to answer as soon as its journey is on screen.
+    var gapToAnswer: String?
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
     ) async {
-        guard let raw = response.notification.request.content.userInfo["journeyId"] as? String,
-              let id = UUID(uuidString: raw)
-        else { return }
-        await MainActor.run { journeyToOpen = id }
+        let info = response.notification.request.content.userInfo
+        guard let raw = info["journeyId"] as? String, let id = UUID(uuidString: raw) else { return }
+        let gap = info["gap"] as? String
+        await MainActor.run {
+            gapToAnswer = gap
+            journeyToOpen = id
+        }
     }
 
     /// Shown with the app open too: a note about a flight matters most at the gate, with

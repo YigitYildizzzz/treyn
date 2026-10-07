@@ -11,8 +11,13 @@ struct JourneyDetailView: View {
 
     @Environment(Archive.self) private var archive
 
+    @Environment(AppSession.self) private var appSession
     @State private var editing: JourneyItem?
     @State private var pricing: JourneyItem?
+    /// Loaded here, not inside the section: a section with nothing in it yet is not drawn,
+    /// and what is not drawn never starts loading — which is how the missing legs stayed
+    /// missing from this screen.
+    @State private var gaps: [GapDTO] = []
 
     private var live: Journey {
         archive.journeys.first { $0.id == journey.id } ?? journey
@@ -30,11 +35,14 @@ struct JourneyDetailView: View {
                 // morning-after notification lands, and the answer reads like a diary
                 // heading over the itinerary.
                 if !live.isUpcoming { ReviewSection(journey: live) }
+                // A trip still to come with a leg missing: that is the first thing to sort
+                // out, so it goes above the itinerary, where "Forgot a leg?" lands.
+                if live.isUpcoming, !gaps.isEmpty { GapSection(journey: live, gaps: gaps, reload: loadGaps) }
                 timeline
                 if live.isUpcoming, let note = live.note { noteCard(note) }
                 // Above the cost and the provenance: an incomplete trip is a more urgent
                 // thing to tell somebody than what the complete part of it cost.
-                GapSection(journey: live)
+                if !live.isUpcoming, !gaps.isEmpty { GapSection(journey: live, gaps: gaps, reload: loadGaps) }
                 cost
                 provenance
                 sharing
@@ -44,6 +52,9 @@ struct JourneyDetailView: View {
         }
         .pageBackground()
         .scrollIndicators(.hidden)
+        // Again whenever the trip changes: a leg added or moved can open or close a gap.
+        .task(id: live) { await loadGaps() }
+        .animation(.snappy(duration: 0.2), value: gaps)
         .sheet(item: $editing) { item in
             EditRecordView(item: item)
         }
@@ -175,6 +186,12 @@ struct JourneyDetailView: View {
         let priced = orderedItems.filter { $0.payment != nil }
         let distinctPayments = Set(priced.compactMap { $0.payment?.id })
         return total.hasAnything && distinctPayments.count >= 2
+    }
+
+    /// Silent on failure: a gap nobody is told about is a feature that did not run, not a
+    /// broken screen. The journey itself is unaffected.
+    private func loadGaps() async {
+        gaps = (try? await appSession.client.gaps(journeyId: live.id.uuidString))?.gaps ?? []
     }
 
     // MARK: Note
@@ -363,9 +380,10 @@ private struct SegmentContent: View {
                          timezone: segment.departureTimezone)
 
                 HStack(spacing: Space.s) {
-                    Text(Fmt.duration(segment.duration))
+                    // A duration between two guessed times is a third guess; it is not shown.
+                    Text(guessed ? String(localized: "Times to confirm") : Fmt.duration(segment.duration))
                         .font(Type.caption)
-                        .foregroundStyle(Palette.inkTertiary)
+                        .foregroundStyle(guessed ? Palette.unverified : Palette.inkTertiary)
                         .padding(.leading, 62)
                     if segment.didRunLate {
                         Text("Arrived late")
@@ -414,14 +432,26 @@ private struct SegmentContent: View {
         .cardSurface(radius: Radius.medium)
     }
 
+    private var guessed: Bool { segment.timesGuessed == true }
+
     private func endpoint(
         time: Date, scheduled: Date, place: Place, timezone: String?,
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(Fmt.time(time, in: timezone))
-                    .font(Type.figure)
-                    .foregroundStyle(Palette.ink)
+                // "≈" and amber for a time nobody gave, as the review markers use; squeezed
+                // to fit the column only then, so real times keep their size.
+                Group {
+                    if guessed {
+                        Text("≈\(Fmt.time(time, in: timezone))")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    } else {
+                        Text(Fmt.time(time, in: timezone))
+                    }
+                }
+                .font(Type.figure)
+                .foregroundStyle(guessed ? Palette.unverified : Palette.ink)
                 // Show the scheduled time struck through only when reality differed.
                 if abs(time.timeIntervalSince(scheduled)) > 300 {
                     Text(Fmt.time(scheduled, in: timezone))

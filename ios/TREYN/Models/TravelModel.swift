@@ -145,6 +145,10 @@ nonisolated struct Segment: Identifiable, Hashable, Codable {
     var source: ImportSource
     /// Field names the parser wasn't confident about. Surfaced in review, never silently accepted.
     var uncertainFields: Set<String> = []
+    /// The times are a guess nobody gave: shown as approximate, with no duration, because
+    /// "19 hr 30 min" worked out from two guesses reads as a schedule. Optional so a saved
+    /// archive from before still opens.
+    var timesGuessed: Bool? = nil
 
     var departure: Date { actualDeparture ?? scheduledDeparture }
     var arrival: Date { actualArrival ?? scheduledArrival }
