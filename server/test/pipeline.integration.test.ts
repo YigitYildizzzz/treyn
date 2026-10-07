@@ -446,3 +446,36 @@ test("a separate trip to the same place stays separate", options, async () => {
   );
   assert.equal(after.length, before.length + 1, "a trip two months later is its own trip");
 });
+
+test("a trip somebody named keeps its name when a leg joins it", options, async () => {
+  // The bus to Glasgow renames "Edinburgh". It must not overwrite "Dad's 60th".
+  await confirmImport([
+    {
+      kind: "segment", mode: "flight",
+      originCity: "Istanbul", originCode: "IST",
+      destinationCity: "Edinburgh", destinationCode: "EDI",
+      departureLocal: "2027-08-14T07:15", arrivalLocal: "2027-08-14T09:45",
+      lowConfidenceFields: [],
+    },
+  ], "Dad's 60th");
+  await confirmImport([
+    {
+      kind: "segment", mode: "bus",
+      originCity: "Edinburgh", originCode: "EDI",
+      destinationCity: "Glasgow",
+      departureLocal: "2027-08-14T14:00", arrivalLocal: "2027-08-14T15:20",
+      lowConfidenceFields: [],
+    },
+  ]);
+
+  const trips = await query<{ title: string; legs: number }>(
+    `SELECT j.title, count(s.id)::int AS legs
+       FROM journeys j
+       JOIN segments s ON s.journey_id = j.id AND s.deleted_at IS NULL
+      WHERE j.owner_id = $1 AND j.deleted_at IS NULL
+        AND s.scheduled_departure >= '2027-08-14' AND s.scheduled_departure < '2027-08-15'
+      GROUP BY j.id, j.title`,
+    [userId],
+  );
+  assert.deepEqual(trips, [{ title: "Dad's 60th", legs: 2 }]);
+});

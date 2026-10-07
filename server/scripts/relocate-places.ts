@@ -17,6 +17,7 @@
  */
 import { closePool, query, transaction } from "../src/db.ts";
 import { CITY_DISPLAY, resolvePlace } from "../src/domain/places.ts";
+import { titleFor } from "../src/ingest/pipeline.ts";
 import { zonedTimeToUtc } from "../src/lib/time.ts";
 
 interface UnlocatedPlace {
@@ -136,35 +137,36 @@ async function renamePlaces(): Promise<number> {
  *
  * Only `title_auto` journeys, so a trip somebody renamed keeps the name they gave it. A
  * data improvement that edits a person's own words is not an improvement.
+ *
+ * Named by `titleFor`, the importer's own rule, from the records in the order it reads
+ * them: one query gathers them all, so a boot with nothing to change stays cheap.
  */
 async function retitleJourneys(): Promise<number> {
-  const rows = await query<{ id: string; title: string; cities: string[]; origin: string | null }>(
+  const rows = await query<{
+    id: string;
+    title: string;
+    legs: { origin: string | null; destination: string | null }[];
+    stays: string[];
+  }>(
     `SELECT j.id, j.title,
-            array_remove(array_agg(DISTINCT d.city), NULL) AS cities,
-            min(o.city) FILTER (WHERE s.id IS NOT NULL)    AS origin
+            COALESCE((SELECT json_agg(json_build_object('origin', o.city, 'destination', d.city)
+                                      ORDER BY s.scheduled_departure, s.id)
+                        FROM segments s
+                        JOIN places o ON o.id = s.origin_id
+                        JOIN places d ON d.id = s.destination_id
+                       WHERE s.journey_id = j.id AND s.deleted_at IS NULL), '[]'::json) AS legs,
+            COALESCE((SELECT array_agg(p.city ORDER BY st.check_in, st.id)
+                        FROM stays st
+                        JOIN places p ON p.id = st.place_id
+                       WHERE st.journey_id = j.id AND st.deleted_at IS NULL), '{}') AS stays
        FROM journeys j
-       LEFT JOIN segments s ON s.journey_id = j.id AND s.deleted_at IS NULL
-       LEFT JOIN places o ON o.id = s.origin_id
-       LEFT JOIN places d ON d.id = s.destination_id
-      WHERE j.title_auto AND j.deleted_at IS NULL
-      GROUP BY j.id, j.title`,
+      WHERE j.title_auto AND j.deleted_at IS NULL`,
   );
 
   let changed = 0;
   for (const row of rows) {
-    // The same shape the importer derives from: everywhere the trip went that is not
-    // where it started.
-    const destinations = row.cities.filter(
-      (city) => !row.origin || city.toLowerCase() !== row.origin.toLowerCase(),
-    );
-    if (destinations.length === 0) continue;
-
-    const title = destinations.length === 1
-      ? destinations[0]!
-      : destinations.length === 2
-        ? `${destinations[0]} and ${destinations[1]}`
-        : `${destinations[0]} and ${destinations.length - 1} more`;
-
+    if (row.legs.length === 0 && row.stays.length === 0) continue;
+    const title = titleFor(row.legs, row.stays);
     if (title === row.title) continue;
     await query(`UPDATE journeys SET title = $2 WHERE id = $1 AND title_auto`, [row.id, title]);
     changed++;

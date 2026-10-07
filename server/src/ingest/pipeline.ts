@@ -167,9 +167,10 @@ async function resolveJourney(
   input: MaterialiseInput,
 ): Promise<{ id: string; joined: boolean }> {
   const span = spanOf(input.records);
+  const typed = input.journeyTitle?.trim() || null;
 
   // A title the person typed means they meant this to be its own trip.
-  if (span && !input.journeyTitle?.trim()) {
+  if (span && !typed) {
     const adjacent = await tx.query<{ id: string }>(
       `SELECT j.id,
               min(LEAST(s.scheduled_departure, st.check_in::timestamptz)) AS starts
@@ -189,10 +190,10 @@ async function resolveJourney(
     if (adjacent[0]) return { id: adjacent[0].id, joined: true };
   }
 
-  const title = input.journeyTitle?.trim() || deriveTitle(input.records);
+  // A typed title is theirs, not ours: `title_auto` off, so no leg added later renames it.
   const row = await tx.queryOne<{ id: string }>(
-    `INSERT INTO journeys (owner_id, title) VALUES ($1, $2) RETURNING id`,
-    [userId, title],
+    `INSERT INTO journeys (owner_id, title, title_auto) VALUES ($1, $2, $3) RETURNING id`,
+    [userId, typed ?? deriveTitle(input.records), typed === null],
   );
   if (!row) throw new Error("journey insert returned no row");
   return { id: row.id, joined: false };
@@ -220,37 +221,51 @@ function spanOf(records: readonly ConfirmedRecord[]): { from: string; to: string
  * overwrite "Dad's 60th".
  */
 export async function retitleJourney(tx: Tx, journeyId: string): Promise<void> {
-  const rows = await tx.query<{ origin: string | null; destination: string | null }>(
+  const legs = await tx.query<{ origin: string | null; destination: string | null }>(
     `SELECT o.city AS origin, d.city AS destination
        FROM segments s
        JOIN places o ON o.id = s.origin_id
        JOIN places d ON d.id = s.destination_id
       WHERE s.journey_id = $1 AND s.deleted_at IS NULL
-      ORDER BY s.scheduled_departure`,
+      ORDER BY s.scheduled_departure, s.id`,
     [journeyId],
   );
   const stays = await tx.query<{ city: string }>(
     `SELECT p.city FROM stays st JOIN places p ON p.id = st.place_id
       WHERE st.journey_id = $1 AND st.deleted_at IS NULL
-      ORDER BY st.check_in`,
+      ORDER BY st.check_in, st.id`,
     [journeyId],
   );
-  if (rows.length === 0 && stays.length === 0) return;
-
-  const records: ConfirmedRecord[] = [
-    ...rows.map((r) => ({
-      kind: "segment" as const, mode: null,
-      originCity: r.origin, destinationCity: r.destination,
-    })),
-    ...stays.map((s) => ({
-      kind: "stay" as const, mode: null, originCity: s.city,
-    })),
-  ];
+  if (legs.length === 0 && stays.length === 0) return;
 
   await tx.query(
     `UPDATE journeys SET title = $2 WHERE id = $1 AND title_auto`,
-    [journeyId, deriveTitle(records)],
+    [journeyId, titleFor(legs, stays.map((s) => s.city))],
   );
+}
+
+/**
+ * The name a stored journey's own records give it: its legs in the order they leave,
+ * then the places it stayed.
+ *
+ * The one rule for a trip already in the archive, used when a leg joins it and by the
+ * repair that runs at every boot. That repair once kept its own copy, which took the
+ * alphabetically first departure city for home: every restart renamed a round trip from
+ * Istanbul to Rome and Florence "Istanbul and Rome", and the next leg added put it back.
+ */
+export function titleFor(
+  legs: readonly { origin: string | null; destination: string | null }[],
+  stays: readonly string[],
+): string {
+  return deriveTitle([
+    ...legs.map((leg) => ({
+      kind: "segment" as const, mode: null,
+      originCity: leg.origin, destinationCity: leg.destination,
+    })),
+    // Where it stayed, never where it set out from: a trip of only hotels has no leg to
+    // start from, and taking the first hotel for home would leave it out of its own name.
+    ...stays.map((city) => ({ kind: "stay" as const, mode: null, destinationCity: city })),
+  ]);
 }
 
 /**

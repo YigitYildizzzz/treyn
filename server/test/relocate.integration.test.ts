@@ -1,7 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { closePool, query, queryOne } from "../src/db.ts";
+import { closePool, query, queryOne, transaction } from "../src/db.ts";
 import { generateImportAddress } from "../src/lib/crypto.ts";
+import { materialise, type ConfirmedRecord } from "../src/ingest/pipeline.ts";
 import { relocatePlaces } from "../scripts/relocate-places.ts";
 
 /**
@@ -214,9 +215,70 @@ test("a place with no code is identified from the draft that created it", option
   assert.equal(repaired!.code, "INV", "the code recovered from the draft is kept");
 });
 
+async function file(records: ConfirmedRecord[]): Promise<string> {
+  const filed = await transaction((tx) =>
+    materialise(tx, { userId, importJobId: null, source: "forwarded_email", records }),
+  );
+  assert.deepEqual(filed.skipped, []);
+  return filed.journeyId!;
+}
+
+async function titleOf(journeyId: string): Promise<string> {
+  const row = await queryOne<{ title: string }>(`SELECT title FROM journeys WHERE id = $1`, [journeyId]);
+  return row!.title;
+}
+
+test("a round trip keeps the name of where it went", options, async () => {
+  // Istanbul to Rome, the train to Florence and back, then home. The repair once took the
+  // alphabetically first departure city, Florence, for home, and every boot renamed this
+  // "Istanbul and Rome".
+  const trip = await file([
+    {
+      kind: "segment", mode: "flight",
+      originCity: "Istanbul", originCode: "IST", destinationCity: "Rome", destinationCode: "FCO",
+      departureLocal: "2025-08-07T09:00", arrivalLocal: "2025-08-07T10:35",
+    },
+    {
+      kind: "segment", mode: "train", originCity: "Rome", destinationCity: "Florence",
+      departureLocal: "2025-08-10T10:15", arrivalLocal: "2025-08-10T11:51",
+    },
+    {
+      kind: "stay", mode: "stay", property: "Hotel Lungarno", destinationCity: "Florence",
+      checkIn: "2025-08-10", checkOut: "2025-08-13",
+    },
+    {
+      kind: "segment", mode: "train", originCity: "Florence", destinationCity: "Rome",
+      departureLocal: "2025-08-13T09:10", arrivalLocal: "2025-08-13T10:46",
+    },
+    {
+      kind: "segment", mode: "flight",
+      originCity: "Rome", originCode: "FCO", destinationCity: "Istanbul", destinationCode: "IST",
+      departureLocal: "2025-08-13T13:35", arrivalLocal: "2025-08-13T17:05",
+    },
+  ]);
+  assert.equal(await titleOf(trip), "Rome and Florence");
+
+  await relocatePlaces();
+  assert.equal(await titleOf(trip), "Rome and Florence");
+});
+
+test("a trip of only a hotel keeps the hotel's city", options, async () => {
+  // No leg to set out from, so nowhere is home: the city is where it went.
+  const trip = await file([
+    {
+      kind: "stay", mode: "stay", property: "Hotel Avenida Palace", destinationCity: "Lisbon",
+      checkIn: "2025-03-01", checkOut: "2025-03-04",
+    },
+  ]);
+
+  await relocatePlaces();
+  assert.equal(await titleOf(trip), "Lisbon");
+});
+
 test("running the repair again changes nothing", options, async () => {
   // It runs on every boot, so being a no-op once the work is done is not a nicety.
   const again = await relocatePlaces();
   assert.equal(again.places, 0);
   assert.equal(again.segments, 0);
+  assert.equal(again.titles, 0);
 });
