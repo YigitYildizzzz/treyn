@@ -19,23 +19,32 @@ enum YearBook {
     static let firstPageRows = 8
     static let laterPageRows = 13
 
+    /// The page's width inside its margins, which is how wide the maps are drawn.
+    private static let contentWidth = pageSize.width - 72
+
     @MainActor
-    static func make(journeys: [Journey], year: Int, owner: String, now: Date = .now) -> URL? {
+    static func make(journeys: [Journey], year: Int, owner: String, now: Date = .now) async -> URL? {
         let calendar = Calendar.current
         let recap = YearRecap(journeys: journeys, year: year, now: now, calendar: calendar)
         let trips = journeys
             .filter { calendar.component(.year, from: $0.start) == year && $0.end <= now }
             .sorted { $0.start < $1.start }
 
+        // The maps first: each is a request to MapKit, and the pages are drawn after.
+        let coverMap = await BookMap.image(for: recap.summary, size: CGSize(width: contentWidth, height: 230))
         var pages: [AnyView] = [
-            AnyView(BookCover(year: year, owner: owner, summary: recap.summary)),
+            AnyView(BookCover(year: year, owner: owner, summary: recap.summary, map: coverMap)),
             AnyView(BookFigures(recap: recap)),
         ]
         for trip in trips {
+            let summary = TravelSummary(journeys: [trip])
+            let map = summary.legs.isEmpty
+                ? nil
+                : await BookMap.image(for: summary, size: CGSize(width: contentWidth, height: 150))
             let items = trip.items.sorted { $0.start < $1.start }
             let chunks = items.chunked(first: firstPageRows, rest: laterPageRows)
             for (index, chunk) in chunks.enumerated() {
-                pages.append(AnyView(BookTrip(journey: trip, items: chunk, continued: index > 0)))
+                pages.append(AnyView(BookTrip(journey: trip, items: chunk, continued: index > 0, map: map)))
             }
             // How it was, when the person has said: on a page of its own, so a long note
             // never pushes the itinerary off the paper.
@@ -107,6 +116,8 @@ private struct BookCover: View {
     let year: Int
     let owner: String
     let summary: TravelSummary
+    /// Apple's map with the year's routes; nil without a connection.
+    let map: UIImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -129,9 +140,17 @@ private struct BookCover: View {
                 .foregroundStyle(Ink.tertiary)
                 .padding(.top, 10)
 
-            RouteMapView(summary: summary, design: .paper)
-                .frame(height: 230)
-                .padding(.top, 36)
+            Group {
+                if let map {
+                    Image(uiImage: map)
+                        .resizable()
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    RouteMapView(summary: summary, design: .paper)
+                }
+            }
+            .frame(height: 230)
+            .padding(.top, 36)
         }
     }
 }
@@ -225,6 +244,8 @@ private struct BookTrip: View {
     let journey: Journey
     let items: [JourneyItem]
     let continued: Bool
+    /// Apple's map with this trip's route; nil without a connection.
+    let map: UIImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -243,7 +264,12 @@ private struct BookTrip: View {
 
             if !continued {
                 let summary = TravelSummary(journeys: [journey])
-                if !summary.legs.isEmpty {
+                if let map {
+                    Image(uiImage: map)
+                        .resizable()
+                        .frame(height: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else if !summary.legs.isEmpty {
                     RouteMapView(summary: summary, design: .paper)
                         .frame(height: 150)
                         .background(Ink.rule.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))

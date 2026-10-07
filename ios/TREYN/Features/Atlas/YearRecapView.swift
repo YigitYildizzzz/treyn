@@ -188,7 +188,7 @@ struct YearRecapView: View {
             let session = appSession.session
             let owner = session?.displayName.flatMap { $0.isEmpty ? nil : $0 }
                 ?? String((session?.email ?? "").prefix(while: { $0 != "@" }))
-            book = YearBook.make(journeys: archive.journeys, year: year, owner: owner)
+            book = await YearBook.make(journeys: archive.journeys, year: year, owner: owner)
             makingBook = false
         }
     }
