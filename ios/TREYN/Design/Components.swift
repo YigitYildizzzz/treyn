@@ -336,3 +336,89 @@ struct SecondaryButtonStyle: ButtonStyle {
             .animation(.spring(response: 0.2, dampingFraction: 0.75), value: configuration.isPressed)
     }
 }
+
+/// Which half of a date is being picked: the day, or the time.
+enum DatePart: Equatable {
+    case date, time
+}
+
+/// A date and a time as two chips that read the same everywhere — "10 Oct 2026", "14:05" —
+/// each opening its picker below.
+///
+/// Not the system's compact picker: that one prints today as "10 Oct 2026" and any other
+/// day as "11.10.2026", changes its mind when the screen redraws, and cuts the text short
+/// when squeezed, so two rows of one form read two different ways.
+struct DateChips: View {
+    @Binding var selection: Date
+    var components: DatePickerComponents = [.date, .hourAndMinute]
+    @Binding var open: DatePart?
+
+    @Environment(\.timeZone) private var timeZone
+
+    var body: some View {
+        HStack(spacing: 6) {
+            chip(selection.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Fmt.appLocale, timeZone: timeZone)), .date)
+            if components.contains(.hourAndMinute) {
+                chip(selection.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Fmt.appLocale, timeZone: timeZone)), .time)
+            }
+        }
+    }
+
+    private func chip(_ text: String, _ part: DatePart) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { open = open == part ? nil : part }
+        } label: {
+            Text(text)
+                .font(Type.body.monospacedDigit())
+                .foregroundStyle(open == part ? Palette.navy : Palette.ink)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(Color(.tertiarySystemFill), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The picker for the open half, to be placed under the row.
+    @ViewBuilder
+    static func picker(for part: DatePart?, selection: Binding<Date>) -> some View {
+        switch part {
+        case .date:
+            DatePicker("", selection: selection, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+        case .time:
+            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
+        case nil:
+            EmptyView()
+        }
+    }
+}
+
+/// A date in a form row: the label leading, the chips trailing, the picker under them.
+/// `from` is kept by moving the date: nothing before it can be chosen and stay.
+struct FormDatePicker: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Date
+    var from: Date? = nil
+    var components: DatePickerComponents = [.date, .hourAndMinute]
+
+    @State private var open: DatePart?
+
+    var body: some View {
+        VStack(spacing: Space.s) {
+            LabeledContent(title) {
+                DateChips(selection: $selection, components: components, open: $open)
+            }
+            DateChips.picker(for: open, selection: $selection)
+        }
+        .onChange(of: selection) { keepAfterFrom() }
+        .onChange(of: from) { keepAfterFrom() }
+    }
+
+    private func keepAfterFrom() {
+        if let from, selection < from { selection = from }
+    }
+}

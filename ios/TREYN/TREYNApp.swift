@@ -86,6 +86,9 @@ final class Archive {
     /// Nil until the server has said; the app asks only once it knows the answer is no.
     private(set) var aiConsent: AIConsentDTO?
     private(set) var importQuota: ImportQuotaDTO?
+    /// Trips that look like one — the way out and the way home, forwarded apart — waiting
+    /// on the person's yes or no. Empty when the server is older or could not say.
+    private(set) var mergeSuggestions: [MergeSuggestionDTO] = []
 
     /// Defaults to empty, not to sample data. A screen that renders invented journeys when
     /// the network is slow teaches the person to distrust everything else it shows.
@@ -122,6 +125,7 @@ final class Archive {
             awaitingConsent = []
             aiConsent = nil
             importQuota = nil
+            mergeSuggestions = []
             showingCopyFrom = nil
             lastLoadedAt = nil
             state = .idle
@@ -153,13 +157,19 @@ final class Archive {
             showingCopyFrom = nil
             lastLoadedAt = .now
             state = .ready
+            // A question, not part of the archive: if it cannot be asked now, it is asked
+            // at the next open, and the list on screen does not wait for it.
+            if let found = try? await appSession.client.mergeSuggestions() {
+                mergeSuggestions = found.items
+            }
             ArchiveCache.save(ArchiveSnapshot(
                 ownerId: userId, journeys: journeys, quota: importQuota, savedAt: .now,
             ))
             // What is pending follows what the server just said, in the background: a list
             // on screen should not wait for notifications to be rebuilt.
             let latest = journeys
-            Task { await TripNotifications.refresh(journeys: latest, using: appSession) }
+            let merges = mergeSuggestions
+            Task { await TripNotifications.refresh(journeys: latest, merges: merges, using: appSession) }
         } catch {
             // `async let` widens the typed throw to `any Error`, so the narrowing happens
             // here. Anything that is not one of ours is a bug, and says so rather than
@@ -294,8 +304,10 @@ final class Archive {
         )
     }
 
-    func confirm(_ job: ImportJobDTO, using appSession: AppSession) async -> String? {
-        let records = job.records.map(ConfirmRecord.init(from:))
+    func confirm(
+        _ job: ImportJobDTO, filling edits: [String: DraftEdit] = [:], using appSession: AppSession,
+    ) async -> String? {
+        let records = job.records.map { ConfirmRecord(from: $0, filling: edits[$0.id]) }
         guard !records.isEmpty else { return "There is nothing in this document to confirm." }
 
         do {
@@ -313,5 +325,43 @@ final class Archive {
             if error == .unauthorized { appSession.signOut(); return nil }
             return error.message
         }
+    }
+
+    /// "Don't add this": off the list at once, then the list and the allowance reloaded,
+    /// because a unit given back may be exactly what a held booking was waiting for.
+    func discard(_ job: ImportJobDTO, using appSession: AppSession) async -> String? {
+        do {
+            _ = try await appSession.client.discardImport(id: job.id)
+            pendingImports.removeAll { $0.id == job.id }
+            heldImports.removeAll { $0.id == job.id }
+            awaitingConsent.removeAll { $0.id == job.id }
+            await load(using: appSession, force: true)
+            return nil
+        } catch {
+            if error == .unauthorized { appSession.signOut(); return nil }
+            return error.message
+        }
+    }
+
+    // MARK: Same trip?
+
+    /// "Same trip": the second becomes part of the first, and the archive is fetched again
+    /// so the two cards become one.
+    func merge(_ suggestion: MergeSuggestionDTO, using appSession: AppSession) async -> String? {
+        do {
+            try await appSession.client.mergeJourneys(keep: suggestion.first.id, other: suggestion.second.id)
+            mergeSuggestions.removeAll { $0.id == suggestion.id }
+            await load(using: appSession, force: true)
+            return nil
+        } catch {
+            if error == .unauthorized { appSession.signOut(); return nil }
+            return error.message
+        }
+    }
+
+    /// "Keep apart": not asked again, here or on another phone.
+    func keepApart(_ suggestion: MergeSuggestionDTO, using appSession: AppSession) async {
+        mergeSuggestions.removeAll { $0.id == suggestion.id }
+        try? await appSession.client.keepJourneysApart(first: suggestion.first.id, second: suggestion.second.id)
     }
 }

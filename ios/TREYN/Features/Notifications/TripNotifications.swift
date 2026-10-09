@@ -2,9 +2,10 @@ import Foundation
 import UserNotifications
 
 /// The notifications TREYN sends: a note before each departure — flight, train, bus or
-/// ferry — a heads-up when an upcoming trip has a missing leg, and, the morning after a
-/// trip ends, a question: how was it? The first-run screen lists exactly these; anything
-/// added here is added there in the same change.
+/// ferry — a heads-up when an upcoming trip has a missing leg, the question whether two
+/// trips are really one, and, the morning after a trip ends, a question: how was it? The
+/// first-run screen lists exactly these; anything added here is added there in the same
+/// change.
 ///
 /// Scheduled on the phone from the archive, never pushed from a server: the trips and their
 /// times are already here, a notification the phone schedules itself still arrives on a
@@ -31,7 +32,9 @@ enum TripNotifications {
 
     /// Looks up the missing legs of trips still to come, then rebuilds. Without permission
     /// it does nothing and asks the server nothing.
-    static func refresh(journeys: [Journey], using appSession: AppSession, now: Date = .now) async {
+    static func refresh(
+        journeys: [Journey], merges: [MergeSuggestionDTO] = [], using appSession: AppSession, now: Date = .now,
+    ) async {
         guard await isAllowed() else { return }
         var gaps: [UUID: [GapDTO]] = [:]
         for journey in journeys where journey.start > now {
@@ -43,7 +46,32 @@ enum TripNotifications {
                 return
             }
         }
-        await reschedule(plan(journeys: journeys, gaps: gaps, now: now))
+        let asked = askedMerges
+        var planned = plan(journeys: journeys, gaps: gaps, now: now)
+        planned += plan(merges: merges.filter { !asked.contains($0.id) }, now: now)
+        await reschedule(planned.sorted { $0.date < $1.date })
+        askedMerges = asked.union(merges.map(\.id))
+    }
+
+    /// "Same trip?", once for each pair, a moment after the archive that found it opened.
+    /// Tapping it opens the first trip, where the question is asked in full.
+    static func plan(merges: [MergeSuggestionDTO], now: Date) -> [Planned] {
+        merges.map { pair in
+            Planned(
+                id: "\(prefix)merge.\(pair.id)",
+                date: now.addingTimeInterval(5),
+                title: String(localized: "Same trip?"),
+                body: String(localized: "\(pair.first.title) on \(Fmt.dayMonth(pair.first.startsAt)) and \(pair.second.title) on \(Fmt.dayMonth(pair.second.startsAt)) look like the way out and the way home. Tap to make them one trip."),
+                journeyId: UUID(uuidString: pair.first.id) ?? UUID(),
+            )
+        }
+    }
+
+    /// Pairs already asked about on this phone, so a question comes once rather than at
+    /// every open. The answer itself lives on the server.
+    private static var askedMerges: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "treyn.mergesAsked") ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: "treyn.mergesAsked") }
     }
 
     /// What should be pending for these journeys, soonest first. Pure, so it can be read

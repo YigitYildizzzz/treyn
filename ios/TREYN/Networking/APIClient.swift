@@ -201,6 +201,31 @@ nonisolated struct APIClient: Sendable {
         try await put("v1/journeys/\(journeyId)/review", body: body)
     }
 
+    /// "Don't add this": the booking leaves the waiting list. `refunded` says whether the
+    /// month's unit came back, which it does for a draft we could not finish reading.
+    func discardImport(id: String) async throws(APIError) -> DiscardImportResponse {
+        struct Empty: Encodable, Sendable {}
+        return try await postEncodable("v1/imports/\(id)/discard", body: Empty())
+    }
+
+    // MARK: Same trip?
+
+    func mergeSuggestions() async throws(APIError) -> MergeSuggestionsResponse {
+        try await get("v1/journeys/merges")
+    }
+
+    func mergeJourneys(keep: String, other: String) async throws(APIError) {
+        struct Body: Encodable, Sendable { let other: String }
+        struct Ack: Decodable { let merged: Bool }
+        let _: Ack = try await postEncodable("v1/journeys/\(keep)/merge", body: Body(other: other))
+    }
+
+    func keepJourneysApart(first: String, second: String) async throws(APIError) {
+        struct Body: Encodable, Sendable { let first: String; let second: String }
+        struct Ack: Decodable { let dismissed: Bool }
+        let _: Ack = try await postEncodable("v1/journeys/merges/dismiss", body: Body(first: first, second: second))
+    }
+
     func gaps(journeyId: String) async throws(APIError) -> GapsResponse {
         try await get("v1/journeys/\(journeyId)/gaps")
     }

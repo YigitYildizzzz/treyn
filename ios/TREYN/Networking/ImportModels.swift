@@ -166,26 +166,128 @@ nonisolated struct ConfirmRecord: Encodable, Sendable {
     let fareBrand: String?
     let aircraftRegistration: String?
     let roomType: String?
+    /// Times the document did not print and the person left as our estimate: filed with
+    /// low confidence and shown as "≈", never as the ticket's.
+    let lowConfidenceFields: [String]?
 
-    init(from draft: DraftRecordDTO) {
+    init(from draft: DraftRecordDTO, filling edit: DraftEdit? = nil) {
         kind = draft.kind
         mode = draft.mode
         originCity = draft.originCity
         originCode = draft.originCode
         destinationCity = draft.destinationCity
         destinationCode = draft.destinationCode
-        departureLocal = draft.departureLocal
-        arrivalLocal = draft.arrivalLocal
+        // What the document printed always wins; the person fills only what it left out.
+        departureLocal = draft.departureLocal ?? edit?.values["departure_local"]
+        arrivalLocal = draft.arrivalLocal ?? edit?.values["arrival_local"]
         property = draft.property
-        checkIn = draft.checkIn
-        checkOut = draft.checkOut
+        checkIn = draft.checkIn ?? edit?.values["check_in"]
+        checkOut = draft.checkOut ?? edit?.values["check_out"]
         carrier = draft.carrier
         serviceCode = draft.serviceCode
         cabinClass = draft.cabinClass
         fareBrand = draft.fareBrand
         aircraftRegistration = draft.aircraftRegistration
         roomType = draft.roomType
+        let estimated = (edit?.estimated ?? []).filter { edit?.values[$0] != nil }.sorted()
+        lowConfidenceFields = estimated.isEmpty ? nil : estimated
     }
+}
+
+/// What the person supplied on the review screen for a field the document left out: wall
+/// times as the ticket would print them ("2024-04-09T15:40", "2024-04-12"), and which of
+/// them are still our estimate because they were never touched.
+nonisolated struct DraftEdit: Sendable, Equatable {
+    var values: [String: String] = [:]
+    var estimated: Set<String> = []
+    /// Times with nothing to estimate from — both ends of a leg missing — which the person
+    /// has to set before the booking can be added.
+    var mustSet: Set<String> = []
+
+    /// What the review screen can fill. A missing city or hotel cannot be guessed, and the
+    /// booking waits until it is left out.
+    static let fillable: Set<String> = ["departure_local", "arrival_local", "check_in", "check_out"]
+
+    /// Ready to add: everything the document left out is filled, by the person or by an
+    /// estimate they can see.
+    static func isComplete(_ record: DraftRecordDTO, _ edit: DraftEdit?) -> Bool {
+        guard !record.missing.isEmpty else { return true }
+        guard let edit, record.missing.allSatisfy(fillable.contains) else { return false }
+        return edit.mustSet.isEmpty && record.missing.allSatisfy { edit.values[$0] != nil }
+    }
+
+    /// Our estimate for each time the document left out, from the time it did print: a
+    /// rough journey length by mode, or a night for a stay. With nothing to go on, the
+    /// person sets it.
+    static func estimating(_ record: DraftRecordDTO) -> DraftEdit {
+        var edit = DraftEdit()
+        let hours: Double = switch record.mode {
+        case "train": 3
+        case "bus": 4
+        case "ferry": 2
+        default: 2
+        }
+        let pairs: [(String, String?, String?, TimeInterval)] = record.isStay
+            ? [("check_in", record.checkIn, record.checkOut, -86_400), ("check_out", record.checkOut, record.checkIn, 86_400)]
+            : [("departure_local", record.departureLocal, record.arrivalLocal, -hours * 3600),
+               ("arrival_local", record.arrivalLocal, record.departureLocal, hours * 3600)]
+        for (field, own, other, offset) in pairs where own == nil && record.missing.contains(field) {
+            if let base = other.flatMap(date(from:)) {
+                edit.values[field] = string(from: base.addingTimeInterval(offset), dateOnly: record.isStay)
+                edit.estimated.insert(field)
+            } else {
+                edit.values[field] = string(from: .now, dateOnly: record.isStay)
+                edit.mustSet.insert(field)
+            }
+        }
+        return edit
+    }
+
+    /// Wall times have no zone. Read and written in UTC, and shown in UTC, so 07:15 on the
+    /// ticket is 07:15 on the screen wherever the phone is.
+    static let wallClock = TimeZone(secondsFromGMT: 0)!
+
+    static func date(from value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = wallClock
+        formatter.dateFormat = value.count > 10 ? "yyyy-MM-dd'T'HH:mm" : "yyyy-MM-dd"
+        return formatter.date(from: value)
+    }
+
+    static func string(from date: Date, dateOnly: Bool) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = wallClock
+        formatter.dateFormat = dateOnly ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm"
+        return formatter.string(from: date)
+    }
+}
+
+nonisolated struct DiscardImportResponse: Decodable, Sendable {
+    let id: String
+    let state: String
+    let refunded: Bool
+}
+
+/// Two trips that look like one: the way out and the way home.
+nonisolated struct MergeSuggestionDTO: Decodable, Sendable, Identifiable, Equatable {
+    struct End: Decodable, Sendable, Equatable {
+        let id: String
+        let title: String
+        let startsAt: Date
+        let endsAt: Date
+    }
+    let first: End
+    let second: End
+    /// Where the first ends and the second begins: "Bodrum".
+    let place: String
+
+    var id: String { "\(first.id)|\(second.id)" }
+}
+
+nonisolated struct MergeSuggestionsResponse: Decodable, Sendable {
+    let items: [MergeSuggestionDTO]
 }
 
 nonisolated struct ConfirmTotal: Encodable, Sendable {
@@ -240,6 +342,47 @@ nonisolated extension DraftRecordDTO {
         let from = originCode ?? originCity ?? "?"
         let to = destinationCode ?? destinationCity ?? "?"
         return "\(from) to \(to)"
+    }
+
+    /// A place as a person writes it. Airline emails print "ISTANBUL" and "MILAS/BODRUM";
+    /// the archive will say Istanbul and Bodrum once the places are resolved, and this
+    /// screen should not shout in the meantime.
+    static func readableName(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else { return nil }
+        guard value == value.uppercased(), value.contains(where: \.isLetter) else { return value }
+        return value.capitalized(with: Locale(identifier: "en_US_POSIX"))
+    }
+
+    var readableOrigin: String? { Self.readableName(originCity) }
+    var readableDestination: String? { Self.readableName(destinationCity) }
+
+    /// "Istanbul to Milas/Bodrum", or the hotel's name.
+    var readableHeadline: String {
+        if isStay { return property ?? readableDestination ?? readableOrigin ?? String(localized: "Stay") }
+        let from = readableOrigin ?? originCode ?? "?"
+        let to = readableDestination ?? destinationCode ?? "?"
+        return String(localized: "\(from) to \(to)")
+    }
+
+    /// What the document left out, said the way a person would.
+    var missingSentence: String? {
+        let names = missing.map(Self.readableField)
+        guard !names.isEmpty else { return nil }
+        return String(localized: "Not on the ticket: \(names.formatted(.list(type: .and)))")
+    }
+
+    static func readableField(_ field: String) -> String {
+        switch field {
+        case "departure_local": String(localized: "departure time")
+        case "arrival_local": String(localized: "arrival time")
+        case "origin_city", "origin_code": String(localized: "where it leaves from")
+        case "destination_city", "destination_code": String(localized: "where it arrives")
+        case "property": String(localized: "the hotel's name")
+        case "check_in": String(localized: "check-in date")
+        case "check_out": String(localized: "check-out date")
+        case "city": String(localized: "the city")
+        default: field.replacingOccurrences(of: "_", with: " ")
+        }
     }
 
     var subhead: String? {

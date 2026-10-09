@@ -15,9 +15,14 @@ struct ReviewDraftView: View {
 
     @State private var isConfirming = false
     @State private var errorMessage: String?
+    /// What the person filled in for times the document left out, by record.
+    @State private var edits: [String: DraftEdit] = [:]
+    @State private var askingToDiscard = false
+    @State private var isDiscarding = false
 
     private var canConfirm: Bool {
-        !isConfirming && !job.records.isEmpty && job.records.allSatisfy(\.isReady)
+        !isConfirming && !isDiscarding && !job.records.isEmpty
+            && job.records.allSatisfy { DraftEdit.isComplete($0, edits[$0.id]) }
     }
 
     var body: some View {
@@ -26,7 +31,7 @@ struct ReviewDraftView: View {
                 heading
 
                 ForEach(job.records) { record in
-                    DraftRecordCard(record: record)
+                    DraftRecordCard(record: record, edit: binding(for: record))
                 }
 
                 if job.records.isEmpty {
@@ -84,6 +89,31 @@ struct ReviewDraftView: View {
         .navigationTitle("Check this over")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.snappy(duration: 0.2), value: errorMessage)
+        .onAppear(perform: estimate)
+        .confirmationDialog(
+            "Don't add this booking?",
+            isPresented: $askingToDiscard,
+            titleVisibility: .visible,
+        ) {
+            Button("Don't add it", role: .destructive, action: discard)
+        } message: {
+            Text("It leaves the list for good. Nothing from it is kept in your archive.")
+        }
+    }
+
+    private func binding(for record: DraftRecordDTO) -> Binding<DraftEdit> {
+        Binding(
+            get: { edits[record.id] ?? DraftEdit() },
+            set: { edits[record.id] = $0 },
+        )
+    }
+
+    /// Our estimate for each time the document left out, ready to be corrected. Kept as an
+    /// estimate, "≈", for as long as nobody touches it.
+    private func estimate() {
+        for record in job.records where edits[record.id] == nil {
+            edits[record.id] = DraftEdit.estimating(record)
+        }
     }
 
     private var heading: some View {
@@ -120,6 +150,11 @@ struct ReviewDraftView: View {
             .opacity(canConfirm ? 1 : 0.45)
             .disabled(!canConfirm)
 
+            Button("Don't add this") { askingToDiscard = true }
+                .font(Type.callout)
+                .tint(Palette.alert)
+                .disabled(isConfirming || isDiscarding)
+
             // Editing and deleting a filed record are promised on the website and are
             // genuinely coming, but they are not built yet. Saying so here would be a
             // promise the next screen cannot keep, so this says what is true today.
@@ -130,11 +165,21 @@ struct ReviewDraftView: View {
         .padding(.top, Space.s)
     }
 
+    private func discard() {
+        isDiscarding = true
+        errorMessage = nil
+        Task {
+            let failure = await archive.discard(job, using: appSession)
+            isDiscarding = false
+            if let failure { errorMessage = failure } else { dismiss() }
+        }
+    }
+
     private func confirm() {
         isConfirming = true
         errorMessage = nil
         Task {
-            let failure = await archive.confirm(job, using: appSession)
+            let failure = await archive.confirm(job, filling: edits, using: appSession)
             isConfirming = false
             if let failure {
                 errorMessage = failure
@@ -148,6 +193,9 @@ struct ReviewDraftView: View {
 /// One record, with every field the document supplied and a mark on the ones we doubted.
 private struct DraftRecordCard: View {
     let record: DraftRecordDTO
+    @Binding var edit: DraftEdit
+    /// Which half of each missing time is being picked.
+    @State private var opened: [String: DatePart] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -155,7 +203,7 @@ private struct DraftRecordCard: View {
                 Image(systemName: record.isStay ? "bed.double.fill" : symbol)
                     .foregroundStyle(Palette.navy)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(record.headline)
+                    Text(record.readableHeadline)
                         .font(Type.bodyEmphasis)
                         .foregroundStyle(Palette.ink)
                     if let subhead = record.subhead, !subhead.isEmpty {
@@ -170,21 +218,17 @@ private struct DraftRecordCard: View {
 
             VStack(spacing: Space.s) {
                 if record.isStay {
-                    FieldRow(label: "Check in", value: record.checkIn,
-                             uncertain: record.uncertain.contains("check_in"))
-                    FieldRow(label: "Check out", value: record.checkOut,
-                             uncertain: record.uncertain.contains("check_out"))
-                    FieldRow(label: "Place", value: record.destinationCity ?? record.originCity,
+                    timeRow("Check in", field: "check_in", printed: record.checkIn)
+                    timeRow("Check out", field: "check_out", printed: record.checkOut)
+                    FieldRow(label: "Place", value: record.readableDestination ?? record.readableOrigin,
                              uncertain: record.uncertain.contains("destination_city"))
                 } else {
-                    FieldRow(label: "From", value: record.originCity,
+                    FieldRow(label: "From", value: record.readableOrigin,
                              uncertain: record.uncertain.contains("origin_city"))
-                    FieldRow(label: "To", value: record.destinationCity,
+                    FieldRow(label: "To", value: record.readableDestination,
                              uncertain: record.uncertain.contains("destination_city"))
-                    FieldRow(label: "Departs", value: record.readableDeparture,
-                             uncertain: record.uncertain.contains("departure_local"))
-                    FieldRow(label: "Arrives", value: record.readableArrival,
-                             uncertain: record.uncertain.contains("arrival_local"))
+                    timeRow("Departs", field: "departure_local", printed: record.readableDeparture)
+                    timeRow("Arrives", field: "arrival_local", printed: record.readableArrival)
                 }
             }
 
@@ -198,10 +242,15 @@ private struct DraftRecordCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if !record.missing.isEmpty {
-                Text("Missing: \(record.missing.joined(separator: ", "))")
-                    .font(Type.caption)
-                    .foregroundStyle(Palette.alert)
+            if let missing = record.missingSentence {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(missing)
+                        .foregroundStyle(Palette.unverified)
+                    Text(missingHelp)
+                        .foregroundStyle(Palette.inkSecondary)
+                }
+                .font(Type.caption)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(Space.l)
@@ -216,6 +265,60 @@ private struct DraftRecordCard: View {
         )
     }
 
+    private var missingHelp: LocalizedStringKey {
+        if !record.missing.allSatisfy(DraftEdit.fillable.contains) {
+            return "This one can't be added as it is. You can leave it out."
+        }
+        if !edit.mustSet.isEmpty {
+            return "Set it from your ticket to add this booking."
+        }
+        return "We put in an estimate (≈). Set it from your ticket if you know it."
+    }
+
+    /// A time as the document printed it, or — when it printed none — a picker holding our
+    /// estimate, in the ticket's own wall time.
+    @ViewBuilder
+    private func timeRow(_ label: LocalizedStringKey, field: String, printed: String?) -> some View {
+        if record.missing.contains(field) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(alignment: .center, spacing: Space.m) {
+                    Text(label)
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkTertiary)
+                        .frame(width: 74, alignment: .leading)
+                    DateChips(
+                        selection: wallTime(field),
+                        components: record.isStay ? [.date] : [.date, .hourAndMinute],
+                        open: Binding(get: { opened[field] }, set: { opened[field] = $0 }),
+                    )
+                    if edit.estimated.contains(field) {
+                        Text("≈")
+                            .font(Type.bodyEmphasis)
+                            .foregroundStyle(Palette.unverified)
+                            .accessibilityLabel("Estimate")
+                    }
+                    Spacer(minLength: 0)
+                }
+                DateChips.picker(for: opened[field], selection: wallTime(field))
+            }
+            // The ticket's own wall time: no zone, so nothing moves it.
+            .environment(\.timeZone, DraftEdit.wallClock)
+        } else {
+            FieldRow(label: label, value: printed, uncertain: record.uncertain.contains(field))
+        }
+    }
+
+    private func wallTime(_ field: String) -> Binding<Date> {
+        Binding(
+            get: { edit.values[field].flatMap(DraftEdit.date(from:)) ?? .now },
+            set: { date in
+                edit.values[field] = DraftEdit.string(from: date, dateOnly: record.isStay)
+                edit.estimated.remove(field)
+                edit.mustSet.remove(field)
+            },
+        )
+    }
+
     private var symbol: String {
         switch record.mode {
         case "train": "tram.fill"
@@ -227,7 +330,7 @@ private struct DraftRecordCard: View {
 }
 
 private struct FieldRow: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String?
     let uncertain: Bool
 

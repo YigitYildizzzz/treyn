@@ -23,9 +23,15 @@ struct NameForm: View {
     @State private var saving = false
     @State private var message: String?
     @State private var agreed = false
+    /// The invitation a friend sent, if there is one. Asked here because it only counts
+    /// before the first trip is archived, and this is the one screen everybody passes
+    /// before that.
+    @State private var showingInvite = false
+    @State private var invite = ""
+    @State private var inviteAdded = false
     @FocusState private var focus: Field?
 
-    private enum Field { case first, last }
+    private enum Field { case first, last, invite }
 
     private var name: String {
         [first, last]
@@ -50,6 +56,7 @@ struct NameForm: View {
                 .onSubmit { Task { await save() } }
 
             if requireTerms { termsTick }
+            if requireTerms { inviteField }
 
             if let message {
                 Text(message)
@@ -110,6 +117,32 @@ struct NameForm: View {
         }
     }
 
+    @ViewBuilder
+    private var inviteField: some View {
+        if showingInvite {
+            TextField("", text: $invite, prompt: Text("Invite code").foregroundStyle(Palette.inkTertiary))
+                .textFieldStyle(.plain)
+                .font(Type.body.monospaced())
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .focused($focus, equals: .invite)
+                .padding(Space.m)
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                        .stroke(Palette.rule, lineWidth: 1)
+                )
+                .disabled(inviteAdded)
+        } else {
+            Button("Got an invite code?") {
+                showingInvite = true
+                focus = .invite
+            }
+            .font(Type.callout)
+            .tint(Palette.navy)
+        }
+    }
+
     private func field(
         _ title: LocalizedStringKey,
         text: Binding<String>,
@@ -142,6 +175,17 @@ struct NameForm: View {
             if requireTerms, appSession.session?.termsAccepted != true {
                 try await appSession.client.acceptTerms()
                 appSession.markTermsAccepted()
+            }
+            // Before the name: a code that is refused is said here, where it can be fixed
+            // or cleared, rather than lost behind the next screen.
+            let code = invite.filter { !$0.isWhitespace }.uppercased()
+            if requireTerms, !code.isEmpty, !inviteAdded {
+                let result = try await appSession.client.claimInvite(code: code)
+                guard result.attached || result.reason == "already_referred" else {
+                    message = result.refusal
+                    return
+                }
+                inviteAdded = true
             }
             let saved = try await appSession.client.setDisplayName(name)
             appSession.updateDisplayName(saved.displayName)

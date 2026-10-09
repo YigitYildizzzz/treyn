@@ -38,6 +38,8 @@ struct ManualRecordView: View {
     @State private var arrival: Date
     @State private var timesApproximate = false
     @State private var carrier = ""
+    /// A flight's airline typed by hand because it is not on the list.
+    @State private var carrierIsOther = false
     @State private var serviceCode = ""
     @State private var cabin: CabinClass?
 
@@ -155,8 +157,8 @@ struct ManualRecordView: View {
         }
 
         Section {
-            DatePicker("Departs", selection: $departure)
-            DatePicker("Arrives", selection: $arrival)
+            FormDatePicker(title: "Departs", selection: $departure)
+            FormDatePicker(title: "Arrives", selection: $arrival)
             Toggle("I don't remember the times", isOn: $timesApproximate)
         } header: {
             Text("When")
@@ -165,8 +167,27 @@ struct ManualRecordView: View {
         }
 
         Section("Details, if you know them") {
-            TextField(kind == .flight ? "Airline" : "Operator", text: $carrier)
-                .textInputAutocapitalization(.words)
+            if kind == .flight {
+                NavigationLink {
+                    AirlinePicker(selection: $carrier, isOther: $carrierIsOther) { airline in
+                        // The flight number starts with the airline's code; filled only
+                        // while it is empty, never over what somebody typed.
+                        if serviceCode.isEmpty { serviceCode = airline.code }
+                    }
+                } label: {
+                    LabeledContent("Airline") {
+                        Text(carrierIsOther ? String(localized: "Other") : (carrier.isEmpty ? String(localized: "Choose") : carrier))
+                            .foregroundStyle(carrier.isEmpty && !carrierIsOther ? Palette.inkTertiary : Palette.ink)
+                    }
+                }
+                if carrierIsOther {
+                    TextField("Airline name", text: $carrier)
+                        .textInputAutocapitalization(.words)
+                }
+            } else {
+                TextField("Operator", text: $carrier)
+                    .textInputAutocapitalization(.words)
+            }
             TextField(serviceLabel, text: $serviceCode)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -209,8 +230,8 @@ struct ManualRecordView: View {
         }
 
         Section("When") {
-            DatePicker("Check-in", selection: $checkIn, displayedComponents: .date)
-            DatePicker("Check-out", selection: $checkOut, in: checkIn..., displayedComponents: .date)
+            FormDatePicker(title: "Check-in", selection: $checkIn, components: .date)
+            FormDatePicker(title: "Check-out", selection: $checkOut, from: checkIn, components: .date)
         }
 
         Section("Details, if you know them") {

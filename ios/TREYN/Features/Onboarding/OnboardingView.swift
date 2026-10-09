@@ -126,7 +126,7 @@ struct OnboardingView: View {
                 permission(
                     symbol: "bell",
                     title: "Notifications",
-                    text: "A note before each departure — flight, train, bus or ferry — a heads-up when an upcoming trip has a missing leg, say you land in Rome and the hotel is in Florence, and, once you are back, a question: how was it? Nothing else, and never marketing.",
+                    text: "A note before each departure — flight, train, bus or ferry — a heads-up when an upcoming trip has a missing leg, say you land in Rome and the hotel is in Florence, a check when the way out and the way home were filed as two trips, and, once you are back, a question: how was it? Nothing else, and never marketing.",
                 ) {
                     switch notifications {
                     case .authorized, .provisional, .ephemeral:

@@ -17,10 +17,10 @@ struct JourneysView: View {
     /// which is about uncertain fields in records already filed.
     private var pendingImportsBanner: some View {
         let count = archive.pendingImports.count
+        // To the list of them, never straight to the first: a first draft that cannot be
+        // finished used to stand in front of every other one.
         return NavigationLink {
-            if let first = archive.pendingImports.first {
-                ReviewDraftView(job: first)
-            }
+            PendingImportsView()
         } label: {
             HStack(spacing: Space.m) {
                 Image(systemName: "tray.full.fill")
@@ -334,6 +334,17 @@ struct JourneysView: View {
                             .padding(.horizontal, Space.gutter)
                     }
 
+                    // Every trip after the next one. Only the next was ever drawn, so a
+                    // second booked trip was in the count above and nowhere on screen.
+                    if archive.upcoming.count > 1 {
+                        laterSection
+                    }
+
+                    ForEach(archive.mergeSuggestions) { suggestion in
+                        MergeSuggestionCard(suggestion: suggestion)
+                            .padding(.horizontal, Space.gutter)
+                    }
+
                     if !archive.pendingImports.isEmpty {
                         pendingImportsBanner
                             .padding(.horizontal, Space.gutter)
@@ -430,6 +441,23 @@ struct JourneysView: View {
     }
 
     // MARK: Past
+
+    private var laterSection: some View {
+        let later = Array(archive.upcoming.dropFirst())
+        return VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: "Later", trailing: later.count == 1 ? "1 journey" : "\(later.count) journeys")
+                .padding(.horizontal, Space.gutter)
+            VStack(spacing: Space.m) {
+                ForEach(later) { journey in
+                    NavigationLink(value: journey) {
+                        PastJourneyRow(journey: journey)
+                    }
+                    .buttonStyle(Pressable(scale: 0.985))
+                }
+            }
+            .padding(.horizontal, Space.gutter)
+        }
+    }
 
     private var pastSection: some View {
         VStack(alignment: .leading, spacing: Space.l) {
@@ -591,7 +619,12 @@ struct PastJourneyRow: View {
             RouteSummary(journey: journey)
 
             HStack(spacing: Space.s) {
-                EvidenceChip(level: journey.evidence)
+                // Only the exception: a trip added by hand, which earns no status. A
+                // "Documented" on every card was noise; how each record is backed is one
+                // tap away, on the trip.
+                if journey.evidence == .selfReported {
+                    EvidenceChip(level: journey.evidence)
+                }
                 if journey.nights > 0 {
                     Text("\(journey.nights) nights")
                         .font(Type.caption)

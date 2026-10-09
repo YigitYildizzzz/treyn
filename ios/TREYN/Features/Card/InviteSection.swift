@@ -178,20 +178,10 @@ struct InviteSection: View {
             if result.attached {
                 claimed = true
             } else {
-                claimMessage = claimRefusal(result.reason)
+                claimMessage = result.refusal
             }
         } catch {
             claimMessage = error.message
-        }
-    }
-
-    private func claimRefusal(_ reason: String?) -> String {
-        switch reason {
-        case "unknown_code": "That code doesn't match anybody's invitation. Check it and try again."
-        case "self_referral": "That's your own code. It's for the friends you invite."
-        case "already_travelling": "Codes can only be added before your first trip is archived."
-        case "already_referred": "You've already added an invitation."
-        default: "That didn't work. Try again in a moment."
         }
     }
 

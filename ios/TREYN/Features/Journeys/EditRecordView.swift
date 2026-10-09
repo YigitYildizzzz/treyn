@@ -119,7 +119,7 @@ struct EditRecordView: View {
                 .autocorrectionDisabled()
             // Local to where it departs, and labelled so nobody reads it as their own
             // clock. The zone itself follows the place and is not edited directly.
-            DatePicker("Departs", selection: $draft.departure)
+            FormDatePicker(title: "Departs", selection: $draft.departure)
                 .environment(\.timeZone, zone(originalDepartureZone))
         }
 
@@ -129,7 +129,7 @@ struct EditRecordView: View {
             TextField("Code (optional)", text: $draft.destinationCode)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
-            DatePicker("Arrives", selection: $draft.arrival)
+            FormDatePicker(title: "Arrives", selection: $draft.arrival)
                 .environment(\.timeZone, zone(originalArrivalZone))
         }
 
@@ -169,8 +169,8 @@ struct EditRecordView: View {
         }
 
         Section("Dates") {
-            DatePicker("Check in", selection: $draft.checkIn, displayedComponents: .date)
-            DatePicker("Check out", selection: $draft.checkOut, displayedComponents: .date)
+            FormDatePicker(title: "Check in", selection: $draft.checkIn, components: .date)
+            FormDatePicker(title: "Check out", selection: $draft.checkOut, components: .date)
         }
 
         Section("Room") {

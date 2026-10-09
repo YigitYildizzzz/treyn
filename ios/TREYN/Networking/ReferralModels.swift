@@ -43,4 +43,15 @@ nonisolated struct ClaimInviteBody: Encodable, Sendable {
 nonisolated struct ClaimInviteResponse: Decodable, Sendable {
     let attached: Bool
     let reason: String?
+
+    /// Why a code was not added, as something the person can act on.
+    var refusal: String {
+        switch reason {
+        case "unknown_code": String(localized: "That code doesn't match anybody's invitation. Check it and try again.")
+        case "self_referral": String(localized: "That's your own code. It's for the friends you invite.")
+        case "already_travelling": String(localized: "Codes can only be added before your first trip is archived.")
+        case "already_referred": String(localized: "You've already added an invitation.")
+        default: String(localized: "That didn't work. Try again in a moment.")
+        }
+    }
 }

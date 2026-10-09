@@ -31,10 +31,12 @@ struct JourneyDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xl) {
                 header
-                // A trip that is over opens on how it was: that is where the
-                // morning-after notification lands, and the answer reads like a diary
-                // heading over the itinerary.
-                if !live.isUpcoming { ReviewSection(journey: live) }
+                // Where "Same trip?" lands: the question, next to the trip it is about.
+                ForEach(archive.mergeSuggestions.filter {
+                    $0.first.id == live.id.uuidString.lowercased() || $0.second.id == live.id.uuidString.lowercased()
+                }) { suggestion in
+                    MergeSuggestionCard(suggestion: suggestion)
+                }
                 // A trip still to come with a leg missing: that is the first thing to sort
                 // out, so it goes above the itinerary, where "Forgot a leg?" lands.
                 if live.isUpcoming, !gaps.isEmpty { GapSection(journey: live, gaps: gaps, reload: loadGaps) }
@@ -46,6 +48,9 @@ struct JourneyDetailView: View {
                 cost
                 provenance
                 sharing
+                // At the very end, after the itinerary it looks back on: testers wanted the
+                // trip itself first, and the question reads as a last word on it.
+                if !live.isUpcoming { ReviewSection(journey: live) }
             }
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.xxxl)
