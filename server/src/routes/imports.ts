@@ -143,6 +143,13 @@ const ConfirmImport = z.object({
         fareBrand: z.string().max(80).nullable().optional(),
         aircraftRegistration: z.string().max(16).nullable().optional(),
         roomType: z.string().max(120).nullable().optional(),
+        // A time the document did not print and the person did not know, kept as the
+        // estimate it is: stored with low confidence, shown as "≈", never passed off as
+        // the ticket's. Only times: everything else on this screen is the person's word.
+        lowConfidenceFields: z
+          .array(z.enum(["departure_local", "arrival_local", "check_in", "check_out"]))
+          .max(4)
+          .optional(),
       }),
     )
     .min(1),
@@ -206,6 +213,72 @@ imports.post("/:id/confirm", async (c) => {
   });
 
   return c.json({ id, state: "confirmed", replayed: false });
+});
+
+/**
+ * "Don't add this": a booking the person does not want, taken off the list for good.
+ *
+ * Without it a draft that could not be completed — a ticket with no arrival time, a
+ * newsletter read as a booking — sat at the top of the archive forever, and on a small
+ * allowance it was one of the few the month had.
+ *
+ * The unit it cost comes back when the draft was one we could not finish reading: a
+ * record missing something it needs is our failure, and failed reading never counts. A
+ * complete draft turned down is a choice, and the reading it took was done.
+ */
+imports.post("/:id/discard", async (c) => {
+  const user = currentUser(c);
+  const id = c.req.param("id");
+
+  const outcome = await transaction(async (tx) => {
+    const job = await tx.queryOne<{
+      state: string;
+      quota_charged: boolean;
+      quota_period: string | null;
+      account_id: string;
+      draft: { records?: Array<{ missingRequiredFields?: string[] }> } | null;
+    }>(
+      `SELECT state, quota_charged, quota_period, draft,
+              COALESCE(quota_account_id, user_id) AS account_id
+         FROM import_jobs
+        WHERE id = $1 AND user_id = $2
+        FOR UPDATE`,
+      [id, user.id],
+    );
+    if (!job) return null;
+    if (job.state === "rejected") return { state: job.state, refunded: false, replayed: true };
+    // Only what is still waiting on the person. A confirmed booking is in the archive and
+    // is removed from there; one being read right now finishes first.
+    if (!["draft_ready", "held", "awaiting_consent", "failed"].includes(job.state)) {
+      return { state: job.state, refunded: false, conflict: true };
+    }
+
+    const unfinished = (job.draft?.records ?? []).length === 0 ||
+      (job.draft?.records ?? []).some((r) => (r.missingRequiredFields ?? []).length > 0);
+    const refund = job.state === "draft_ready" && job.quota_charged && unfinished;
+
+    await tx.query(
+      `UPDATE import_jobs
+          SET state = 'rejected', updated_at = now(),
+              quota_charged = quota_charged AND NOT $2
+        WHERE id = $1`,
+      [id, refund],
+    );
+    if (refund && job.quota_period) {
+      await tx.query(
+        `UPDATE quota_usage SET used = greatest(used - 1, 0)
+          WHERE user_id = $1 AND period_start = $2`,
+        [job.account_id, job.quota_period],
+      );
+    }
+    return { state: "rejected", refunded: refund, replayed: false };
+  });
+
+  if (!outcome) return c.json({ error: "not_found" }, 404);
+  if ("conflict" in outcome) return c.json({ error: "not_discardable", state: outcome.state }, 409);
+  // A unit given back may be exactly what a held booking was waiting for.
+  if (outcome.refunded) await releaseHeldImports(user.id);
+  return c.json({ id, ...outcome });
 });
 
 imports.get("/", async (c) => {
