@@ -8,6 +8,7 @@ import { spendByJourney } from "../domain/spending.ts";
 import { query, queryOne } from "../db.ts";
 import { currentUser, requireAuth } from "../auth.ts";
 import { analyseTimeline, type TimelineItem } from "../domain/gaps.ts";
+import { dismissSuggestion, mergeJourneys, mergeSuggestions } from "../domain/trip-merge.ts";
 import { weakestEvidence, type EvidenceLevel } from "../domain/model.ts";
 
 export const journeys = new Hono();
@@ -76,6 +77,37 @@ journeys.get("/", async (c) => {
   });
 
   return c.json({ items });
+});
+
+/**
+ * Trips that look like one: the way out and the way home, filed apart. Before "/:id",
+ * which would otherwise take "merges" for a journey's id.
+ */
+journeys.get("/merges", async (c) => {
+  const user = currentUser(c);
+  return c.json({ items: await mergeSuggestions(user.id) });
+});
+
+const MergePair = z.object({ first: z.string().uuid(), second: z.string().uuid() });
+
+/** "Keep apart": not asked again. */
+journeys.post("/merges/dismiss", async (c) => {
+  const user = currentUser(c);
+  const body = MergePair.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+  await dismissSuggestion(user.id, body.data.first, body.data.second);
+  return c.json({ dismissed: true });
+});
+
+/** "Same trip": the other journey becomes part of this one. */
+journeys.post("/:id/merge", async (c) => {
+  const user = currentUser(c);
+  const id = z.string().uuid().safeParse(c.req.param("id"));
+  const body = z.object({ other: z.string().uuid() }).safeParse(await c.req.json().catch(() => null));
+  if (!id.success || !body.success) return c.json({ error: "invalid_request" }, 400);
+  const merged = await transaction((tx) => mergeJourneys(tx, user.id, id.data, body.data.other));
+  if (!merged) return c.json({ error: "not_found" }, 404);
+  return c.json({ id: id.data, merged: true });
 });
 
 journeys.get("/:id", async (c) => {
