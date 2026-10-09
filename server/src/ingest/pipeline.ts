@@ -136,9 +136,11 @@ export async function materialise(
     },
   });
 
-  // A trip that just grew a leg is no longer described by its old name. Istanbul to
-  // Edinburgh, plus a bus on to Glasgow, is a trip to Edinburgh and Glasgow.
-  if (joined) await retitleJourney(tx, journeyId);
+  // A trip that just grew a leg is no longer described by its old name: Istanbul to
+  // Edinburgh, plus a bus on to Glasgow, is a trip to Edinburgh and Glasgow. A new trip is
+  // named again too, now from its stored places: the document's "ISTANBUL" and
+  // "MILAS/BODRUM" are how a ticket prints them, "Istanbul – Bodrum" is how they read.
+  await retitleJourney(tx, journeyId);
 
   return { journeyId, joinedExistingJourney: joined, segmentIds, stayIds, duplicates, upgraded, skipped };
 }
@@ -271,8 +273,11 @@ export function titleFor(
 /**
  * A name for the trip when the user did not give one.
  *
- * Named after where they went, not where they started — "Paris and Amsterdam" is what the
- * trip was; "Istanbul to Istanbul" is technically true and useless.
+ * From where it set out to where it went: "Istanbul – Antalya", "Istanbul – Rome and
+ * Florence". The destinations carry the name — "Istanbul to Istanbul" is technically true
+ * and useless — but the start is part of how people remember a trip, and testers asked
+ * for it back the day it went missing. A trip with no leg to set out from, a hotel on its
+ * own, is just where it was.
  */
 export function deriveTitle(records: readonly ConfirmedRecord[]): string {
   // Home is where the first leg departs from, not the first place it lands. Comparing
@@ -288,10 +293,12 @@ export function deriveTitle(records: readonly ConfirmedRecord[]): string {
     if (!destinations.includes(city)) destinations.push(city);
   }
 
-  if (destinations.length === 0) return "Untitled journey";
-  if (destinations.length === 1) return destinations[0]!;
-  if (destinations.length === 2) return `${destinations[0]} and ${destinations[1]}`;
-  return `${destinations[0]} and ${destinations.length - 1} more`;
+  const went = destinations.length === 0 ? null
+    : destinations.length === 1 ? destinations[0]!
+    : destinations.length === 2 ? `${destinations[0]} and ${destinations[1]}`
+    : `${destinations[0]} and ${destinations.length - 1} more`;
+  if (!went) return home ?? "Untitled journey";
+  return home ? `${home} – ${went}` : went;
 }
 
 /**

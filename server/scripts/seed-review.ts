@@ -113,7 +113,8 @@ export async function seedReviewAccount(): Promise<"not_configured" | "already_s
         importJobId: null,
         source: "forwarded_email",
         records: trip.records,
-        journeyTitle: trip.title,
+        // Named the way every other trip is, "Istanbul – Lisbon", rather than by hand:
+        // the reviewer should see the archive a traveller would.
       });
       if (result.skipped.length > 0) {
         throw new Error(`demo trip ${trip.title} lost records: ${result.skipped.map((s) => s.reason).join("; ")}`);

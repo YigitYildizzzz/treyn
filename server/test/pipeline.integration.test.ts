@@ -241,14 +241,14 @@ test("a city outside the gazetteer is stored unlocated, never at 0,0", options, 
   assert.equal(place!.longitude, null);
 });
 
-test("deriveTitle names the trip after where it went", () => {
+test("deriveTitle names the trip from where it set out to where it went", () => {
   assert.equal(
     deriveTitle([
       { kind: "segment", mode: "flight", originCity: "Istanbul", destinationCity: "Paris" },
       { kind: "segment", mode: "train", originCity: "Paris", destinationCity: "Amsterdam" },
       { kind: "segment", mode: "flight", originCity: "Amsterdam", destinationCity: "Istanbul" },
     ] as never),
-    "Paris and Amsterdam",
+    "Istanbul – Paris and Amsterdam",
     "the leg home is not a destination",
   );
 
@@ -256,7 +256,12 @@ test("deriveTitle names the trip after where it went", () => {
     deriveTitle([
       { kind: "segment", mode: "flight", originCity: "Istanbul", destinationCity: "Lisbon" },
     ] as never),
+    "Istanbul – Lisbon",
+  );
+  assert.equal(
+    deriveTitle([{ kind: "stay", mode: "stay", destinationCity: "Lisbon" }] as never),
     "Lisbon",
+    "a hotel on its own has no start",
   );
   assert.equal(deriveTitle([]), "Untitled journey");
 });

@@ -231,7 +231,7 @@ async function titleOf(journeyId: string): Promise<string> {
 test("a round trip keeps the name of where it went", options, async () => {
   // Istanbul to Rome, the train to Florence and back, then home. The repair once took the
   // alphabetically first departure city, Florence, for home, and every boot renamed this
-  // "Istanbul and Rome".
+  // "Istanbul and Rome": Istanbul as a destination, Florence gone.
   const trip = await file([
     {
       kind: "segment", mode: "flight",
@@ -256,10 +256,10 @@ test("a round trip keeps the name of where it went", options, async () => {
       departureLocal: "2025-08-13T13:35", arrivalLocal: "2025-08-13T17:05",
     },
   ]);
-  assert.equal(await titleOf(trip), "Rome and Florence");
+  assert.equal(await titleOf(trip), "Istanbul – Rome and Florence");
 
   await relocatePlaces();
-  assert.equal(await titleOf(trip), "Rome and Florence");
+  assert.equal(await titleOf(trip), "Istanbul – Rome and Florence");
 });
 
 test("a trip of only a hotel keeps the hotel's city", options, async () => {
