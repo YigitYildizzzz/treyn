@@ -244,6 +244,16 @@ function knownCity(name: string): KnownPlace | undefined {
   const named = BY_NAME.get(whole) ?? BY_CITY.get(whole);
   if (named) return named;
 
+  // "MILAS/BODRUM": an airport two towns share, printed the way the airline names it.
+  // Each half is a whole name, so each is looked up whole — the names people fly to first,
+  // then any city — and the shortening below is never tried on a half.
+  if (name.includes("/")) {
+    const halves = name.split("/").map(normalise).filter((half) => half.length >= 3);
+    const shared = halves.map((half) => BY_NAME.get(half)).find(Boolean)
+      ?? halves.map((half) => BY_CITY.get(half)).find(Boolean);
+    if (shared) return shared;
+  }
+
   const words = name.split(/[\s,./()-]+/).filter(Boolean);
   for (let length = words.length - 1; length >= 1; length--) {
     const prefix = normalise(words.slice(0, length).join(" "));

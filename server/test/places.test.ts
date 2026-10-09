@@ -68,3 +68,10 @@ test("places are called what the city is called, not the town the airport is in"
 test("every city in the name table is an airport the gazetteer has", () => {
   for (const [code] of CITY_NAMES) assert.ok(CITY_DISPLAY.has(code), `${code} is not in the gazetteer`);
 });
+
+test("an airport two towns share is found by either name, as the airline prints it", () => {
+  const at = (city: string) => resolvePlace({ city, code: null });
+  // How a Turkish Airlines email names Bodrum's airport, with no code beside it.
+  assert.deepEqual([at("MILAS/BODRUM")?.city, at("MILAS/BODRUM")?.code], ["Bodrum", "BJV"]);
+  assert.equal(at("Milas/Bodrum")?.timezone, "Europe/Istanbul");
+});
