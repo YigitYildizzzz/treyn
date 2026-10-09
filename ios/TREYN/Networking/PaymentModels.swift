@@ -90,7 +90,7 @@ nonisolated enum Money {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = currency.uppercased()
-        formatter.locale = .autoupdatingCurrent
+        formatter.locale = Fmt.appLocale
         formatter.maximumFractionDigits = exponent(for: currency)
         formatter.minimumFractionDigits = 0
         return formatter.string(from: NSDecimalNumber(decimal: major(minor, currency)))

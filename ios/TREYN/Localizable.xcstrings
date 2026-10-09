@@ -1,1645 +1,398 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "": {
-      "shouldTranslate": false
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
     },
-    "%@ → %@": {
-      "shouldTranslate": false
+    "%@ → %@" : {
+      "shouldTranslate" : false
     },
-    "%@: %lld journeys": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@: %lld journey"
+    "%@: %lld journeys" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld journey"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@: %lld journeys"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld journeys"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: %lld yolculuk"
-          }
         }
       }
     },
-    "%@: %lld records": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@: %lld record"
+    "%@: %lld records" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld record"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@: %lld records"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld records"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: %lld kayıt"
-          }
         }
       }
     },
-    "%lld": {
-      "shouldTranslate": false
+    "%lld" : {
+      "shouldTranslate" : false
     },
-    "%lld fields need your confirmation": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld field needs your confirmation"
+    "%lld fields need your confirmation" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld field needs your confirmation"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld fields need your confirmation"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fields need your confirmation"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld alan onayını bekliyor"
-          }
         }
       }
     },
-    "%lld fields we are unsure about": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld field we are unsure about"
+    "%lld fields we are unsure about" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld field we are unsure about"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld fields we are unsure about"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fields we are unsure about"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld alandan emin değiliz"
-          }
         }
       }
     },
-    "%lld journeys": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld journey"
+    "%lld journeys" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld journey"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld journeys"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld journeys"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld yolculuk"
-          }
         }
       }
     },
-    "%lld journeys · originals deleted after 30 days": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld journey · originals deleted after 30 days"
+    "%lld journeys · originals deleted after 30 days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld journey · originals deleted after 30 days"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld journeys · originals deleted after 30 days"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld journeys · originals deleted after 30 days"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld yolculuk · orijinaller 30 gün sonra silinir"
-          }
         }
       }
     },
-    "%lld nights": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld night"
+    "%lld nights" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld night"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld nights"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nights"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld gece"
-          }
         }
       }
     },
-    "%lld of %lld": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld / %lld"
-          }
-        }
-      }
-    },
-    "%lld qualifying journeys": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld qualifying journey"
+    "%lld of %lld" : {},
+    "%lld qualifying journeys" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld qualifying journey"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld qualifying journeys"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld qualifying journeys"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld uygun yolculuk"
-          }
         }
       }
     },
-    "%lld records": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld record"
+    "%lld records" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld record"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld records"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld records"
                 }
               }
             }
           }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld kayıt"
-          }
         }
       }
     },
-    "%lld to check": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld alan kontrol"
-          }
-        }
-      }
-    },
-    "A booking document isn't proof the journey happened. Your records keep that distinction.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezervasyon belgesi, o yolculuğun gerçekleştiğinin kanıtı değildir. Kayıtların bu ayrımı korur."
-          }
-        }
-      }
-    },
-    "Account": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesap"
-          }
-        }
-      }
-    },
-    "Add a record": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıt ekle"
-          }
-        }
-      }
-    },
-    "Add anyway": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yine de ekle"
-          }
-        }
-      }
-    },
-    "Add it to your archive. You can edit or delete it at any time.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşivine ekleyebilirsin. İstediğin zaman düzenleyebilir veya silebilirsin."
-          }
-        }
-      }
-    },
-    "Add manually": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle ekle"
-          }
-        }
-      }
-    },
-    "Add to Apple Wallet": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Wallet'a ekle"
-          }
-        }
-      }
-    },
-    "Add to archive": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşive ekle"
-          }
-        }
-      }
-    },
-    "Added manually": {
-      "comment": "Where a record came from",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle eklendi"
-          }
-        }
-      }
-    },
-    "Anyone with the link": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlantısı olan herkes"
-          }
-        }
-      }
-    },
-    "Arrived late": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gecikmeli geldi"
-          }
-        }
-      }
-    },
-    "Arrives": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varış"
-          }
-        }
-      }
-    },
-    "Atlas": {
-      "shouldTranslate": false
-    },
-    "Automatic documents": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otomatik belge"
-          }
-        }
-      }
-    },
-    "Balance you can spend on specific offers": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belirli avantajlarda harcayabildiğin bakiye"
-          }
-        }
-      }
-    },
-    "Booking.com": {
-      "shouldTranslate": false
-    },
-    "Bus": {
-      "comment": "Transport mode",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otobüs"
-          }
-        }
-      }
-    },
-    "By mode": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ulaşım türüne göre"
-          }
-        }
-      }
-    },
-    "By year": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yıllara göre"
-          }
-        }
-      }
-    },
-    "Cancel": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vazgeç"
-          }
-        }
-      }
-    },
-    "Card": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kart"
-          }
-        }
-      }
-    },
-    "Check": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontrol et"
-          }
-        }
-      }
-    },
-    "Check the draft": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taslağı kontrol et"
-          }
-        }
-      }
-    },
-    "Close": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kapat"
-          }
-        }
-      }
-    },
-    "Coming soon": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yakında"
-          }
-        }
-      }
-    },
-    "Connect": {
-      "comment": "Provider connection state",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlan"
-          }
-        }
-      }
-    },
-    "Connect an account": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesap bağla"
-          }
-        }
-      }
-    },
-    "Connected accounts": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlı hesaplar"
-          }
-        }
-      }
-    },
-    "Contact us": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bize yaz"
-          }
-        }
-      }
-    },
-    "Copy import address": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktarım adresini kopyala"
-          }
-        }
-      }
-    },
-    "Correct": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Doğru"
-          }
-        }
-      }
-    },
-    "Countries": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ülke"
-          }
-        }
-      }
-    },
-    "Delete account": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesabı sil"
-          }
-        }
-      }
-    },
-    "Delete everything": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her şeyi sil"
-          }
-        }
-      }
-    },
-    "Delete your account?": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesabın silinsin mi?"
-          }
-        }
-      }
-    },
-    "Deleting your account is different from cancelling your subscription. We'll show you how to do both.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesabı silmek, aboneliği iptal etmekten farklıdır. İkisinin de nasıl yapılacağını gösteriyoruz."
-          }
-        }
-      }
-    },
-    "Departs": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalkış"
-          }
-        }
-      }
-    },
-    "Distance": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesafe"
-          }
-        }
-      }
-    },
-    "Distance is measured great-circle. Rail and road journeys run longer in reality.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesafe kuş uçuşu hesaplanır. Tren ve karayolu yolculukları gerçekte daha uzundur."
-          }
-        }
-      }
-    },
-    "Document or screenshot": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belge veya ekran görüntüsü"
-          }
-        }
-      }
-    },
-    "Documented": {
-      "comment": "Evidence level",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belgeli"
-          }
-        }
-      }
-    },
-    "Done": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitti"
-          }
-        }
-      }
-    },
-    "Download documents": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belgeleri indir"
-          }
-        }
-      }
-    },
-    "Edit": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Düzenle"
-          }
-        }
-      }
-    },
-    "Edit manually": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle düzelt"
-          }
-        }
-      }
-    },
-    "Everything as JSON and calendar files": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON ve takvim dosyası olarak her şey"
-          }
-        }
-      }
-    },
-    "Evidence: %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kanıt: %@"
-          }
-        }
-      }
-    },
-    "Export your archive": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşivini dışa aktar"
-          }
-        }
-      }
-    },
-    "Ferry": {
-      "comment": "Transport mode",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feribot"
-          }
-        }
-      }
-    },
-    "Find travel emails automatically": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seyahat e-postalarını otomatik bul"
-          }
-        }
-      }
-    },
-    "Flight": {
-      "comment": "Transport mode",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uçuş"
-          }
-        }
-      }
-    },
-    "Forward an email": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "E-posta ilet"
-          }
-        }
-      }
-    },
-    "Forward any booking email here and it becomes a draft for you to confirm.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezervasyon e-postanı buraya ilet, onaylayacağın bir taslağa dönüşsün."
-          }
-        }
-      }
-    },
-    "From": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nereden"
-          }
-        }
-      }
-    },
-    "From a connected account": {
-      "comment": "Where a record came from",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlı hesaptan"
-          }
-        }
-      }
-    },
-    "From a document": {
-      "comment": "Where a record came from",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belgeden"
-          }
-        }
-      }
-    },
-    "From a forwarded email": {
-      "comment": "Where a record came from",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İletilen e-postadan"
-          }
-        }
-      }
-    },
-    "Gmail": {
-      "shouldTranslate": false
-    },
-    "Great-circle estimate": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kuş uçuşu yaklaşık"
-          }
-        }
-      }
-    },
-    "Help": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yardım"
-          }
-        }
-      }
-    },
-    "How would you like to add it?": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nasıl eklemek istersin?"
-          }
-        }
-      }
-    },
-    "In review": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İncelemede"
-          }
-        }
-      }
-    },
-    "Invite": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Davet"
-          }
-        }
-      }
-    },
-    "Invite a friend": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir arkadaşını davet et"
-          }
-        }
-      }
-    },
-    "Itinerary": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Program"
-          }
-        }
-      }
-    },
-    "Journeys": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yolculuklar"
-          }
-        }
-      }
-    },
-    "Lines connect two points. They are not recorded routes.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çizgiler iki noktayı birleştirir, kaydedilmiş rota izi değildir."
-          }
-        }
-      }
-    },
-    "Manage subscription": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aboneliği yönet"
-          }
-        }
-      }
-    },
-    "Member %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Üye %@"
-          }
-        }
-      }
-    },
-    "Modes": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ulaşım türü"
-          }
-        }
-      }
-    },
-    "Nights": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gece"
-          }
-        }
-      }
-    },
-    "No funded offers yet": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz finanse edilmiş kampanya yok"
-          }
-        }
-      }
-    },
-    "No offers available yet": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz avantaj yok"
-          }
-        }
-      }
-    },
-    "Not available yet": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz kullanılamıyor"
-          }
-        }
-      }
-    },
-    "Off means every journey stays private until you say otherwise": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kapalıyken her yolculuk, sen aksini söyleyene kadar özel kalır"
-          }
-        }
-      }
-    },
-    "Offers": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avantajlar"
-          }
-        }
-      }
-    },
-    "Only you": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yalnızca sen"
-          }
-        }
-      }
-    },
-    "Operator": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İşletmeci"
-          }
-        }
-      }
-    },
-    "Partner offers appear here with their full terms as they go live. Your card carries your archive and your membership either way.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partner avantajları açıldıkça koşullarıyla birlikte burada görünür. Kartın her hâlükârda arşivini ve üyeliğini taşır."
-          }
-        }
-      }
-    },
-    "Pick a ticket PDF or a screenshot of your booking": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilet PDF'ini veya rezervasyon ekran görüntüsünü seç"
-          }
-        }
-      }
-    },
-    "Places": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nokta"
-          }
-        }
-      }
-    },
-    "Plan": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paket"
-          }
-        }
-      }
-    },
-    "Plus": {
-      "shouldTranslate": false
-    },
-    "Privacy and data": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gizlilik ve veri"
-          }
-        }
-      }
-    },
-    "Provider confirmed": {
-      "comment": "Evidence level",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sağlayıcı onaylı"
-          }
-        }
-      }
-    },
-    "Remove from archive": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşivden çıkar"
-          }
-        }
-      }
-    },
-    "Renews monthly": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aylık yenilenir"
-          }
-        }
-      }
-    },
-    "Reset address": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresi yenile"
-          }
-        }
-      }
-    },
-    "Resets on the 14th. Failed processing and re-sending the same document don't count.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her ayın 14'ünde sıfırlanır. Başarısız işlem ve aynı belgeyi tekrar göndermek sayılmaz."
-          }
-        }
-      }
-    },
-    "Reward credit": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ödül kredisi"
-          }
-        }
-      }
-    },
-    "Send your booking email to your own TREYN address": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezervasyon e-postanı kendi TREYN adresine gönder"
-          }
-        }
-      }
-    },
-    "Share a summary": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Özet paylaş"
-          }
-        }
-      }
-    },
-    "Share new journeys by default": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni yolculukları varsayılan olarak paylaş"
-          }
-        }
-      }
-    },
-    "Shared summaries leave out booking codes and personal details": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşılan özetlerde bilet kodları ve kişisel bilgiler yer almaz"
-          }
-        }
-      }
-    },
-    "Sharing": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşım"
-          }
-        }
-      }
-    },
-    "Sign out": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çıkış yap"
-          }
-        }
-      }
-    },
-    "Source: milan-zurich-EC314.pdf · 2 pages": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaynak: milan-zurich-EC314.pdf · 2 sayfa"
-          }
-        }
-      }
-    },
-    "Status": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Statü"
-          }
-        }
-      }
-    },
-    "Stay": {
-      "comment": "Transport mode: a hotel or other accommodation",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konaklama"
-          }
-        }
-      }
-    },
-    "Stored documents": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saklanan belgeler"
-          }
-        }
-      }
-    },
-    "Subscription": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonelik"
-          }
-        }
-      }
-    },
-    "Support": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Destek"
-          }
-        }
-      }
-    },
-    "Sync your booking history": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezervasyon geçmişini eşitle"
-          }
-        }
-      }
-    },
-    "TREYN": {
-      "shouldTranslate": false
-    },
-    "TREYN membership card. %@, %@ status, %@ plan.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TREYN üyelik kartı. %@, %@ statü, %@ paket."
-          }
-        }
-      }
-    },
-    "Terms and privacy": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koşullar ve gizlilik"
-          }
-        }
-      }
-    },
-    "The arrival time was not legible": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varış saati net okunamadı"
-          }
-        }
-      }
-    },
-    "The feature plan you bought": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Satın aldığın özellik paketi"
-          }
-        }
-      }
-    },
-    "The original file is deleted 30 days after you confirm it. Keep it in your archive if you would rather hold on to it.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orijinal dosya, onayından 30 gün sonra silinir. Saklamak istersen arşivinde tutabilirsin."
-          }
-        }
-      }
-    },
-    "This all looks right": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her şey doğru görünüyor"
-          }
-        }
-      }
-    },
-    "This removes your records, files, connections and card. Your App Store subscription is cancelled separately.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu işlem kayıtlarını, dosyalarını, bağlantılarını ve kartını siler. App Store aboneliğin ayrıca iptal edilir."
-          }
-        }
-      }
-    },
-    "To": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nereye"
-          }
-        }
-      }
-    },
-    "Totals": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toplam"
-          }
-        }
-      }
-    },
-    "Train": {
-      "comment": "Transport mode",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tren"
-          }
-        }
-      }
-    },
-    "Travel status": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seyahat statüsü"
-          }
-        }
-      }
-    },
-    "Trip.com": {
-      "shouldTranslate": false
-    },
-    "Two operator names appear on the document": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belgede iki işletmeci adı geçiyor"
-          }
-        }
-      }
-    },
-    "Type": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tür"
-          }
-        }
-      }
-    },
-    "Upcoming": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yaklaşan"
-          }
-        }
-      }
-    },
-    "We never file anything we aren't sure about": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emin olmadığımız hiçbir şeyi kaydetmiyoruz"
-          }
-        }
-      }
-    },
-    "Where these came from": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıtların kaynağı"
-          }
-        }
-      }
-    },
-    "Where you've been, the lines you've taken, what has added up": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gittiğin yerler, kullandığın hatlar, biriken geçmiş"
-          }
-        }
-      }
-    },
-    "You sign in on the provider's own screen. TREYN never asks for your password and never stores it.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Girişi sağlayıcının kendi ekranında yaparsın. TREYN şifreni hiçbir zaman istemez ve saklamaz."
-          }
-        }
-      }
-    },
-    "You sign in on the provider's own screen. TREYN never asks for your password.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Girişi sağlayıcının kendi ekranında yaparsın. TREYN şifreni hiçbir zaman istemez."
-          }
-        }
-      }
-    },
-    "Your card": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kartım"
-          }
-        }
-      }
-    },
-    "Your import address": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktarım adresin"
-          }
-        }
-      }
-    },
-    "Your membership": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Üyeliğin"
-          }
-        }
-      }
-    },
-    "Your membership, your status, and what you can use": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Üyeliğin, statün ve kullanabildiğin avantajlar"
-          }
-        }
-      }
-    },
-    "Your note": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notun"
-          }
-        }
-      }
-    },
-    "Your own history": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kendi geçmişin"
-          }
-        }
-      }
-    },
-    "Your own record": {
-      "comment": "Evidence level",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kendi kaydın"
-          }
-        }
-      }
-    },
-    "Your qualifying travel history": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurallara uygun seyahat geçmişin"
-          }
-        }
-      }
-    },
-    "treyn.app/i/W1NDOW": {
-      "shouldTranslate": false
-    },
-    "·": {
-      "shouldTranslate": false
-    },
-    "%@ by %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, %@ ile"
-          }
-        }
-      }
-    },
-    "%lld journeys · %lld modes · %lld countries": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld yolculuk · %lld ulaşım türü · %lld ülke"
-          }
-        }
-      }
-    },
-    "Here is what we read from your document. Check the flagged fields. We never file anything we are not sure about.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belgenden okuduklarımız aşağıda. İşaretli alanları kontrol et. emin olmadığımız hiçbir şeyi kaydetmiyoruz."
-          }
-        }
-      }
-    },
-    "No room number, booking reference or address on the card. It is visible on a locked screen.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kartta oda numarası, rezervasyon kodu veya adres bulunmaz. kilitli ekranda görülebilir."
-          }
-        }
-      }
-    },
-    "The comparison is between your own years. There is no global leaderboard: how many countries someone else has seen does not measure your archive.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karşılaştırma kendi yılların arasında. Global sıralama yok. başkasının kaç ülke gezdiği senin arşivini ölçmez."
-          }
-        }
-      }
-    },
-    "When someone you invite files their first real record, you both get a month of Plus. Signing up is not enough; it takes an actual record.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Davet ettiğin kişi ilk gerçek kaydını oluşturduğunda ikinize de bir ay Plus veriyoruz. Kayıt olmak yetmez. gerçek bir kayıt gerekir."
-          }
-        }
-      }
-    },
-    "A subscription never earns status on its own. Paid plans multiply what qualifying travel earns, and status never converts to credit.": {}
+    "%lld to check" : {},
+    "A booking document isn't proof the journey happened. Your records keep that distinction." : {},
+    "Account" : {},
+    "Add a record" : {},
+    "Add anyway" : {},
+    "Add it to your archive. You can edit or delete it at any time." : {},
+    "Add manually" : {},
+    "Add to Apple Wallet" : {},
+    "Add to archive" : {},
+    "Added manually" : {
+      "comment" : "Where a record came from"
+    },
+    "Anyone with the link" : {},
+    "Arrived late" : {},
+    "Arrives" : {},
+    "Atlas" : {
+      "shouldTranslate" : false
+    },
+    "Automatic documents" : {},
+    "Balance you can spend on specific offers" : {},
+    "Booking.com" : {
+      "shouldTranslate" : false
+    },
+    "Bus" : {
+      "comment" : "Transport mode"
+    },
+    "By mode" : {},
+    "By year" : {},
+    "Cancel" : {},
+    "Card" : {},
+    "Check" : {},
+    "Check the draft" : {},
+    "Close" : {},
+    "Coming soon" : {},
+    "Connect" : {
+      "comment" : "Provider connection state"
+    },
+    "Connect an account" : {},
+    "Connected accounts" : {},
+    "Contact us" : {},
+    "Copy import address" : {},
+    "Correct" : {},
+    "Countries" : {},
+    "Delete account" : {},
+    "Delete everything" : {},
+    "Delete your account?" : {},
+    "Deleting your account is different from cancelling your subscription. We'll show you how to do both." : {},
+    "Departs" : {},
+    "Distance" : {},
+    "Distance is measured great-circle. Rail and road journeys run longer in reality." : {},
+    "Document or screenshot" : {},
+    "Documented" : {
+      "comment" : "Evidence level"
+    },
+    "Done" : {},
+    "Download documents" : {},
+    "Edit" : {},
+    "Edit manually" : {},
+    "Everything as JSON and calendar files" : {},
+    "Evidence: %@" : {},
+    "Export your archive" : {},
+    "Ferry" : {
+      "comment" : "Transport mode"
+    },
+    "Find travel emails automatically" : {},
+    "Flight" : {
+      "comment" : "Transport mode"
+    },
+    "Forward an email" : {},
+    "Forward any booking email here and it becomes a draft for you to confirm." : {},
+    "From" : {},
+    "From a connected account" : {
+      "comment" : "Where a record came from"
+    },
+    "From a document" : {
+      "comment" : "Where a record came from"
+    },
+    "From a forwarded email" : {
+      "comment" : "Where a record came from"
+    },
+    "Gmail" : {
+      "shouldTranslate" : false
+    },
+    "Great-circle estimate" : {},
+    "Help" : {},
+    "How would you like to add it?" : {},
+    "In review" : {},
+    "Invite" : {},
+    "Invite a friend" : {},
+    "Itinerary" : {},
+    "Journeys" : {},
+    "Lines connect two points. They are not recorded routes." : {},
+    "Manage subscription" : {},
+    "Member %@" : {},
+    "Modes" : {},
+    "Nights" : {},
+    "No funded offers yet" : {},
+    "No offers available yet" : {},
+    "Not available yet" : {},
+    "Off means every journey stays private until you say otherwise" : {},
+    "Offers" : {},
+    "Only you" : {},
+    "Operator" : {},
+    "Partner offers appear here with their full terms as they go live. Your card carries your archive and your membership either way." : {},
+    "Pick a ticket PDF or a screenshot of your booking" : {},
+    "Places" : {},
+    "Plan" : {},
+    "Plus" : {
+      "shouldTranslate" : false
+    },
+    "Privacy and data" : {},
+    "Provider confirmed" : {
+      "comment" : "Evidence level"
+    },
+    "Remove from archive" : {},
+    "Renews monthly" : {},
+    "Reset address" : {},
+    "Resets on the 14th. Failed processing and re-sending the same document don't count." : {},
+    "Reward credit" : {},
+    "Send your booking email to your own TREYN address" : {},
+    "Share a summary" : {},
+    "Share new journeys by default" : {},
+    "Shared summaries leave out booking codes and personal details" : {},
+    "Sharing" : {},
+    "Sign out" : {},
+    "Source: milan-zurich-EC314.pdf · 2 pages" : {},
+    "Status" : {},
+    "Stay" : {
+      "comment" : "Transport mode: a hotel or other accommodation"
+    },
+    "Stored documents" : {},
+    "Subscription" : {},
+    "Support" : {},
+    "Sync your booking history" : {},
+    "TREYN" : {
+      "shouldTranslate" : false
+    },
+    "TREYN membership card. %@, %@ status, %@ plan." : {},
+    "Terms and privacy" : {},
+    "The arrival time was not legible" : {},
+    "The feature plan you bought" : {},
+    "The original file is deleted 30 days after you confirm it. Keep it in your archive if you would rather hold on to it." : {},
+    "This all looks right" : {},
+    "This removes your records, files, connections and card. Your App Store subscription is cancelled separately." : {},
+    "To" : {},
+    "Totals" : {},
+    "Train" : {
+      "comment" : "Transport mode"
+    },
+    "Travel status" : {},
+    "Trip.com" : {
+      "shouldTranslate" : false
+    },
+    "Two operator names appear on the document" : {},
+    "Type" : {},
+    "Upcoming" : {},
+    "We never file anything we aren't sure about" : {},
+    "Where these came from" : {},
+    "Where you've been, the lines you've taken, what has added up" : {},
+    "You sign in on the provider's own screen. TREYN never asks for your password and never stores it." : {},
+    "You sign in on the provider's own screen. TREYN never asks for your password." : {},
+    "Your card" : {},
+    "Your import address" : {},
+    "Your membership" : {},
+    "Your membership, your status, and what you can use" : {},
+    "Your note" : {},
+    "Your own history" : {},
+    "Your own record" : {
+      "comment" : "Evidence level"
+    },
+    "Your qualifying travel history" : {},
+    "treyn.app/i/W1NDOW" : {
+      "shouldTranslate" : false
+    },
+    "·" : {
+      "shouldTranslate" : false
+    },
+    "%@ by %@" : {},
+    "%lld journeys · %lld modes · %lld countries" : {},
+    "Here is what we read from your document. Check the flagged fields. We never file anything we are not sure about." : {},
+    "No room number, booking reference or address on the card. It is visible on a locked screen." : {},
+    "The comparison is between your own years. There is no global leaderboard: how many countries someone else has seen does not measure your archive." : {},
+    "When someone you invite files their first real record, you both get a month of Plus. Signing up is not enough; it takes an actual record." : {},
+    "A subscription never earns status on its own. Paid plans multiply what qualifying travel earns, and status never converts to credit." : {}
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

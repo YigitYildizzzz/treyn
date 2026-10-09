@@ -43,6 +43,8 @@ struct TREYNApp: App {
                 }
             }
             .environment(appSession)
+            // Pickers, relative dates and capitals follow the same English the text is in.
+            .environment(\.locale, Fmt.appLocale)
             .tint(Palette.navy)
             .animation(.snappy(duration: 0.3), value: appSession.isSignedIn)
         }
@@ -168,6 +170,12 @@ final class Archive {
             // except sign in again, which this does.
             if apiError == .unauthorized {
                 appSession.signOut()
+                return
+            }
+
+            // Called off, not failed: whatever was on screen before is still true.
+            if apiError == .cancelled {
+                state = lastLoadedAt == nil && journeys.isEmpty ? .idle : .ready
                 return
             }
 

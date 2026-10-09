@@ -225,7 +225,7 @@ nonisolated extension DraftRecordDTO {
         guard let date = parser.date(from: value) else { return value }
 
         let out = DateFormatter()
-        out.locale = .autoupdatingCurrent
+        out.locale = Fmt.appLocale
         out.timeZone = TimeZone(secondsFromGMT: 0)
         out.setLocalizedDateFormatFromTemplate("d MMM HH:mm")
         return out.string(from: date)

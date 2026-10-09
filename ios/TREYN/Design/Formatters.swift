@@ -2,21 +2,53 @@ import Foundation
 
 /// Formatting helpers.
 ///
-/// Everything here follows the device: `Locale.autoupdatingCurrent` means a phone set to
-/// Turkish gets "18 Eki" and "2 sa 50 dk", one set to English gets "18 Oct" and "2 hr 50 min",
-/// and one set to Japanese gets its own conventions — without a single branch in this file.
+/// Everything here is in the app's language, English, shaped by the phone's region: a
+/// phone in Türkiye or Germany reads "18 Oct 2026", one in the United States "Oct 18, 2026",
+/// each with its own clock — without a single branch in this file beyond `appLocale`.
 ///
 /// The rule this enforces: never hand-assemble a date, a duration or a number out of string
 /// pieces. Every one of those is a solved, locale-aware system format style, and hand-rolling
 /// them is how an app ends up reading as a translation of a Turkish app rather than as an app.
 nonisolated enum Fmt {
 
-    private static var locale: Locale { .autoupdatingCurrent }
+    private static var locale: Locale { appLocale }
+
+    /// English, in the phone's region, with the day where the person expects it.
+    ///
+    /// The phone's own locale is not enough. An app that speaks only English runs on a
+    /// Turkish phone as "English (Türkiye)", and with no English of Türkiye to draw on every
+    /// format falls back to American: "November 14, 2026", month first, for somebody who
+    /// reads the day first. So the order comes from how the person reads a date in their
+    /// own language and region — day first gets British English ("14 Nov 2026"), month
+    /// first American — and the region rides along for the week's first day and the clock.
+    static let appLocale: Locale = {
+        let device = Locale.autoupdatingCurrent
+        guard let region = device.region else { return device }
+        var own = Locale.Components(identifier: Locale.preferredLanguages.first ?? device.identifier)
+        own.region = region
+        let pattern = DateFormatter.dateFormat(fromTemplate: "yMMMd", options: 0, locale: Locale(components: own)) ?? ""
+        let dayFirst = (pattern.firstIndex(of: "d") ?? pattern.endIndex) < (pattern.firstIndex(of: "M") ?? pattern.endIndex)
+
+        var components = Locale.Components(identifier: dayFirst ? "en_GB" : "en_US")
+        components.region = region
+        components.hourCycle = device.hourCycle
+        components.firstDayOfWeek = device.firstDayOfWeek
+        return Locale(components: components)
+    }()
 
     private static var calendar: Calendar {
         var c = Calendar.autoupdatingCurrent
-        c.locale = .autoupdatingCurrent
+        c.locale = appLocale
         return c
+    }
+
+    /// The language the person set their phone to, as a code: "tr", "en".
+    ///
+    /// Not the app's: the app speaks English everywhere, but a name is cased by the rules
+    /// of the person who owns it, and a Turkish phone running an English app is still
+    /// carried by somebody whose Ali is ALİ.
+    static var personLanguage: String? {
+        Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier }
     }
 
     /// A name as the membership card prints it: in capitals, by the rules of its language.
@@ -25,7 +57,7 @@ nonisolated enum Fmt {
     /// or Azerbaijani, or a name with a letter only those use, is cased that way. The server
     /// prints the Wallet pass by the same rule from the language sent with the name.
     static func printedName(_ name: String) -> String {
-        let language = locale.language.languageCode?.identifier
+        let language = personLanguage
         let dotted = language == "tr" || language == "az" || name.contains { "ğĞşŞıİ".contains($0) }
         return name.uppercased(with: Locale(identifier: dotted ? "tr_TR" : "en_US_POSIX"))
     }

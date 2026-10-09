@@ -55,7 +55,7 @@ struct FamilyView: View {
         .scrollIndicators(.hidden)
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
-        .refreshable { await refresh() }
+        .refreshable { await Task { await refresh() }.value }
         .confirmationDialog(
             "Remove \(memberToRemove?.presentedName ?? "")?",
             isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }),

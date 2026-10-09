@@ -327,7 +327,7 @@ struct AccountView: View {
     private func ordinal(_ day: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
-        formatter.locale = .autoupdatingCurrent
+        formatter.locale = Fmt.appLocale
         return formatter.string(from: NSNumber(value: day)) ?? "\(day)"
     }
 

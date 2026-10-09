@@ -314,7 +314,7 @@ nonisolated struct APIClient: Sendable {
     /// capitals by it, as `Fmt.printedName` does the app's card.
     func setDisplayName(_ name: String) async throws(APIError) -> DisplayNameDTO {
         struct Body: Encodable, Sendable { let displayName: String; let locale: String? }
-        let locale = Locale.autoupdatingCurrent.language.languageCode?.identifier
+        let locale = Fmt.personLanguage
         return try await postEncodable("v1/account/name", body: Body(displayName: name, locale: locale))
     }
 
@@ -519,6 +519,8 @@ nonisolated struct APIClient: Sendable {
             (data, response) = try await session.data(for: request)
         } catch let error as URLError {
             throw APIError(urlError: error)
+        } catch is CancellationError {
+            throw .cancelled
         } catch {
             throw .transport(error.localizedDescription)
         }
@@ -581,9 +583,15 @@ nonisolated enum APIError: Error, Equatable, Sendable {
     case unexpected(status: Int)
     case transport(String)
     case malformed(String)
+    /// The request was called off on this side — a screen went away, or a pull to refresh
+    /// was interrupted. Nothing failed, so nothing is shown: printing iOS's own word for it
+    /// ("cancelled", "vazgeçildi") over an archive read as an error that never happened.
+    case cancelled
 
     init(urlError: URLError) {
         switch urlError.code {
+        case .cancelled:
+            self = .cancelled
         case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost:
             self = .offline
         case .timedOut:
@@ -618,6 +626,8 @@ nonisolated enum APIError: Error, Equatable, Sendable {
             detail
         case .malformed:
             "We could not read the server's answer. Updating the app usually fixes this."
+        case .cancelled:
+            "Stopped before it finished. Try again."
         }
     }
 
@@ -626,7 +636,7 @@ nonisolated enum APIError: Error, Equatable, Sendable {
         switch self {
         case .offline, .timedOut, .rateLimited, .server, .transport: true
         // Asking again will not change the plan.
-        case .unauthorized, .notFound, .paymentRequired, .unexpected, .malformed: false
+        case .unauthorized, .notFound, .paymentRequired, .unexpected, .malformed, .cancelled: false
         }
     }
 }

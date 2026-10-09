@@ -199,7 +199,10 @@ struct JourneysView: View {
             .pageBackground()
             .scrollIndicators(.hidden)
             .searchable(text: $search, prompt: "Trips, cities, flights")
-            .refreshable { await archive.load(using: appSession, force: true) }
+            // In a task of its own: the refresh hands the empty list over to the loading
+            // state, the pull it started from goes away, and SwiftUI cancels whatever that
+            // pull was still awaiting — the request with it.
+            .refreshable { await Task { await archive.load(using: appSession, force: true) }.value }
             .task { await archive.load(using: appSession) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
