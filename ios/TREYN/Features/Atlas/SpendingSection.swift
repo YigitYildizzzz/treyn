@@ -111,9 +111,11 @@ struct SpendingSection: View {
 
                 if let perKm = spend.perKm {
                     Hairline(inset: Space.l)
-                    row(label: "Per kilometre",
-                        value: perKm.formatted,
-                        detail: "\(spend.pricedKm.formatted()) km, great-circle")
+                    // In the phone's units: a cost per kilometre means little to somebody
+                    // who has only ever driven in miles.
+                    row(label: Fmt.usesMiles ? "Per mile" : "Per kilometre",
+                        value: Fmt.usesMiles ? perMile(perKm).formatted : perKm.formatted,
+                        detail: "\(Fmt.distance(kilometres: Double(spend.pricedKm))), great-circle")
                 }
 
                 ForEach(spend.miles, id: \.self) { entry in
@@ -159,6 +161,12 @@ struct SpendingSection: View {
         }
     }
 
+    /// The server's cost per great-circle kilometre, as a cost per mile.
+    private func perMile(_ perKm: MoneyDTO) -> MoneyDTO {
+        MoneyDTO(currency: perKm.currency,
+                 amountMinor: Int((Double(perKm.amountMinor) * Fmt.kilometresPerMile).rounded()))
+    }
+
     private func row(label: String, value: String, detail: String?) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
@@ -194,7 +202,7 @@ struct SpendingSection: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 bullet("The year's total, in your own currency")
                 bullet("What it would cost at today's rates")
-                bullet("Spend by destination and per kilometre")
+                bullet("Spend by destination and by distance")
             }
 
             Button("See plans") { showingPlans = true }

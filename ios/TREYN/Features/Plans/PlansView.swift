@@ -180,7 +180,7 @@ private enum Plan: CaseIterable {
                 "30 automatic documents a month",
                 "Filters across your whole archive",
                 "Your trips in your phone's Calendar",
-                "Your year of travel added up — by destination and per kilometre",
+                "Your year of travel added up — by destination and by distance",
                 "Extra designs for your share card",
                 "Earn status one and a half times as fast",
             ]

@@ -28,13 +28,10 @@ nonisolated struct GapDTO: Decodable, Sendable, Hashable, Identifiable {
 
     var id: String { "\(afterItemId)-\(beforeItemId)" }
 
-    /// "Edinburgh to Glasgow, about 67 km".
+    /// "Edinburgh to Glasgow · 67 km", or miles where the phone reads miles.
     var route: String {
         guard let km = greatCircleKm, km > 0 else { return "\(from.city) to \(to.city)" }
-        let distance = Measurement(value: km, unit: UnitLength.kilometers)
-            .formatted(.measurement(width: .abbreviated, usage: .road,
-                                    numberFormatStyle: .number.precision(.fractionLength(0))))
-        return "\(from.city) to \(to.city) · \(distance)"
+        return "\(from.city) to \(to.city) · \(Fmt.distance(kilometres: km))"
     }
 
     /// Still ahead: the trip is coming, so the leg is a plan to make, not a memory to add.

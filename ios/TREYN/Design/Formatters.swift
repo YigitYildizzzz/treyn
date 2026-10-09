@@ -33,8 +33,17 @@ nonisolated enum Fmt {
         components.region = region
         components.hourCycle = device.hourCycle
         components.firstDayOfWeek = device.firstDayOfWeek
+        // Kilometres or miles as the phone is set, including a choice that differs from
+        // the region's — somebody in Türkiye who reads miles gets miles.
+        components.measurementSystem = device.measurementSystem
         return Locale(components: components)
     }()
+
+    /// Whether distances read in miles here: the phone set to US or UK units. The UK
+    /// measures plenty in metric, but never the road between two cities.
+    static var usesMiles: Bool { appLocale.measurementSystem != .metric }
+
+    static let kilometresPerMile = 1.609344
 
     private static var calendar: Calendar {
         var c = Calendar.autoupdatingCurrent
@@ -220,10 +229,14 @@ nonisolated enum Fmt {
     /// estimate actually supports. A great-circle figure given to the metre would be a lie
     /// dressed up as precision, so it rounds to the nearest 10.
     static func distance(kilometres: Double) -> String {
-        let measurement = Measurement(value: max(kilometres, 0), unit: UnitLength.kilometers)
+        let km = max(kilometres, 0)
+        // Converted here rather than left to a usage: "road" turns a short leg into feet.
+        let measurement = usesMiles
+            ? Measurement(value: km / kilometresPerMile, unit: UnitLength.miles)
+            : Measurement(value: km, unit: UnitLength.kilometers)
         return measurement.formatted(
             .measurement(width: .abbreviated,
-                         usage: .road,
+                         usage: .asProvided,
                          numberFormatStyle: .number.precision(.fractionLength(0)))
                 .locale(locale)
         )
