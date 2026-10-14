@@ -121,7 +121,7 @@ const ExtractionSchema = z.object({
 export type ExtractedRecord = z.infer<typeof ExtractedRecord>;
 export type ExtractionResult = z.infer<typeof ExtractionSchema>;
 
-export const PARSER_VERSION = "extract-2";
+export const PARSER_VERSION = "extract-3";
 
 const SYSTEM_PROMPT = `You extract travel booking details from documents.
 
@@ -138,6 +138,11 @@ Rules:
   format YYYY-MM-DDTHH:MM for times and YYYY-MM-DD for dates.
 - A hotel or apartment booking is kind "stay" and uses property, check_in and check_out.
   Anything that moves a person between two places is kind "segment".
+- A stay's destination_city is the town or city the property is in, read from its
+  address, the booking's location line or the confirmation's heading. Use the town as
+  printed, not its district or province: "Göreme" from "Göreme, Nevşehir", "Kaş" from
+  "Kaş/Antalya", "Zermatt" from "3920 Zermatt". Reading it from the address is reading,
+  not inferring. Leave origin_city empty for a stay.
 - One document may contain several records (an outbound and a return, or a multi-leg
   itinerary). Return each one separately.
 - cabin_class is the normalised class of travel. Map the document's wording onto it:
@@ -298,7 +303,7 @@ const LOAD_BEARING = [
   "departure_local", "check_in", "property",
 ];
 
-function needsStrongerReader(result: ExtractionResult): boolean {
+export function needsStrongerReader(result: ExtractionResult): boolean {
   // A document we read nothing out of is either empty or beyond the cheap reader. The
   // strong one decides which, because "we found nothing" is an answer worth being sure of.
   if (result.records.length === 0) return true;
@@ -306,11 +311,13 @@ function needsStrongerReader(result: ExtractionResult): boolean {
   return result.records.some((record) => {
     if (record.low_confidence_fields.some((f) => LOAD_BEARING.includes(f))) return true;
 
-    // A journey needs somewhere to go and a day to go on. A stay needs a property.
+    // A journey needs somewhere to go and a day to go on. A stay needs a property, and a
+    // place it is in: a hotel with no town cannot be filed, and the person cannot tell
+    // which town from the review screen any better than a stronger reader can.
     const hasDestination = record.destination_city || record.destination_code;
     const hasWhen = record.departure_local || record.check_in;
     return record.kind === "stay"
-      ? !record.property || !hasWhen
+      ? !record.property || !hasWhen || !(hasDestination || record.origin_city)
       : !hasDestination || !hasWhen;
   });
 }

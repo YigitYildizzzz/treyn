@@ -15,6 +15,8 @@
  * stored with null coordinates, never a guess.** A wrong coordinate puts a pin on the
  * atlas the user has to distrust; a missing one just means one feature is quiet.
  */
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import GAZETTEER_DATA from "./gazetteer.json" with { type: "json" };
 
 export interface KnownPlace {
@@ -56,6 +58,122 @@ for (const p of GAZETTEER) {
  * Only cities with an airport of their own are here: pinning Lucerne on Zurich's runway
  * would be the guess this file exists not to make.
  */
+/**
+ * Every populated place in the world, airport or not — Göreme, Kaş, Zermatt — from
+ * GeoNames (CC BY 4.0, built by `scripts/build-towns.ts`). Largest first.
+ *
+ * Asked only after the airports and the names above have had their say, so a town never
+ * takes a name from a city people fly to. Read on first use: 225,000 places is a moment's
+ * work, and a process that never meets an unknown town never pays for it.
+ */
+interface Town {
+  name: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+}
+
+/** Columns, largest town first; a town is its position. */
+interface TownIndex {
+  names: readonly string[];
+  /** Each name normalised, by position. */
+  keys: readonly string[];
+  /** The words of a name of several, normalised and joined: "|saint|remy|de|provence". */
+  words: ReadonlyMap<number, string>;
+  /** Positions sorted by key, for finding every town of one name without a map of them all. */
+  byKey: Int32Array;
+  countries: readonly string[];
+  country: Uint16Array;
+  latitude: Float32Array;
+  longitude: Float32Array;
+  zones: readonly string[];
+  zone: Uint16Array;
+}
+
+let townIndex: TownIndex | null = null;
+
+function towns(): TownIndex {
+  if (townIndex) return townIndex;
+  const raw = JSON.parse(
+    gunzipSync(readFileSync(new URL("./towns.json.gz", import.meta.url))).toString("utf8"),
+  ) as {
+    names: string[]; countries: string[]; country: number[];
+    latitude: number[]; longitude: number[]; zones: string[]; zone: number[];
+  };
+  const keys = raw.names.map(normalise);
+  const wordIndex = new Map<number, string>();
+  raw.names.forEach((name, i) => {
+    if (/[^\p{Letter}\p{Number}]/u.test(name)) wordIndex.set(i, `|${words(name).join("|")}`);
+  });
+  const byKey = Int32Array.from(keys.keys()).sort((a, b) =>
+    keys[a]! < keys[b]! ? -1 : keys[a]! > keys[b]! ? 1 : a - b);
+  townIndex = {
+    names: raw.names, keys, words: wordIndex, byKey,
+    countries: raw.countries, country: Uint16Array.from(raw.country),
+    latitude: Float32Array.from(raw.latitude), longitude: Float32Array.from(raw.longitude),
+    zones: raw.zones, zone: Uint16Array.from(raw.zone),
+  };
+  return townIndex;
+}
+
+function town(index: TownIndex, i: number): Town {
+  return {
+    name: index.names[i]!,
+    country: index.countries[index.country[i]!]!,
+    // Back to the four places the data was written with: a Float32 prints its noise.
+    latitude: Math.round(index.latitude[i]! * 1e4) / 1e4,
+    longitude: Math.round(index.longitude[i]! * 1e4) / 1e4,
+    timezone: index.zones[index.zone[i]!]!,
+  };
+}
+
+/** Every town called `key`, largest first. */
+function townsCalled(index: TownIndex, key: string): number[] {
+  let low = 0;
+  let high = index.byKey.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (index.keys[index.byKey[mid]!]! < key) low = mid + 1;
+    else high = mid;
+  }
+  const found: number[] = [];
+  for (let at = low; at < index.byKey.length && index.keys[index.byKey[at]!] === key; at++) {
+    found.push(index.byKey[at]!);
+  }
+  return found;
+}
+
+/** A name as written, only its case and spacing set aside. */
+function exactKey(name: string): string {
+  return name.normalize("NFC").trim().toLocaleLowerCase("tr");
+}
+
+/**
+ * The town a name on a booking means: the name whole, either half of "Göreme/Nevşehir",
+ * the part before a comma in "Kaş, Antalya", or the name without its postcode in
+ * "3920 Zermatt". Spelled exactly first — the marks tell Kaş in Türkiye from a larger
+ * Kas elsewhere — then the largest town by that name.
+ */
+function knownTown(name: string): Town | undefined {
+  const index = towns();
+  const candidates = [
+    name,
+    ...name.split("/"),
+    name.split(",")[0] ?? "",
+    name.replace(/\b\d[\d\s-]*\b/g, " "),
+  ];
+  for (const candidate of candidates) {
+    const key = normalise(candidate);
+    if (key.length < 2) continue;
+    const called = townsCalled(index, key);
+    if (called.length === 0) continue;
+    const spelled = called.find((i) => exactKey(index.names[i]!) === exactKey(candidate));
+    return town(index, spelled ?? called[0]!);
+  }
+  return undefined;
+}
+
 export const CITY_NAMES: ReadonlyArray<readonly [string, readonly string[]]> = [
   // Italy
   ["FCO", ["Rome", "Roma", "Rom"]],
@@ -152,6 +270,9 @@ export const CITY_NAMES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["BJV", ["Bodrum"]],
   ["DLM", ["Dalaman"]],
   ["TZX", ["Trabzon"]],
+  // Cappadocia is a region, not a town, but it is what a cave-hotel booking says. Without
+  // this it found the village of that name in Lazio.
+  ["NAV", ["Nevşehir", "Cappadocia", "Kapadokya"]],
   // Britain, Ireland, the north
   ["LHR", ["London", "Londra"]],
   ["MAN", ["Manchester"]],
@@ -298,6 +419,15 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
       // and will matter for matching later, even though we could not locate it.
       return { ...named(known), code: code ?? known.code, located: true };
     }
+    // A town with no airport: where most hotels are.
+    const town = knownTown(city);
+    if (town) {
+      return {
+        city: town.name, code, country: town.country,
+        latitude: town.latitude, longitude: town.longitude, timezone: town.timezone,
+        located: true,
+      };
+    }
     return {
       city,
       code,
@@ -375,15 +505,47 @@ export function searchPlaces(query: string, kind: "airport" | "city", limit = 8)
   // Stable, so a city's airports stay in gazetteer order — its primary one first.
   ranked.sort((a, b) => a.rank - b.rank || a.place.city.localeCompare(b.place.city));
 
+  const found: Array<{ suggestion: PlaceSuggestion; rank: number }> = ranked.map(({ place, rank }) => ({
+    suggestion: { city: place.city, code: place.code, country: place.country },
+    rank,
+  }));
+  // Towns for anything that is not a flight, after the airports at the same rank and
+  // largest first among themselves. Their code is empty rather than missing: an app
+  // already on people's phones reads a code on every suggestion.
+  if (kind === "city") {
+    const index = towns();
+    // The largest few of each kind of match. The whole list is read: stopping at the first
+    // few matches of any kind left Kaş behind thirty bigger towns that start with "Kas".
+    // Spelled exactly as typed goes first among the exact ones: "Kaş" before a larger Kas.
+    const byRank: Array<Array<{ suggestion: PlaceSuggestion; rank: number }>> = [[], [], [], []];
+    const spelled = exactKey(query);
+    const word = `|${wanted}`;
+    for (let i = 0; i < index.names.length; i++) {
+      const key = index.keys[i]!;
+      const bucket = key === wanted ? (exactKey(index.names[i]!) === spelled ? 0 : 1)
+        : key.startsWith(wanted) ? 2
+        : wanted.length >= 3 && index.words.get(i)?.includes(word) ? 3
+        : -1;
+      if (bucket < 0 || byRank[bucket]!.length >= limit) continue;
+      byRank[bucket]!.push({
+        suggestion: { city: index.names[i]!, code: "", country: index.countries[index.country[i]!]! },
+        rank: Math.max(bucket, 1),
+      });
+    }
+    // `sort` is stable: airports stay ahead of towns, and towns stay largest first.
+    found.push(...byRank.flat());
+    found.sort((a, b) => a.rank - b.rank);
+  }
+
   const out: PlaceSuggestion[] = [];
   const cities = new Set<string>();
-  for (const { place } of ranked) {
+  for (const { suggestion } of found) {
     if (kind === "city") {
-      const key = `${normalise(place.city)}|${place.country}`;
+      const key = `${normalise(suggestion.city)}|${suggestion.country}`;
       if (cities.has(key)) continue;
       cities.add(key);
     }
-    out.push({ city: place.city, code: place.code, country: place.country });
+    out.push(suggestion);
     if (out.length >= limit) break;
   }
   return out;

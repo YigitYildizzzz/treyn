@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isLocalDate, isLocalDateTime, sanitise, type ExtractionResult } from "../src/ingest/extract.ts";
+import { isLocalDate, isLocalDateTime, needsStrongerReader, sanitise, type ExtractionResult } from "../src/ingest/extract.ts";
 
 const record = (over: Partial<ExtractionResult["records"][number]> = {}) => ({
   kind: "segment" as const,
@@ -168,4 +168,15 @@ test("a purchase date in the future is a misread travel date", () => {
     total_amount: "10000.00", total_currency: "TRY", purchase_date: "2099-01-02",
   }));
   assert.equal(out.purchase_date, null);
+});
+
+test("a hotel read without its town goes to the stronger reader", () => {
+  const stay = (over: Partial<ExtractionResult["records"][number]> = {}) => record({
+    kind: "stay", mode: "stay", origin_city: null, origin_code: null,
+    destination_city: null, destination_code: null, departure_local: null, arrival_local: null,
+    property: "Kelebek Special Cave Hotel", check_in: "2026-11-03", check_out: "2026-11-05",
+    ...over,
+  });
+  assert.equal(needsStrongerReader(result([stay()])), true, "no town: filed nowhere");
+  assert.equal(needsStrongerReader(result([stay({ destination_city: "Göreme" })])), false);
 });
