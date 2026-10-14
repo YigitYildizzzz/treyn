@@ -77,13 +77,13 @@ and are left out.
 ```
 TREYN signs in with a one-time code sent by email. The demo account below has a fixed code, so no email is needed: enter the address, tap Continue, then enter the code given in the Password field.
 
-The demo account already holds three trips (Lisbon; Rome and Florence; an upcoming trip to Tokyo), so the archive, the Atlas and the membership card can be reviewed without importing anything.
+The first screen after signing in asks for a first and last name (printed on the membership card) and for the Terms of Use and Privacy Policy to be accepted; the app does not open without that tick. An invite code there is optional. The next screen asks two optional questions: reading bookings with AI, and notifications.
+
+The demo account already holds three trips (Istanbul – Lisbon; Istanbul – Rome and Florence; an upcoming trip, Istanbul – Tokyo), so the archive, the Atlas and the membership card can be reviewed without importing anything.
 
 In-app purchases: Plus and 777 are auto-renewing subscriptions in the "TREYN Plans" group. They are offered from Account > See plans.
 
-After signing in, one screen asks two optional questions: reading bookings with AI, and notifications.
-
-Reading bookings: a forwarded booking email is read by Anthropic's Claude model only after the user allows it in the app. To try it, tap Allow reading on that first screen (or later: Account > Reading bookings with AI), then forward any booking confirmation to the account's import address (Account > Your import address).
+Reading bookings: a forwarded booking email is read by Anthropic's Claude model only after the user allows it in the app. To try it, tap Allow reading on that screen (or later: Account > Reading bookings with AI), then forward any booking confirmation to the account's import address (Account > Your import address). It then waits under "bookings waiting for you" until it is confirmed.
 
 Apple Wallet: Card tab > Add to Apple Wallet.
 Account deletion: Account > Delete account.

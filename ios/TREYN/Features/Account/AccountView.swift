@@ -42,7 +42,7 @@ struct AccountView: View {
                         if account.family != nil { familySection(account) }
                         calendarSection(account)
                         importAddressSection(account)
-                        connections
+                        if ProviderConnections.shown { connections }
                         privacy
                         support
                         signOutSection

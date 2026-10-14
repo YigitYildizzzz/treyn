@@ -16,7 +16,7 @@ struct ImportFlowView: View {
                     if archive.aiConsent?.granted == false { consentCard }
                     primaryMethods
                     manual
-                    connections
+                    if ProviderConnections.shown { connections }
                 }
                 .padding(.horizontal, Space.gutter)
                 .padding(.bottom, Space.xxxl)
