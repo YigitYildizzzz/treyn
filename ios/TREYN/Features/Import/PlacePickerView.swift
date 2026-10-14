@@ -43,7 +43,7 @@ struct PlacePickerView: View {
                 Section {
                     ForEach(results) { place in
                         Button {
-                            choose(PickedPlace(city: place.city, code: place.code))
+                            choose(PickedPlace(city: place.city, code: place.airportCode))
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(place.city)

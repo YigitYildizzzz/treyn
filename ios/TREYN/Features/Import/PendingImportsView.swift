@@ -68,7 +68,7 @@ private struct PendingImportRow: View {
             Text(first?.readableHeadline ?? String(localized: "A document with no booking in it"))
                 .font(Type.bodyEmphasis)
                 .foregroundStyle(Palette.ink)
-            if let when = first?.isStay == true ? first?.checkIn : first?.readableDeparture {
+            if let when = first?.isStay == true ? first?.readableCheckIn : first?.readableDeparture {
                 Text(job.records.count > 1 ? "\(when) · \(job.records.count) records" : when)
                     .font(Type.caption)
                     .foregroundStyle(Palette.inkSecondary)

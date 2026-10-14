@@ -173,14 +173,14 @@ nonisolated struct ConfirmRecord: Encodable, Sendable {
     init(from draft: DraftRecordDTO, filling edit: DraftEdit? = nil) {
         kind = draft.kind
         mode = draft.mode
-        originCity = draft.originCity
-        originCode = draft.originCode
-        destinationCity = draft.destinationCity
-        destinationCode = draft.destinationCode
         // What the document printed always wins; the person fills only what it left out.
+        originCity = draft.originCity ?? edit?.values["origin"]
+        originCode = draft.originCode ?? edit?.values["origin_code"]
+        destinationCity = draft.destinationCity ?? edit?.values["destination"] ?? edit?.values["city"]
+        destinationCode = draft.destinationCode ?? edit?.values["destination_code"] ?? edit?.values["city_code"]
         departureLocal = draft.departureLocal ?? edit?.values["departure_local"]
         arrivalLocal = draft.arrivalLocal ?? edit?.values["arrival_local"]
-        property = draft.property
+        property = draft.property ?? edit?.values["property"]
         checkIn = draft.checkIn ?? edit?.values["check_in"]
         checkOut = draft.checkOut ?? edit?.values["check_out"]
         carrier = draft.carrier
@@ -204,16 +204,24 @@ nonisolated struct DraftEdit: Sendable, Equatable {
     /// has to set before the booking can be added.
     var mustSet: Set<String> = []
 
-    /// What the review screen can fill. A missing city or hotel cannot be guessed, and the
-    /// booking waits until it is left out.
-    static let fillable: Set<String> = ["departure_local", "arrival_local", "check_in", "check_out"]
+    /// What the review screen can fill: times, with our estimate until somebody sets them,
+    /// and the place or the hotel's name, which only the person can give.
+    static let fillable: Set<String> = [
+        "departure_local", "arrival_local", "check_in", "check_out",
+        "origin", "destination", "city", "property",
+    ]
+
+    /// The fields that name a place, chosen from the place list rather than estimated.
+    static let places: Set<String> = ["origin", "destination", "city"]
 
     /// Ready to add: everything the document left out is filled, by the person or by an
     /// estimate they can see.
     static func isComplete(_ record: DraftRecordDTO, _ edit: DraftEdit?) -> Bool {
         guard !record.missing.isEmpty else { return true }
         guard let edit, record.missing.allSatisfy(fillable.contains) else { return false }
-        return edit.mustSet.isEmpty && record.missing.allSatisfy { edit.values[$0] != nil }
+        return edit.mustSet.isEmpty && record.missing.allSatisfy {
+            !(edit.values[$0] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
     }
 
     /// Our estimate for each time the document left out, from the time it did print: a
@@ -221,6 +229,8 @@ nonisolated struct DraftEdit: Sendable, Equatable {
     /// person sets it.
     static func estimating(_ record: DraftRecordDTO) -> DraftEdit {
         var edit = DraftEdit()
+        // Nothing to estimate a place or a name from: the person chooses them.
+        edit.mustSet = Set(record.missing).intersection(places.union(["property"]))
         let hours: Double = switch record.mode {
         case "train": 3
         case "bus": 4
@@ -333,6 +343,15 @@ nonisolated extension DraftRecordDTO {
         return out.string(from: date)
     }
 
+    /// "2026-11-27" as the ticket's date, for reading: "27 Nov 2026".
+    static func readableDay(_ value: String?) -> String? {
+        guard let value, let date = DraftEdit.date(from: value) else { return value }
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Fmt.appLocale, timeZone: DraftEdit.wallClock))
+    }
+
+    var readableCheckIn: String? { Self.readableDay(checkIn) }
+    var readableCheckOut: String? { Self.readableDay(checkOut) }
+
     var readableDeparture: String? { Self.readableLocalTime(departureLocal) }
     var readableArrival: String? { Self.readableLocalTime(arrivalLocal) }
 
@@ -375,8 +394,8 @@ nonisolated extension DraftRecordDTO {
         switch field {
         case "departure_local": String(localized: "departure time")
         case "arrival_local": String(localized: "arrival time")
-        case "origin_city", "origin_code": String(localized: "where it leaves from")
-        case "destination_city", "destination_code": String(localized: "where it arrives")
+        case "origin", "origin_city", "origin_code": String(localized: "where it leaves from")
+        case "destination", "destination_city", "destination_code": String(localized: "where it arrives")
         case "property": String(localized: "the hotel's name")
         case "check_in": String(localized: "check-in date")
         case "check_out": String(localized: "check-out date")

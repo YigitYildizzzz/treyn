@@ -218,15 +218,17 @@ private struct DraftRecordCard: View {
 
             VStack(spacing: Space.s) {
                 if record.isStay {
-                    timeRow("Check in", field: "check_in", printed: record.checkIn)
-                    timeRow("Check out", field: "check_out", printed: record.checkOut)
-                    FieldRow(label: "Place", value: record.readableDestination ?? record.readableOrigin,
+                    if record.missing.contains("property") { nameRow }
+                    timeRow("Check in", field: "check_in", printed: record.readableCheckIn)
+                    timeRow("Check out", field: "check_out", printed: record.readableCheckOut)
+                    placeRow("Place", field: "city", airports: false,
+                             printed: record.readableDestination ?? record.readableOrigin,
                              uncertain: record.uncertain.contains("destination_city"))
                 } else {
-                    FieldRow(label: "From", value: record.readableOrigin,
-                             uncertain: record.uncertain.contains("origin_city"))
-                    FieldRow(label: "To", value: record.readableDestination,
-                             uncertain: record.uncertain.contains("destination_city"))
+                    placeRow("From", field: "origin", airports: record.mode == "flight",
+                             printed: record.readableOrigin, uncertain: record.uncertain.contains("origin_city"))
+                    placeRow("To", field: "destination", airports: record.mode == "flight",
+                             printed: record.readableDestination, uncertain: record.uncertain.contains("destination_city"))
                     timeRow("Departs", field: "departure_local", printed: record.readableDeparture)
                     timeRow("Arrives", field: "arrival_local", printed: record.readableArrival)
                 }
@@ -246,8 +248,10 @@ private struct DraftRecordCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(missing)
                         .foregroundStyle(Palette.unverified)
-                    Text(missingHelp)
-                        .foregroundStyle(Palette.inkSecondary)
+                    if let missingHelp {
+                        Text(missingHelp)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
                 }
                 .font(Type.caption)
                 .fixedSize(horizontal: false, vertical: true)
@@ -265,14 +269,82 @@ private struct DraftRecordCard: View {
         )
     }
 
-    private var missingHelp: LocalizedStringKey {
+    /// What to do about what is missing, or nothing once the person has filled it all.
+    private var missingHelp: LocalizedStringKey? {
         if !record.missing.allSatisfy(DraftEdit.fillable.contains) {
             return "This one can't be added as it is. You can leave it out."
         }
-        if !edit.mustSet.isEmpty {
-            return "Set it from your ticket to add this booking."
+        if !edit.mustSet.isDisjoint(with: DraftEdit.places) {
+            return "Choose where it is to add this booking."
         }
-        return "We put in an estimate (≈). Set it from your ticket if you know it."
+        if !edit.mustSet.isEmpty {
+            return "Set it from your booking to add it."
+        }
+        if !edit.estimated.isEmpty {
+            return "We put in an estimate (≈). Set it from your ticket if you know it."
+        }
+        return nil
+    }
+
+    /// The hotel's name, when the document did not print one the reader could find.
+    private var nameRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text("Hotel")
+                .font(Type.caption)
+                .foregroundStyle(Palette.inkTertiary)
+                .frame(width: 74, alignment: .leading)
+            TextField("", text: Binding(
+                get: { edit.values["property"] ?? "" },
+                set: { value in
+                    edit.values["property"] = value
+                    if value.trimmingCharacters(in: .whitespaces).isEmpty {
+                        edit.mustSet.insert("property")
+                    } else {
+                        edit.mustSet.remove("property")
+                    }
+                },
+            ), prompt: Text("Its name, as on the booking").foregroundStyle(Palette.inkTertiary))
+                .font(Type.body)
+                .textInputAutocapitalization(.words)
+        }
+    }
+
+    /// A place as the document printed it, or — when it printed none — a row that opens the
+    /// place list: towns without an airport included, or the name as typed.
+    @ViewBuilder
+    private func placeRow(
+        _ label: LocalizedStringKey, field: String, airports: Bool, printed: String?, uncertain: Bool,
+    ) -> some View {
+        if record.missing.contains(field) {
+            NavigationLink {
+                PlacePickerView(title: String(localized: "Where"), airports: airports, selection: Binding(
+                    get: { edit.values[field].map { PickedPlace(city: $0, code: edit.values["\(field)_code"]) } },
+                    set: { picked in
+                        edit.values[field] = picked?.city
+                        edit.values["\(field)_code"] = picked?.code
+                        if picked == nil { edit.mustSet.insert(field) } else { edit.mustSet.remove(field) }
+                    },
+                ))
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                    Text(label)
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkTertiary)
+                        .frame(width: 74, alignment: .leading)
+                    Text(edit.values[field] ?? String(localized: "Choose"))
+                        .font(Type.body)
+                        .foregroundStyle(edit.values[field] == nil ? Palette.navy : Palette.ink)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.inkTertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            FieldRow(label: label, value: printed, uncertain: uncertain)
+        }
     }
 
     /// A time as the document printed it, or — when it printed none — a picker holding our

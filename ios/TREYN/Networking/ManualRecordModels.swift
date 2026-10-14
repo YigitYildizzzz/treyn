@@ -65,10 +65,12 @@ nonisolated enum AddRecordOutcome: Sendable, Equatable {
 
 nonisolated struct PlaceSuggestionDTO: Decodable, Sendable, Hashable, Identifiable {
     let city: String
+    /// Empty for a town with no airport: Göreme, Kaş, Zermatt.
     let code: String
     let country: String
 
-    var id: String { "\(code)|\(city)" }
+    var id: String { "\(code)|\(city)|\(country)" }
+    var airportCode: String? { code.isEmpty ? nil : code }
 }
 
 nonisolated struct PlaceSuggestionList: Decodable, Sendable {
