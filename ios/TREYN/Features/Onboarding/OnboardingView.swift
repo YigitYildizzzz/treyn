@@ -39,12 +39,21 @@ struct OnboardingView: View {
     /// The name and the tick come first, together; the permissions only once both are in.
     private var firstStepDone: Bool { hasName && acceptedTerms }
 
+    /// Somebody this phone has already taken through all of it, back only because the terms
+    /// changed. They are told what changed, and once they accept, the app opens again.
+    private var backForNewTerms: Bool {
+        hasName && appSession.session.map { OnboardingRecord.hasSeen($0.userId) } == true
+    }
+
     var body: some View {
         Group {
             if firstStepDone { permissions } else { nameStep }
         }
         .pageBackground()
         .animation(.snappy(duration: 0.3), value: firstStepDone)
+        .onChange(of: acceptedTerms) { _, accepted in
+            if accepted && backForNewTerms { onDone() }
+        }
         .task {
             notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         }
@@ -54,11 +63,13 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xl) {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Your name")
+                    Text(backForNewTerms ? "Our terms have changed" : "Your name")
                         .font(Type.display)
                         .foregroundStyle(Palette.ink)
                         .treynDisplayTracking()
-                    Text("As it goes on your membership card, here and in Apple Wallet. You can change it in Account.")
+                    Text(backForNewTerms
+                        ? "What we read from the bookings you send is kept as your trip archive data. And we now count trips across everyone, in totals that never name anyone, to see how TREYN is used. Both are in the Terms of Use and the Privacy Policy below."
+                        : "As it goes on your membership card, here and in Apple Wallet. You can change it in Account.")
                         .font(Type.callout)
                         .foregroundStyle(Palette.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -69,6 +80,7 @@ struct OnboardingView: View {
                     current: appSession.session?.displayName,
                     actionTitle: "Continue",
                     requireTerms: !acceptedTerms,
+                    offersInvite: !backForNewTerms,
                 ) { _ in }
             }
             .padding(.horizontal, Space.gutter)

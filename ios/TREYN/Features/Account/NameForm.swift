@@ -15,6 +15,8 @@ struct NameForm: View {
     var actionTitle: LocalizedStringKey
     /// Shows the acceptance tick and holds the button until it is set.
     var requireTerms = false
+    /// The invitation field, under the tick. Not for somebody back only to accept new terms.
+    var offersInvite = true
     var onSaved: (String) -> Void
 
     @Environment(AppSession.self) private var appSession
@@ -56,7 +58,7 @@ struct NameForm: View {
                 .onSubmit { Task { await save() } }
 
             if requireTerms { termsTick }
-            if requireTerms { inviteField }
+            if requireTerms && offersInvite { inviteField }
 
             if let message {
                 Text(message)

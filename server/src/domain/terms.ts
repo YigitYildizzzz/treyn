@@ -8,8 +8,8 @@
  */
 import { query } from "../db.ts";
 
-/** "Last updated 30 September 2026" on both pages. */
-export const TERMS_VERSION = "2026-09-30";
+/** "Last updated 22 October 2026" on both pages. */
+export const TERMS_VERSION = "2026-10-22";
 
 export function hasAcceptedCurrentTerms(acceptedVersion: string | null | undefined): boolean {
   return acceptedVersion === TERMS_VERSION;

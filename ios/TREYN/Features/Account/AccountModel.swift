@@ -43,6 +43,8 @@ final class AccountModel {
             }
             if account?.termsAccepted == true, session.session?.termsAccepted != true {
                 session.markTermsAccepted()
+            } else if account?.termsAccepted == false {
+                session.markTermsOutdated()
             }
         } catch {
             session.handleExpiry(error)

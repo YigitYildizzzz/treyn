@@ -46,6 +46,14 @@ final class AppSession {
         SessionStore.save(session)
     }
 
+    /// The terms changed since they were accepted on this phone: the first screen asks again.
+    func markTermsOutdated() {
+        guard var session, session.termsAccepted != false else { return }
+        session.termsAccepted = false
+        self.session = session
+        SessionStore.save(session)
+    }
+
     /// Forgets the account on this device. The archive itself is untouched: signing out is
     /// not deleting, and the two must never be the same button.
     func signOut() {

@@ -44,6 +44,11 @@ struct RootView: View {
             let named = !(appSession.session?.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let accepted = appSession.session?.termsAccepted == true
             showingOnboarding = !OnboardingRecord.hasSeen(userId) || !named || !accepted
+            // Accepted here once, but the terms may have changed since: only the server knows.
+            if accepted, let account = try? await appSession.client.account(), account.termsAccepted == false {
+                appSession.markTermsOutdated()
+                showingOnboarding = true
+            }
         }
     }
 }
