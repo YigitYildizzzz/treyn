@@ -153,10 +153,12 @@ struct EditRecordView: View {
             }
             TextField("Fare name", text: $draft.fareBrand)
             // The machine, not the route. Uppercased on the way in so two records of the
-            // same aircraft match however the airline printed it.
-            TextField("Aircraft registration", text: $draft.aircraftRegistration)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
+            // same aircraft match however the airline printed it. A plane's only.
+            if segmentMode == .flight {
+                TextField("Aircraft registration", text: $draft.aircraftRegistration)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            }
         }
 
         Section("Where you sat") {

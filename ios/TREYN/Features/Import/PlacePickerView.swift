@@ -5,8 +5,10 @@ nonisolated struct PickedPlace: Equatable, Sendable {
     let city: String
     /// Set when the place came from a suggestion. What puts the leg on the map.
     let code: String?
+    /// A station or port picked from the suggestions.
+    var station: String? = nil
 
-    var dto: PlaceInputDTO { PlaceInputDTO(city: city, code: code) }
+    var dto: PlaceInputDTO { PlaceInputDTO(city: city, code: code, station: station) }
 }
 
 /// Choosing where a leg starts or ends.
@@ -18,6 +20,8 @@ struct PlacePickerView: View {
     let title: String
     /// Airports for a flight; cities for a train, a bus, a ferry or a stay.
     let airports: Bool
+    /// A train, bus or ferry: its stations and ports are offered with the cities.
+    var stationsFor: TransportMode? = nil
     @Binding var selection: PickedPlace?
 
     @Environment(\.dismiss) private var dismiss
@@ -33,7 +37,7 @@ struct PlacePickerView: View {
             if typed.isEmpty {
                 // An empty list under a search field reads as broken. Say what to type.
                 Section {
-                    Text(airports ? "Type a city, or an airport code like EDI." : "Type a city or town.")
+                    Text(airports ? "Type a city, or an airport code like EDI." : stationHint)
                         .font(Type.callout)
                         .foregroundStyle(Palette.inkSecondary)
                 }
@@ -43,13 +47,14 @@ struct PlacePickerView: View {
                 Section {
                     ForEach(results) { place in
                         Button {
-                            choose(PickedPlace(city: place.city, code: place.airportCode))
+                            choose(PickedPlace(city: place.city, code: place.airportCode, station: place.station))
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(place.city)
+                                Text(place.station ?? place.city)
                                     .font(Type.body)
                                     .foregroundStyle(Palette.ink)
-                                Text(airports ? "\(place.code) · \(place.country)" : place.country)
+                                Text(airports ? "\(place.code) · \(place.country)"
+                                     : place.station != nil ? "\(place.city), \(place.country)" : place.country)
                                     .font(Type.caption)
                                     .foregroundStyle(Palette.inkSecondary)
                             }
@@ -86,7 +91,7 @@ struct PlacePickerView: View {
         .searchable(
             text: $query,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: airports ? "City or airport code" : "City",
+            prompt: airports ? "City or airport code" : stationPrompt,
         )
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -103,12 +108,30 @@ struct PlacePickerView: View {
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
         do throws(APIError) {
-            results = try await appSession.client.searchPlaces(typed, airports: airports)
+            results = try await appSession.client.searchPlaces(typed, airports: airports, stationsFor: stationsFor)
             failed = false
         } catch {
             appSession.handleExpiry(error)
             results = []
             failed = true
+        }
+    }
+
+    private var stationHint: LocalizedStringKey {
+        switch stationsFor {
+        case .train: "Type a city, or a station like Shin-Osaka."
+        case .bus: "Type a city or a bus station."
+        case .ferry: "Type a city or a port."
+        default: "Type a city or town."
+        }
+    }
+
+    private var stationPrompt: LocalizedStringKey {
+        switch stationsFor {
+        case .train: "City or station"
+        case .bus: "City or bus station"
+        case .ferry: "City or port"
+        default: "City"
         }
     }
 

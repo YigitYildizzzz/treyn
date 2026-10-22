@@ -105,3 +105,69 @@ test("a town is suggested for a stay, after the airport city of the same name", 
   assert.equal(bodrum[0]!.code, "BJV");
   assert.ok(!searchPlaces("Göreme", "airport").some((p) => p.city === "Göreme"), "never offered as an airport");
 });
+
+// ---------------------------------------------------------------- stations
+
+const onTheGround = (city: string, mode: string) => resolvePlace({ city, code: null, mode });
+
+test("a station on a ticket is that station, in the town it serves", () => {
+  const termini = onTheGround("Roma Termini", "train")!;
+  assert.equal(termini.station, "Roma Termini");
+  assert.equal(termini.city, "Rome");
+  assert.equal(termini.timezone, "Europe/Rome");
+
+  // Named after a district, not the city: Hakata is Fukuoka.
+  const hakata = onTheGround("Hakata", "train")!;
+  assert.equal(hakata.city, "Fukuoka");
+  assert.match(hakata.station ?? "", /Hakata/);
+
+  // In the language the ticket was printed in.
+  assert.equal(onTheGround("新大阪駅", "train")?.city, "Osaka");
+  assert.equal(onTheGround("北京南站", "train")?.city, "Beijing");
+  assert.equal(onTheGround("Shanghai Hongqiao", "train")?.city, "Shanghai");
+  // And the city is the one the archive already calls it, not the town's own spelling.
+  assert.equal(onTheGround("Köln Hbf", "train")?.city, "Cologne");
+});
+
+test("the Channel Tunnel's stations are known", () => {
+  assert.equal(onTheGround("St Pancras International", "train")?.city, "London");
+  assert.equal(onTheGround("Lille Europe", "train")?.city, "Lille");
+  assert.equal(onTheGround("Bruxelles-Midi", "train")?.city, "Brussels");
+  assert.equal(onTheGround("Eurotunnel Folkestone Terminal", "train")?.city, "Folkestone");
+});
+
+test("a city on a ticket stays the city, and a flight never lands at a station", () => {
+  const london = onTheGround("London", "train")!;
+  assert.equal(london.station, null);
+  assert.equal(london.country, "United Kingdom");
+  assert.equal(onTheGround("Shin-Osaka", "flight")?.station, null);
+  // A generic word in a station's name is not a town: Florence's station is in Florence.
+  assert.equal(onTheGround("Firenze Santa Maria Novella", "train")?.city, "Florence");
+});
+
+test("a ferry from Dover sails from England, whichever Dover has the airport", () => {
+  const dover = onTheGround("Dover", "ferry")!;
+  assert.equal(dover.country, "United Kingdom");
+  assert.equal(dover.timezone, "Europe/London");
+  assert.equal(onTheGround("Port of Piraeus", "ferry")?.city, "Piraeus");
+  assert.equal(onTheGround("Victoria Coach Station", "bus")?.city, "London");
+});
+
+test("stations are offered only when asked for by mode, after the city and before namesakes", () => {
+  // An app from before stations reads every suggestion as a city.
+  assert.ok(searchPlaces("Osaka", "city").every((s) => s.station === undefined));
+
+  const osaka = searchPlaces("Osaka", "city", 10, "train");
+  assert.equal(osaka[0]?.station, undefined, "the city first");
+  assert.ok(osaka.some((s) => s.station?.startsWith("Shin-Ōsaka") && s.city === "Osaka"));
+
+  const paris = searchPlaces("Paris", "city", 10, "train");
+  const gareDuNord = paris.findIndex((s) => s.station === "Gare du Nord");
+  assert.ok(gareDuNord > 0);
+  assert.ok(paris.slice(0, gareDuNord).every((s) => s.country === "France" || s.code !== ""));
+
+  // A bus is offered bus stations, not railway stations.
+  const istanbul = searchPlaces("Istanbul", "city", 10, "bus");
+  assert.ok(istanbul.some((s) => /Bus Terminal/.test(s.station ?? "")));
+  assert.ok(searchPlaces("St Pancras", "city", 10, "bus").every((s) => !s.station));
+});

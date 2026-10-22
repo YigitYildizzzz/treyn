@@ -153,12 +153,12 @@ struct ManualRecordView: View {
     private var legFields: some View {
         Section("Route") {
             NavigationLink {
-                PlacePickerView(title: "From", airports: kind == .flight, selection: $origin)
+                PlacePickerView(title: "From", airports: kind == .flight, stationsFor: kind.transportMode, selection: $origin)
             } label: {
                 LabeledContent("From") { placeLabel(origin) }
             }
             NavigationLink {
-                PlacePickerView(title: "To", airports: kind == .flight, selection: $destination)
+                PlacePickerView(title: "To", airports: kind == .flight, stationsFor: kind.transportMode, selection: $destination)
             } label: {
                 LabeledContent("To") { placeLabel(destination) }
             }
@@ -267,7 +267,7 @@ struct ManualRecordView: View {
         let text: String = {
             guard let place else { return String(localized: "Choose") }
             if kind == .flight, let code = place.code { return "\(place.city) · \(code)" }
-            return place.city
+            return place.station ?? place.city
         }()
         return Text(text).foregroundStyle(place == nil ? Palette.inkTertiary : Palette.ink)
     }

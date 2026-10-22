@@ -149,6 +149,7 @@ export async function editSegment(
     const place = await upsertPlace(tx, {
       city: edit.originCity ?? row.origin_city,
       code: edit.originCode !== undefined ? edit.originCode : row.origin_code,
+      mode: edit.mode ?? row.mode,
     });
     if (!place) return { ok: false, error: "unrecognisable_origin" };
     originId = place.id;
@@ -161,6 +162,7 @@ export async function editSegment(
     const place = await upsertPlace(tx, {
       city: edit.destinationCity ?? row.destination_city,
       code: edit.destinationCode !== undefined ? edit.destinationCode : row.destination_code,
+      mode: edit.mode ?? row.mode,
     });
     if (!place) return { ok: false, error: "unrecognisable_destination" };
     destinationId = place.id;

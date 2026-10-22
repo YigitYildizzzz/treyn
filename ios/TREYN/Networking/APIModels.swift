@@ -99,6 +99,11 @@ nonisolated struct TimelineItemDTO: Decodable, Sendable {
     let seat: String?
     let coach: String?
     let seatPosition: String?
+    /// The station or port at each end; absent from servers before stations.
+    let originStation: String?
+    let destinationStation: String?
+    /// How the record came in; absent from servers before it was sent.
+    let source: String?
 
     /// How you travelled, normalised: "business", "economy", "sleeper".
     let cabinClass: String?
@@ -204,24 +209,38 @@ nonisolated extension TimelineItemDTO {
 
     var transportMode: TransportMode { TransportMode(rawValue: mode) ?? .flight }
 
+    /// Every record used to say "From a document", the ones typed in by hand included.
+    var importSource: ImportSource {
+        switch source {
+        case "manual": .manual
+        case "forwarded_email": .forwardedEmail
+        case "connected_account": .connectedAccount
+        default: .document
+        }
+    }
+
     /// A place the app can draw, or nil when the server had no coordinates for it.
-    func place(city: String?, code: String?, country: String?, lat: Double?, lon: Double?) -> Place? {
+    func place(
+        city: String?, code: String?, country: String?, lat: Double?, lon: Double?, station: String? = nil,
+    ) -> Place? {
         guard let city else { return nil }
         guard let lat, let lon else {
             // Named but unlocated. Kept, because the person confirmed this record and it
             // belongs in their timeline; the map filters on `isLocated` instead.
             return Place(city: city, code: code, country: country ?? "",
-                         latitude: 0, longitude: 0, isLocated: false)
+                         latitude: 0, longitude: 0, station: station, isLocated: false)
         }
-        return Place(city: city, code: code, country: country ?? "", latitude: lat, longitude: lon)
+        return Place(city: city, code: code, country: country ?? "", latitude: lat, longitude: lon,
+                     station: station)
     }
 
     var origin: Place? {
-        place(city: originCity, code: originCode, country: originCountry, lat: originLat, lon: originLon)
+        place(city: originCity, code: originCode, country: originCountry, lat: originLat, lon: originLon,
+              station: originStation)
     }
     var destination: Place? {
         place(city: destinationCity, code: destinationCode, country: destinationCountry,
-              lat: destinationLat, lon: destinationLon)
+              lat: destinationLat, lon: destinationLon, station: destinationStation)
     }
 }
 
@@ -250,7 +269,7 @@ nonisolated extension TimelineItemDTO {
                 payment: payment,
                 roomType: roomType,
                 evidence: level,
-                source: .document,
+                source: importSource,
             ))
         }
 
@@ -272,7 +291,7 @@ nonisolated extension TimelineItemDTO {
             carrier: carrier ?? "",
             serviceCode: serviceCode,
             evidence: level,
-            source: .document,
+            source: importSource,
             timesGuessed: timesGuessed,
             seat: seat,
             coach: coach,

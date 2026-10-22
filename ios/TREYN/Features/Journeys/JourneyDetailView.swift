@@ -478,7 +478,11 @@ private struct SegmentContent: View {
                     .font(Type.place)
                     .foregroundStyle(Palette.ink)
                 HStack(spacing: Space.xs) {
-                    if let code = place.code {
+                    if let station = place.station {
+                        Text(station)
+                            .font(Type.caption)
+                            .foregroundStyle(Palette.inkSecondary)
+                    } else if let code = place.code {
                         Text(code)
                             .font(Type.code)
                             .foregroundStyle(Palette.inkTertiary)

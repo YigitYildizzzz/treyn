@@ -93,6 +93,9 @@ nonisolated struct Place: Hashable, Codable, Identifiable {
     var country: String
     var latitude: Double
     var longitude: Double
+    /// The station or port within the city, for a leg on the ground or the water:
+    /// "Shin-Osaka" in Osaka. The city stays the town, so the map and the counts do too.
+    var station: String? = nil
     /// False when the server had no coordinates for this place.
     ///
     /// A record whose place cannot be located is still a record: the person confirmed it,
@@ -100,7 +103,7 @@ nonisolated struct Place: Hashable, Codable, Identifiable {
     /// to keep the map tidy loses their data, so the map filters instead.
     var isLocated: Bool = true
 
-    var id: String { "\(city)-\(code ?? "")" }
+    var id: String { "\(city)-\(code ?? "")-\(station ?? "")" }
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
 
     /// What to show on a route line: the code when there is one, otherwise the city.

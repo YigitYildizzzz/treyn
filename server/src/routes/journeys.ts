@@ -374,6 +374,11 @@ interface TimelineRow {
   seat_position?: string | null;
   /** The departure or arrival time is a guess the person never made. */
   times_guessed: boolean;
+  /** The station or port at each end of a leg on the ground or the water. */
+  origin_station?: string | null;
+  destination_station?: string | null;
+  /** How the record came in: typed in by hand, forwarded, from a connected account. */
+  source?: string;
 }
 
 /**
@@ -408,7 +413,9 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             EXISTS (SELECT 1 FROM field_evidence fe
                      WHERE fe.entity_type = 'segment' AND fe.entity_id = s.id
                        AND fe.field IN ('departure_local', 'arrival_local')
-                       AND fe.confidence < 0.5) AS times_guessed
+                       AND fe.confidence < 0.5) AS times_guessed,
+            o.station AS origin_station, d.station AS destination_station,
+            s.source::text AS source
        FROM segments s
        JOIN places o ON o.id = s.origin_id
        JOIN places d ON d.id = s.destination_id
@@ -431,7 +438,9 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             NULL, NULL, NULL, NULL, NULL, NULL,
             st.room_type,
             st.property,
-            false
+            false,
+            NULL, NULL,
+            st.source::text
        FROM stays st
        JOIN places p ON p.id = st.place_id
       WHERE st.owner_id = $1 AND st.deleted_at IS NULL
@@ -466,7 +475,9 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             EXISTS (SELECT 1 FROM field_evidence fe
                      WHERE fe.entity_type = 'segment' AND fe.entity_id = s.id
                        AND fe.field IN ('departure_local', 'arrival_local')
-                       AND fe.confidence < 0.5) AS times_guessed
+                       AND fe.confidence < 0.5) AS times_guessed,
+            o.station AS origin_station, d.station AS destination_station,
+            s.source::text AS source
        FROM segments s
        JOIN places o ON o.id = s.origin_id
        JOIN places d ON d.id = s.destination_id
@@ -489,7 +500,9 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             NULL, NULL, NULL, NULL, NULL, NULL,
             st.room_type,
             st.property,
-            false
+            false,
+            NULL, NULL,
+            st.source::text
        FROM stays st
        JOIN places p ON p.id = st.place_id
       WHERE st.owner_id = $1 AND st.journey_id = $2 AND st.deleted_at IS NULL

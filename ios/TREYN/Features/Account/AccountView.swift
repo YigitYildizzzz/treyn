@@ -616,7 +616,7 @@ struct AccountView: View {
             .cardSurface()
 
             // The credit the place data's licence asks for, where the other fine print is.
-            Text("Place data: [GeoNames](https://www.geonames.org), CC BY 4.0, and OurAirports.")
+            Text("Place data: [GeoNames](https://www.geonames.org), CC BY 4.0, OurAirports and [Wikidata](https://www.wikidata.org).")
                 .font(Type.caption)
                 .foregroundStyle(Palette.inkTertiary)
                 .tint(Palette.inkSecondary)

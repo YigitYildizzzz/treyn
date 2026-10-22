@@ -61,6 +61,8 @@ const CABIN = z.enum(["economy", "premium_economy", "business", "first", "sleepe
 const PlaceInput = z.object({
   city: z.string().trim().min(1).max(120),
   code: z.string().trim().regex(/^[A-Za-z0-9]{3}$/).nullable().optional(),
+  /** A station or port picked from the suggestions: "Shin-Osaka". */
+  station: z.string().trim().min(1).max(160).nullable().optional(),
 });
 
 const ManualLeg = z.object({
@@ -126,6 +128,8 @@ records.post("/", async (c) => {
           originCode: input.origin.code?.toUpperCase() ?? null,
           destinationCity: input.destination.city,
           destinationCode: input.destination.code?.toUpperCase() ?? null,
+          originStation: input.origin.station ?? null,
+          destinationStation: input.destination.station ?? null,
           departureLocal: input.departureLocal,
           arrivalLocal: input.arrivalLocal,
           carrier: input.carrier || null,

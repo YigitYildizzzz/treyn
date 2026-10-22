@@ -340,3 +340,47 @@ test("where somebody sat is kept: typed in, then the booking's seat where it pri
   );
   assert.deepEqual(train, { seat: "61", coach: "7", seat_position: "aisle" });
 });
+
+test("a train typed in from a city is the one its ticket says left a station there", options, async () => {
+  const someone = await newUser();
+  const typed = await typeIn(someone.token, {
+    kind: "segment", mode: "train",
+    origin: { city: "Osaka" }, destination: { city: "Tokyo" },
+    departureLocal: "2026-12-01T09:00", arrivalLocal: "2026-12-01T11:30",
+  });
+  assert.equal(typed.status, 201);
+
+  await forward(someone.id, [{
+    kind: "segment", mode: "train", originCity: "Shin-Osaka", destinationCity: "Tokyo",
+    departureLocal: "2026-12-01T09:03", arrivalLocal: "2026-12-01T11:27",
+    carrier: "JR Central", serviceCode: "Nozomi 214",
+  }]);
+  const kept = await query<{ evidence: string; origin_city: string; origin_station: string | null }>(
+    `SELECT s.evidence, o.city AS origin_city, o.station AS origin_station
+       FROM segments s JOIN places o ON o.id = s.origin_id
+      WHERE s.owner_id = $1 AND s.deleted_at IS NULL`, [someone.id],
+  );
+  assert.equal(kept.length, 1, "one leg, upgraded, not a second beside it");
+  assert.equal(kept[0]!.evidence, "document_supported");
+  assert.equal(kept[0]!.origin_city, "Osaka");
+  assert.match(kept[0]!.origin_station ?? "", /^Shin-Ōsaka/, "the ticket's station replaces the town");
+});
+
+test("a station picked by hand is kept with its town", options, async () => {
+  const someone = await newUser();
+  const typed = await typeIn(someone.token, {
+    kind: "segment", mode: "train",
+    origin: { city: "London", station: "St Pancras" }, destination: { city: "Paris", station: "Gare du Nord" },
+    departureLocal: "2026-12-05T09:01", arrivalLocal: "2026-12-05T12:20",
+  });
+  assert.equal(typed.status, 201);
+  const ends = await query<{ city: string; station: string | null; timezone: string }>(
+    `SELECT p.city, p.station, p.timezone FROM segments s
+       JOIN places p ON p.id IN (s.origin_id, s.destination_id)
+      WHERE s.owner_id = $1 ORDER BY p.timezone`, [someone.id],
+  );
+  assert.deepEqual(ends, [
+    { city: "London", station: "St Pancras", timezone: "Europe/London" },
+    { city: "Paris", station: "Gare du Nord", timezone: "Europe/Paris" },
+  ]);
+});

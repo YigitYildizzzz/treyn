@@ -102,13 +102,17 @@ nonisolated struct APIClient: Sendable {
             : .created(journeyId: response.journeyId)
     }
 
-    /// Places matching what was typed: airports for a flight, cities for anything else.
-    func searchPlaces(_ query: String, airports: Bool) async throws(APIError) -> [PlaceSuggestionDTO] {
+    /// Places matching what was typed: airports for a flight, cities for anything else —
+    /// and, given a train, bus or ferry, that mode's stations and ports.
+    func searchPlaces(_ query: String, airports: Bool, stationsFor mode: TransportMode? = nil) async throws(APIError) -> [PlaceSuggestionDTO] {
         var components = URLComponents()
         components.queryItems = [
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "kind", value: airports ? "airport" : "city"),
         ]
+        if let mode, mode == .train || mode == .bus || mode == .ferry {
+            components.queryItems?.append(URLQueryItem(name: "mode", value: mode.rawValue))
+        }
         let list: PlaceSuggestionList = try await get("v1/places?\(components.percentEncodedQuery ?? "")")
         return list.items
     }

@@ -174,6 +174,163 @@ function knownTown(name: string): Town | undefined {
   return undefined;
 }
 
+// ---------------------------------------------------------------- stations
+
+/**
+ * Railway stations, bus stations and ferry ports, from Wikidata (CC0, built by
+ * `scripts/fetch-stations.ts` and `scripts/build-stations.ts`): every railway station in
+ * China and Japan, the well-known ones elsewhere, every station on a high-speed line, the
+ * Channel Tunnel's terminals. Best known first.
+ *
+ * Each carries the town it serves. Choosing Shin-Osaka files the leg in Osaka with the
+ * station's own coordinates, and "Hakata" on a ticket lands in Fukuoka, which no town
+ * lookup would ever have found. Read on first use, like the towns.
+ */
+export type StationMode = "train" | "bus" | "ferry";
+
+/** What each station is for, as the build writes it: rail, high-speed, bus, ferry. */
+const KIND_BITS: Readonly<Record<StationMode, number>> = { train: 1 | 2, bus: 4, ferry: 8 };
+
+export function stationMode(mode: string | null | undefined): StationMode | null {
+  return mode === "train" || mode === "bus" || mode === "ferry" ? mode : null;
+}
+
+interface StationIndex {
+  names: readonly string[];
+  /** Every name of each station, normalised: its own first, then the others. */
+  keys: ReadonlyArray<readonly string[]>;
+  /** The words of all of them, normalised and joined: "|paris|nord|gare|du|nord". */
+  words: readonly string[];
+  /** Positions by each of their names: one, or several best known first. */
+  byKey: ReadonlyMap<string, number | number[]>;
+  kind: Uint8Array;
+  cities: readonly string[];
+  /** Each city's names, normalised and fenced: "|koln|cologne|". */
+  cityKeys: readonly string[];
+  city: Uint32Array;
+  countries: readonly string[];
+  country: Uint16Array;
+  latitude: Float32Array;
+  longitude: Float32Array;
+  zones: readonly string[];
+  zone: Uint16Array;
+}
+
+let stationIndex: StationIndex | null = null;
+
+function stations(): StationIndex {
+  if (stationIndex) return stationIndex;
+  const raw = JSON.parse(
+    gunzipSync(readFileSync(new URL("./stations.json.gz", import.meta.url))).toString("utf8"),
+  ) as {
+    names: string[]; aliases: string[]; kind: number[]; cities: string[]; city: number[];
+    countries: string[]; country: number[]; latitude: number[]; longitude: number[];
+    zones: string[]; zone: number[];
+  };
+  // Most names belong to one station, so most entries are a number rather than a list.
+  const byKey = new Map<string, number | number[]>();
+  const keys = raw.names.map((name, i) => {
+    const all = [name, ...(raw.aliases[i] ? raw.aliases[i]!.split("|") : [])];
+    const normalised = [...new Set(all.map(normalise).filter((key) => key.length >= 3))];
+    for (const key of normalised) {
+      const seen = byKey.get(key);
+      if (seen === undefined) byKey.set(key, i);
+      else if (typeof seen === "number") byKey.set(key, [seen, i]);
+      else seen.push(i);
+    }
+    return normalised;
+  });
+  // Each city by its own name and by the name the archive gives it — "Köln" and
+  // "Cologne" — taken from the first station there, so searching either finds its stations.
+  const cityKeys = raw.cities.map((town) => `|${normalise(town)}|`);
+  const seen = new Set<number>();
+  raw.city.forEach((c, i) => {
+    if (seen.has(c)) return;
+    seen.add(c);
+    const airport = BY_NAME.get(normalise(raw.cities[c]!)) ?? BY_CITY.get(normalise(raw.cities[c]!));
+    if (airport && Math.abs(airport.latitude - raw.latitude[i]!) < 1 && Math.abs(airport.longitude - raw.longitude[i]!) < 1) {
+      cityKeys[c] += `${normalise(named(airport).city)}|`;
+    }
+  });
+  stationIndex = {
+    names: raw.names,
+    keys,
+    words: raw.names.map((name, i) =>
+      `|${[name, ...(raw.aliases[i] ? raw.aliases[i]!.split("|") : [])].flatMap(words).join("|")}`),
+    byKey,
+    kind: Uint8Array.from(raw.kind),
+    cities: raw.cities,
+    cityKeys,
+    city: Uint32Array.from(raw.city),
+    countries: raw.countries,
+    country: Uint16Array.from(raw.country),
+    latitude: Float32Array.from(raw.latitude),
+    longitude: Float32Array.from(raw.longitude),
+    zones: raw.zones,
+    zone: Uint16Array.from(raw.zone),
+  };
+  return stationIndex;
+}
+
+interface Station {
+  name: string;
+  /** The town it serves, as the rest of the archive names that town. */
+  city: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+}
+
+function station(index: StationIndex, i: number): Station {
+  const latitude = Math.round(index.latitude[i]! * 1e4) / 1e4;
+  const longitude = Math.round(index.longitude[i]! * 1e4) / 1e4;
+  const town = index.cities[index.city[i]!]!;
+  // "Köln" is Cologne wherever else the archive names it — by its airport, on a flight —
+  // and a trip there by train and one by air should not be two cities. The airport's
+  // name is taken only when the airport is near: Paris, Texas keeps its own.
+  const airport = BY_NAME.get(normalise(town)) ?? BY_CITY.get(normalise(town));
+  const near = airport && Math.abs(airport.latitude - latitude) < 1 && Math.abs(airport.longitude - longitude) < 1;
+  return {
+    name: index.names[i]!,
+    city: near ? named(airport).city : town,
+    country: index.countries[index.country[i]!]!,
+    latitude, longitude,
+    timezone: index.zones[index.zone[i]!]!,
+  };
+}
+
+/**
+ * The best-known station or port of `mode` in the town a name names, if there is one:
+ * Dover's port for a ferry from "Dover", which as a city people fly to is in Delaware.
+ */
+function stationInTown(name: string, mode: StationMode): Station | undefined {
+  const index = stations();
+  const wanted = `|${normalise(name)}|`;
+  for (let i = 0; i < index.names.length; i++) {
+    if (index.kind[i]! & KIND_BITS[mode] && index.cityKeys[index.city[i]!]!.includes(wanted)) {
+      return station(index, i);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The station a name means, for a train, a bus or a ferry: "Roma Termini", "Hakata",
+ * "Paris Gare de Lyon". The name whole, never a part of it — "Central" is a station in
+ * a hundred cities. Given the town too, a station there comes first.
+ */
+function knownStation(name: string, mode: StationMode, town?: string | null): Station | undefined {
+  const index = stations();
+  const at = index.byKey.get(normalise(name));
+  const found = (at === undefined ? [] : typeof at === "number" ? [at] : at)
+    .filter((i) => index.kind[i]! & KIND_BITS[mode]);
+  if (!found.length) return undefined;
+  const wanted = town ? `|${normalise(town)}|` : null;
+  const inTown = wanted ? found.find((i) => index.cityKeys[index.city[i]!]!.includes(wanted)) : undefined;
+  return station(index, inTown ?? found[0]!);
+}
+
 export const CITY_NAMES: ReadonlyArray<readonly [string, readonly string[]]> = [
   // Italy
   ["FCO", ["Rome", "Roma", "Rom"]],
@@ -388,6 +545,10 @@ function knownCity(name: string): KnownPlace | undefined {
 export interface PlaceHint {
   city: string | null;
   code: string | null;
+  /** The station or port somebody chose, when they chose one. */
+  station?: string | null;
+  /** How the leg travelled. A train's places may be stations; a flight's never are. */
+  mode?: string | null;
 }
 
 export interface ResolvedPlace {
@@ -397,6 +558,8 @@ export interface ResolvedPlace {
   latitude: number | null;
   longitude: number | null;
   timezone: string | null;
+  /** The station or port within the city, for a leg that left from one. */
+  station: string | null;
   /** False when we only know the name. The record is still stored — just not located. */
   located: boolean;
 }
@@ -407,23 +570,51 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
   if (code) {
     const known = BY_CODE.get(code);
     if (known) {
-      return { ...named(known), code: known.code, located: true };
+      return { ...named(known), code: known.code, station: null, located: true };
     }
   }
 
   const city = hint.city?.trim() || null;
+  const mode = stationMode(hint.mode);
+  const chosen = hint.station?.trim() || null;
+  if (mode && (chosen || city)) {
+    // The station somebody picked; or the name a ticket printed, when that names a station
+    // rather than a city people fly to: "Roma Termini" and "Hakata" are stations, while
+    // "London" on a ticket is London.
+    const asStation = chosen ?? (city && !BY_NAME.has(normalise(city)) && !BY_CITY.has(normalise(city)) ? city : null);
+    const found = asStation ? knownStation(asStation, mode, chosen ? city : null) : undefined;
+    if (found) {
+      return {
+        city: found.city, code, country: found.country, station: found.name,
+        latitude: found.latitude, longitude: found.longitude, timezone: found.timezone,
+        located: true,
+      };
+    }
+    // A city by name, but the one people fly to is not where this mode goes from: a ferry
+    // from "Dover" sails from England. Placed at its port, not named after it — the
+    // ticket said the town.
+    const airport = city && !chosen ? knownCity(city) : undefined;
+    const port = airport ? stationInTown(city!, mode) : undefined;
+    if (port && (Math.abs(port.latitude - airport!.latitude) > 3 || Math.abs(port.longitude - airport!.longitude) > 3)) {
+      return {
+        city: port.city, code, country: port.country, station: null,
+        latitude: port.latitude, longitude: port.longitude, timezone: port.timezone,
+        located: true,
+      };
+    }
+  }
   if (city) {
     const known = knownCity(city);
     if (known) {
       // Keep the code the document actually printed. It is the operator's own identifier
       // and will matter for matching later, even though we could not locate it.
-      return { ...named(known), code: code ?? known.code, located: true };
+      return { ...named(known), code: code ?? known.code, station: chosen, located: true };
     }
     // A town with no airport: where most hotels are.
     const town = knownTown(city);
     if (town) {
       return {
-        city: town.name, code, country: town.country,
+        city: town.name, code, country: town.country, station: chosen,
         latitude: town.latitude, longitude: town.longitude, timezone: town.timezone,
         located: true,
       };
@@ -431,6 +622,7 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
     return {
       city,
       code,
+      station: chosen,
       country: null,
       latitude: null,
       longitude: null,
@@ -466,6 +658,8 @@ export interface PlaceSuggestion {
   city: string;
   code: string;
   country: string;
+  /** A station or port in the city, for a leg on the ground or the water. */
+  station?: string;
 }
 
 /**
@@ -479,7 +673,12 @@ export interface PlaceSuggestion {
  * Choosing a suggestion is what gives a hand-entered leg a line on the atlas: a name we
  * can match has coordinates, a name we cannot is stored as typed and stays off the map.
  */
-export function searchPlaces(query: string, kind: "airport" | "city", limit = 8): PlaceSuggestion[] {
+export function searchPlaces(
+  query: string,
+  kind: "airport" | "city",
+  limit = 8,
+  mode: StationMode | null = null,
+): PlaceSuggestion[] {
   const wanted = normalise(query);
   if (!wanted) return [];
   const code = query.trim().toUpperCase();
@@ -509,6 +708,35 @@ export function searchPlaces(query: string, kind: "airport" | "city", limit = 8)
     suggestion: { city: place.city, code: place.code, country: place.country },
     rank,
   }));
+  // Stations and ports, only when asked for by mode: an app from before them reads every
+  // suggestion as a city, and would have listed Osaka once for each of its stations.
+  // Ranked as cities are — a station named so or in the city named, then one whose name
+  // begins so, then one with a word that does — and listed before the towns of the same
+  // rank: for a train from "Paris", the Gare du Nord before Paris, Texas.
+  if (kind === "city" && mode) {
+    const index = stations();
+    const bits = KIND_BITS[mode];
+    const byRank: Array<Array<{ suggestion: PlaceSuggestion; rank: number }>> = [[], [], [], []];
+    const word = `|${wanted}`;
+    const city = `|${wanted}|`;
+    for (let i = 0; i < index.names.length; i++) {
+      if (!(index.kind[i]! & bits)) continue;
+      const keys = index.keys[i]!;
+      const bucket = keys.includes(wanted) ? 0
+        : index.cityKeys[index.city[i]!]!.includes(city) ? 1
+        : keys.some((key) => key.startsWith(wanted)) ? 2
+        : wanted.length >= 3 && index.words[i]!.includes(word) ? 3
+        : -1;
+      if (bucket < 0 || byRank[bucket]!.length >= limit) continue;
+      const place = station(index, i);
+      byRank[bucket]!.push({
+        suggestion: { city: place.city, code: "", country: place.country, station: place.name },
+        rank: Math.max(bucket, 1),
+      });
+    }
+    found.push(...byRank.flat());
+  }
+
   // Towns for anything that is not a flight, after the airports at the same rank and
   // largest first among themselves. Their code is empty rather than missing: an app
   // already on people's phones reads a code on every suggestion.
@@ -532,16 +760,16 @@ export function searchPlaces(query: string, kind: "airport" | "city", limit = 8)
         rank: Math.max(bucket, 1),
       });
     }
-    // `sort` is stable: airports stay ahead of towns, and towns stay largest first.
+    // `sort` is stable: airports stay ahead of stations and towns, and each stays in its
+    // own order — best known, largest — after them.
     found.push(...byRank.flat());
     found.sort((a, b) => a.rank - b.rank);
   }
-
   const out: PlaceSuggestion[] = [];
   const cities = new Set<string>();
   for (const { suggestion } of found) {
     if (kind === "city") {
-      const key = `${normalise(suggestion.city)}|${suggestion.country}`;
+      const key = `${normalise(suggestion.city)}|${suggestion.country}|${suggestion.station ?? ""}`;
       if (cities.has(key)) continue;
       cities.add(key);
     }

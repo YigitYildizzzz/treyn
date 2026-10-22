@@ -7,6 +7,8 @@ import Foundation
 nonisolated struct PlaceInputDTO: Encodable, Sendable, Equatable {
     let city: String
     let code: String?
+    /// A station or port chosen from the suggestions.
+    var station: String? = nil
 }
 
 nonisolated struct ManualLegBody: Encodable, Sendable {
@@ -71,8 +73,10 @@ nonisolated struct PlaceSuggestionDTO: Decodable, Sendable, Hashable, Identifiab
     /// Empty for a town with no airport: Göreme, Kaş, Zermatt.
     let code: String
     let country: String
+    /// A station or port in the city: "Shin-Osaka". Only when asked for by mode.
+    let station: String?
 
-    var id: String { "\(code)|\(city)|\(country)" }
+    var id: String { "\(code)|\(city)|\(country)|\(station ?? "")" }
     var airportCode: String? { code.isEmpty ? nil : code }
 }
 

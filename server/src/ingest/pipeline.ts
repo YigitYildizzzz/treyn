@@ -26,6 +26,9 @@ export interface ConfirmedRecord {
   originCode?: string | null;
   destinationCity?: string | null;
   destinationCode?: string | null;
+  /** The station or port somebody chose for each end, when they chose one. */
+  originStation?: string | null;
+  destinationStation?: string | null;
   departureLocal?: string | null;
   arrivalLocal?: string | null;
   property?: string | null;
@@ -347,6 +350,8 @@ export async function upsertPlace(tx: Tx, hint: PlaceHint): Promise<{
   id: string;
   timezone: string | null;
   located: boolean;
+  /** The station within the city, when the place is one. */
+  station: string | null;
 } | null> {
   const resolved = resolvePlace(hint);
   if (!resolved) return null;
@@ -380,23 +385,28 @@ export async function upsertPlace(tx: Tx, hint: PlaceHint): Promise<{
           id: existing.id,
           timezone: existing.timezone ?? resolved.timezone,
           located: existing.latitude !== null || resolved.located,
+          station: resolved.station,
         };
       }
-      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null };
+      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null, station: resolved.station };
     }
   } else {
+    // Shin-Osaka and Osaka Station are two places in one city, and the city alone a third.
     const existing = await tx.queryOne<{ id: string; timezone: string | null; latitude: number | null }>(
-      `SELECT id, timezone, latitude FROM places WHERE code IS NULL AND lower(city) = lower($1) LIMIT 1`,
-      [resolved.city],
+      `SELECT id, timezone, latitude FROM places
+        WHERE code IS NULL AND lower(city) = lower($1)
+          AND lower(coalesce(station, '')) = lower(coalesce($2, ''))
+        LIMIT 1`,
+      [resolved.city, resolved.station],
     );
     if (existing) {
-      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null };
+      return { id: existing.id, timezone: existing.timezone, located: existing.latitude !== null, station: resolved.station };
     }
   }
 
   const row = await tx.queryOne<{ id: string }>(
-    `INSERT INTO places (city, code, country, latitude, longitude, timezone)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO places (city, code, country, latitude, longitude, timezone, station)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
     [
       resolved.city,
@@ -405,10 +415,11 @@ export async function upsertPlace(tx: Tx, hint: PlaceHint): Promise<{
       resolved.latitude,
       resolved.longitude,
       resolved.timezone,
+      resolved.station,
     ],
   );
   if (!row) throw new Error("place insert returned no row");
-  return { id: row.id, timezone: resolved.timezone, located: resolved.located };
+  return { id: row.id, timezone: resolved.timezone, located: resolved.located, station: resolved.station };
 }
 
 // ---------------------------------------------------------------- records
@@ -430,10 +441,14 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
   const origin = await upsertPlace(tx, {
     city: record.originCity ?? null,
     code: record.originCode ?? null,
+    station: record.originStation ?? null,
+    mode: record.mode,
   });
   const destination = await upsertPlace(tx, {
     city: record.destinationCity ?? null,
     code: record.destinationCode ?? null,
+    station: record.destinationStation ?? null,
+    mode: record.mode,
   });
   if (!origin) throw new Error("segment has no recognisable origin");
   if (!destination) throw new Error("segment has no recognisable destination");
@@ -471,8 +486,16 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
               WHERE f.entity_type = 'segment' AND f.entity_id = s.id
                 AND f.field = 'departure_local')::float8 AS departure_confidence
        FROM segments s
+       JOIN places o ON o.id = s.origin_id
+       JOIN places d ON d.id = s.destination_id
       WHERE s.owner_id = $1 AND s.deleted_at IS NULL AND s.mode = $2::transport_mode
-        AND s.origin_id = $3 AND s.destination_id = $4
+        AND ((s.origin_id = $3 AND s.destination_id = $4)
+          -- A train typed in from "Osaka" is the one the ticket says left Shin-Osaka: on
+          -- the ground, the same town at both ends is the same leg. Not in the air, where
+          -- Istanbul's two airports are two flights.
+          OR ($2 <> 'flight'
+              AND o.city = (SELECT city FROM places WHERE id = $3)
+              AND d.city = (SELECT city FROM places WHERE id = $4)))
         AND s.scheduled_departure_local::date = $5::date
       ORDER BY (upper(s.service_code) IS NOT DISTINCT FROM upper($7)) DESC, seconds_apart
       LIMIT 1`,
@@ -510,7 +533,9 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
               aircraft_registration = COALESCE($13, aircraft_registration),
               evidence = $14, source = $15,
               seat = COALESCE($16, seat), coach = COALESCE($17, coach),
-              seat_position = COALESCE($18, seat_position)
+              seat_position = COALESCE($18, seat_position),
+              -- The station the ticket names is more than the town somebody remembered.
+              origin_id = COALESCE($19, origin_id), destination_id = COALESCE($20, destination_id)
         WHERE id = $1`,
       [
         existing.id, ctx.importJobId,
@@ -519,6 +544,7 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
         record.carrier ?? null, record.serviceCode ?? null, record.cabinClass ?? null,
         record.fareBrand ?? null, registration, evidence, ctx.source,
         cleanSeat(record.seat), cleanSeat(record.coach), record.seatPosition ?? null,
+        origin.station ? origin.id : null, destination.station ? destination.id : null,
       ],
     );
     await recordEvidence(tx, "segment", existing.id, ctx.source, doubts, SEGMENT_FIELDS);
