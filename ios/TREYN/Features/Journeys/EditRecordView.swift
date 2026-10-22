@@ -39,6 +39,9 @@ struct EditRecordView: View {
         var cabinClass: String?
         var fareBrand = ""
         var aircraftRegistration = ""
+        var seat = ""
+        var coach = ""
+        var seatPosition: SeatPosition?
 
         var property = ""
         var city = ""
@@ -155,6 +158,25 @@ struct EditRecordView: View {
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
         }
+
+        Section("Where you sat") {
+            if segmentMode == .train {
+                TextField("Coach", text: $draft.coach)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            }
+            TextField(segmentMode == .ferry ? "Seat or cabin" : "Seat", text: $draft.seat)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Picker("Position", selection: $draft.seatPosition) {
+                Text("Not recorded").tag(SeatPosition?.none)
+                ForEach(SeatPosition.choices(for: segmentMode)) { Text($0.displayName).tag(SeatPosition?.some($0)) }
+            }
+        }
+    }
+
+    private var segmentMode: TransportMode {
+        if case .segment(let segment) = item { segment.mode } else { .flight }
     }
 
     @ViewBuilder
@@ -217,6 +239,9 @@ struct EditRecordView: View {
             draft.cabinClass = segment.cabinClass
             draft.fareBrand = segment.fareBrand ?? ""
             draft.aircraftRegistration = segment.aircraftRegistration ?? ""
+            draft.seat = segment.seat ?? ""
+            draft.coach = segment.coach ?? ""
+            draft.seatPosition = segment.seatPosition.flatMap(SeatPosition.init(rawValue:))
         case .stay(let stay):
             draft.property = stay.property
             draft.city = stay.place.city
@@ -328,6 +353,13 @@ struct EditRecordView: View {
         if text(draft.fareBrand) != segment.fareBrand { body.fareBrand = text(draft.fareBrand) }
         if optional(draft.aircraftRegistration) != segment.aircraftRegistration {
             body.aircraftRegistration = optional(draft.aircraftRegistration)
+        }
+        // What is emptied goes as "", which the server keeps as none: a nil is left out
+        // of the request, and left out means unchanged.
+        if optional(draft.seat) != segment.seat { body.seat = optional(draft.seat) ?? "" }
+        if optional(draft.coach) != segment.coach { body.coach = optional(draft.coach) ?? "" }
+        if draft.seatPosition?.rawValue != segment.seatPosition {
+            body.seatPosition = draft.seatPosition?.rawValue ?? ""
         }
         return body
     }

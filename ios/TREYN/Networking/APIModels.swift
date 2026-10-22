@@ -95,6 +95,10 @@ nonisolated struct TimelineItemDTO: Decodable, Sendable {
     /// The departure or arrival time is a guess nobody gave — a filled gap's window, or
     /// "I don't remember the times". Optional so an older server's answer still decodes.
     let timesGuessed: Bool?
+    /// Where the person sat. Optional so an older server's answer still decodes.
+    let seat: String?
+    let coach: String?
+    let seatPosition: String?
 
     /// How you travelled, normalised: "business", "economy", "sleeper".
     let cabinClass: String?
@@ -270,6 +274,9 @@ nonisolated extension TimelineItemDTO {
             evidence: level,
             source: .document,
             timesGuessed: timesGuessed,
+            seat: seat,
+            coach: coach,
+            seatPosition: seatPosition,
         ))
     }
 }

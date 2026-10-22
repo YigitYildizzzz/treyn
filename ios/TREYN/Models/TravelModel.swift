@@ -149,6 +149,27 @@ nonisolated struct Segment: Identifiable, Hashable, Codable {
     /// "19 hr 30 min" worked out from two guesses reads as a schedule. Optional so a saved
     /// archive from before still opens.
     var timesGuessed: Bool? = nil
+    /// Where the person sat: "14A", a train's coach, and window, aisle, a ferry cabin.
+    /// Optional so a saved archive from before still opens.
+    var seat: String? = nil
+    var coach: String? = nil
+    var seatPosition: String? = nil
+
+    /// "Seat 14A · Window", "Coach 7 · Seat 61 · Aisle", "Cabin 5012" — or nothing.
+    var seatLine: String? {
+        let position = SeatPosition(rawValue: seatPosition ?? "")
+        var parts: [String] = []
+        if let coach, !coach.isEmpty { parts.append(String(localized: "Coach \(coach)")) }
+        if let seat, !seat.isEmpty {
+            parts.append(position == .cabin
+                ? String(localized: "Cabin \(seat)")
+                : String(localized: "Seat \(seat)"))
+        }
+        if let position, !(position == .cabin && seat?.isEmpty == false) {
+            parts.append(position.displayName)
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     var departure: Date { actualDeparture ?? scheduledDeparture }
     var arrival: Date { actualArrival ?? scheduledArrival }
@@ -218,6 +239,32 @@ nonisolated enum CabinClass: String, Sendable {
     }
 }
 
+/// Where in the vehicle a seat is. The choices depend on the vehicle: an aircraft has a
+/// middle seat, a train or a coach has a window and an aisle, a ferry has cabins and decks.
+nonisolated enum SeatPosition: String, Sendable, CaseIterable, Identifiable {
+    case window, middle, aisle, cabin, deck
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .window: String(localized: "Window")
+        case .middle: String(localized: "Middle")
+        case .aisle: String(localized: "Aisle")
+        case .cabin: String(localized: "Cabin")
+        case .deck: String(localized: "Deck")
+        }
+    }
+
+    static func choices(for mode: TransportMode) -> [SeatPosition] {
+        switch mode {
+        case .flight: [.window, .middle, .aisle]
+        case .ferry: [.cabin, .deck, .window, .aisle]
+        default: [.window, .aisle]
+        }
+    }
+}
+
 nonisolated enum JourneyItem: Identifiable, Hashable, Codable {
     case segment(Segment)
     case stay(Stay)
@@ -261,6 +308,21 @@ nonisolated enum JourneyItem: Identifiable, Hashable, Codable {
     var end: Date {
         switch self {
         case .segment(let s): s.arrival
+        case .stay(let s):    s.checkOut
+        }
+    }
+
+    /// The days this began and ended on where they happened, for showing; see `Fmt.wallDay`.
+    var firstDay: Date {
+        switch self {
+        case .segment(let s): Fmt.wallDay(s.departure, in: s.departureTimezone)
+        case .stay(let s):    s.checkIn
+        }
+    }
+
+    var lastDay: Date {
+        switch self {
+        case .segment(let s): Fmt.wallDay(s.arrival, in: s.arrivalTimezone)
         case .stay(let s):    s.checkOut
         }
     }
@@ -333,6 +395,10 @@ nonisolated struct Journey: Identifiable, Hashable, Codable {
 
     var start: Date { items.map(\.start).min() ?? .now }
     var end: Date { items.map(\.end).max() ?? .now }
+    /// The trip's first day where it began, as `Fmt.wallDay` keeps it.
+    var firstDay: Date { items.map(\.firstDay).min() ?? start }
+    /// "15–23 November", as the days were where the trip happened.
+    var dates: String { Fmt.dayRange(firstDay, items.map(\.lastDay).max() ?? end) }
     var isUpcoming: Bool { end > .now }
 
     var modes: [TransportMode] {

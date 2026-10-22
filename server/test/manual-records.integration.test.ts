@@ -312,6 +312,18 @@ test("where somebody sat is kept: typed in, then the booking's seat where it pri
   );
   assert.deepEqual(await seated(), { seat: "14A", coach: null, seat_position: "window" });
 
+  // Corrected, then cleared: "" is how the app says "none", since it leaves out what stays.
+  const edit = async (body: object) => records.request(`/segments/${typed.body.recordId}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${someone.token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await edit({ seat: "15c", seatPosition: "aisle" })).status, 200);
+  assert.deepEqual(await seated(), { seat: "15C", coach: null, seat_position: "aisle" });
+  assert.equal((await edit({ seat: "", seatPosition: "" })).status, 200);
+  assert.deepEqual(await seated(), { seat: null, coach: null, seat_position: null });
+  assert.equal((await edit({ seat: "14A", seatPosition: "window" })).status, 200);
+
   // The boarding pass arrives: like every detail on it, its seat replaces the one
   // remembered — seats move at check-in — and what it does not print stays as typed.
   await forward(someone.id, [{ ...bookedFlight, departureLocal: "2026-11-02T08:00", seat: "22C", coach: null }]);

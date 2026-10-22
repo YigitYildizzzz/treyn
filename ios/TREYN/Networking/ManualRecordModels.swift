@@ -21,6 +21,9 @@ nonisolated struct ManualLegBody: Encodable, Sendable {
     let carrier: String?
     let serviceCode: String?
     let cabinClass: String?
+    let seat: String?
+    let coach: String?
+    let seatPosition: String?
 }
 
 nonisolated struct ManualStayBody: Encodable, Sendable {

@@ -186,15 +186,28 @@ nonisolated enum Fmt {
         date.formatted(.dateTime.weekday(.abbreviated).locale(locale))
     }
 
-    /// A date range, with the shared month and year collapsed: "18 – 24 October 2026".
+    /// The calendar day an instant fell on where it happened, kept as midnight UTC — the way
+    /// the archive keeps a stay's days. A 01:25 departure from Istanbul is on the 15th there,
+    /// even for somebody reading in London, where it was still the 14th.
+    static func wallDay(_ date: Date, in timeZone: String?) -> Date {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = timeZone.flatMap(TimeZone.init(identifier:)) ?? .autoupdatingCurrent
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        return utc.date(from: local.dateComponents([.year, .month, .day], from: date)) ?? date
+    }
+
+    /// A range of days from `wallDay`, with the shared month and year collapsed:
+    /// "18 – 24 October 2026". Read in UTC so they stay the days they were.
     ///
     /// Built from the system's own range style so the separator, the order of the parts and
     /// the collapsing rules all come from the locale rather than from a hardcoded en dash.
-    static func dateRange(_ start: Date, _ end: Date) -> String {
-        (start..<max(end, start)).formatted(
-            .interval.day().month(.wide).year().locale(locale)
-        )
+    static func dayRange(_ start: Date, _ end: Date) -> String {
+        var style = Date.IntervalFormatStyle.interval.day().month(.wide).year().locale(locale)
+        style.timeZone = TimeZone(identifier: "UTC")!
+        return (start..<max(end, start)).formatted(style)
     }
+
 
     /// "2 hr 50 min" / "2 sa 50 dk" — zero units hidden, so a 45-minute leg isn't "0 hr 45 min".
     static func duration(_ interval: TimeInterval) -> String {

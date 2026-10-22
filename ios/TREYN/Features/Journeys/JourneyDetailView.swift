@@ -104,7 +104,7 @@ struct JourneyDetailView: View {
                 .treynDisplayTracking()
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(Fmt.dateRange(live.start, live.end))
+            Text(live.dates)
                 .font(Type.figure)
                 .foregroundStyle(Palette.inkSecondary)
 
@@ -367,7 +367,7 @@ private struct SegmentContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Fmt.dayMonth(segment.departure))
+                Text(Fmt.dayMonth(segment.departure, in: segment.departureTimezone))
                     .font(Type.figureSmall)
                     .foregroundStyle(Palette.inkSecondary)
                 Spacer()
@@ -430,6 +430,12 @@ private struct SegmentContent: View {
                         .font(Type.code)
                         .foregroundStyle(Palette.inkTertiary)
                 }
+            }
+            // Under the class: where in it the person sat.
+            if let seatLine = segment.seatLine {
+                Label(seatLine, systemImage: "carseat.right")
+                    .font(Type.caption)
+                    .foregroundStyle(Palette.inkSecondary)
             }
         }
         .padding(Space.l)

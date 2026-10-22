@@ -28,6 +28,8 @@ struct ManualRecordView: View {
             case .stay: "Stay"
             }
         }
+
+        var transportMode: TransportMode { TransportMode(rawValue: rawValue) ?? .flight }
     }
 
     @State private var kind: Kind = .flight
@@ -42,6 +44,9 @@ struct ManualRecordView: View {
     @State private var carrierIsOther = false
     @State private var serviceCode = ""
     @State private var cabin: CabinClass?
+    @State private var seat = ""
+    @State private var coach = ""
+    @State private var seatPosition: SeatPosition?
 
     @State private var property = ""
     @State private var place: PickedPlace?
@@ -127,6 +132,9 @@ struct ManualRecordView: View {
             .onChange(of: kind) {
                 // A class that belongs to another kind of transport is not a choice any more.
                 if let cabin, !classes.contains(cabin) { self.cabin = nil }
+                if let seatPosition, !SeatPosition.choices(for: kind.transportMode).contains(seatPosition) {
+                    self.seatPosition = nil
+                }
                 problem = nil
                 alreadyInArchive = false
             }
@@ -194,6 +202,19 @@ struct ManualRecordView: View {
             Picker("Class", selection: $cabin) {
                 Text("Not set").tag(CabinClass?.none)
                 ForEach(classes, id: \.self) { Text($0.displayName).tag(CabinClass?.some($0)) }
+            }
+            // Under the class: where in it. A train has coaches; a ferry has cabins.
+            if kind == .train {
+                TextField("Coach", text: $coach)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            }
+            TextField(kind == .ferry ? "Seat or cabin" : "Seat", text: $seat)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Picker("Position", selection: $seatPosition) {
+                Text("Not set").tag(SeatPosition?.none)
+                ForEach(SeatPosition.choices(for: kind.transportMode)) { Text($0.displayName).tag(SeatPosition?.some($0)) }
             }
         }
     }
@@ -285,6 +306,9 @@ struct ManualRecordView: View {
                 carrier: optional(carrier),
                 serviceCode: optional(serviceCode),
                 cabinClass: cabin?.rawValue,
+                seat: optional(seat),
+                coach: kind == .train ? optional(coach) : nil,
+                seatPosition: seatPosition.flatMap { SeatPosition.choices(for: kind.transportMode).contains($0) ? $0.rawValue : nil },
             ))
         } else {
             isSaving = false

@@ -30,6 +30,10 @@ nonisolated struct DraftRecordDTO: Decodable, Sendable, Identifiable, Hashable {
     let fareBrand: String?
     let aircraftRegistration: String?
     let roomType: String?
+    /// Where the person sat, as the ticket prints it. Optional for drafts read before.
+    let seat: String?
+    let coach: String?
+    let seatPosition: String?
 
     /// Fields the parser was not sure about. Shown in amber; never silently accepted.
     let lowConfidenceFields: [String]?
@@ -166,6 +170,9 @@ nonisolated struct ConfirmRecord: Encodable, Sendable {
     let fareBrand: String?
     let aircraftRegistration: String?
     let roomType: String?
+    let seat: String?
+    let coach: String?
+    let seatPosition: String?
     /// Times the document did not print and the person left as our estimate: filed with
     /// low confidence and shown as "≈", never as the ticket's.
     let lowConfidenceFields: [String]?
@@ -189,6 +196,9 @@ nonisolated struct ConfirmRecord: Encodable, Sendable {
         fareBrand = draft.fareBrand
         aircraftRegistration = draft.aircraftRegistration
         roomType = draft.roomType
+        seat = draft.seat
+        coach = draft.coach
+        seatPosition = draft.seatPosition
         let estimated = (edit?.estimated ?? []).filter { edit?.values[$0] != nil }.sorted()
         lowConfidenceFields = estimated.isEmpty ? nil : estimated
     }
@@ -412,11 +422,20 @@ nonisolated extension DraftRecordDTO {
         return [carrier, serviceCode].compactMap { $0 }.joined(separator: " ")
     }
 
+    /// "Coach 7 · Seat 61 · Aisle", as the trip will show it.
+    var seatLine: String? {
+        var parts: [String] = []
+        if let coach, !coach.isEmpty { parts.append(String(localized: "Coach \(coach)")) }
+        if let seat, !seat.isEmpty { parts.append(String(localized: "Seat \(seat)")) }
+        if let position = seatPosition.flatMap(SeatPosition.init(rawValue:)) { parts.append(position.displayName) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     /// "Business · TC-LTA" — what the document said about how you travelled.
     var classLine: String? {
         let parts = isStay
             ? [roomType]
-            : [cabinClass.map(readableClass), fareBrand, aircraftRegistration]
+            : [cabinClass.map(readableClass), fareBrand, seatLine, aircraftRegistration]
         let present = parts.compactMap { $0 }.filter { !$0.isEmpty }
         return present.isEmpty ? nil : present.joined(separator: " · ")
     }

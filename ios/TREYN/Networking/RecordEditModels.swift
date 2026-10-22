@@ -20,6 +20,9 @@ nonisolated struct SegmentEditBody: Encodable, Sendable {
     var cabinClass: String?
     var fareBrand: String?
     var aircraftRegistration: String?
+    var seat: String?
+    var coach: String?
+    var seatPosition: String?
 
     var isEmpty: Bool {
         mode == nil && originCity == nil && originCode == nil
@@ -27,6 +30,7 @@ nonisolated struct SegmentEditBody: Encodable, Sendable {
             && departureLocal == nil && arrivalLocal == nil
             && carrier == nil && serviceCode == nil
             && cabinClass == nil && fareBrand == nil && aircraftRegistration == nil
+            && seat == nil && coach == nil && seatPosition == nil
     }
 }
 

@@ -40,7 +40,8 @@ const SegmentEdit = z.object({
   aircraftRegistration: z.string().max(16).nullable().optional(),
   seat: z.string().max(16).nullable().optional(),
   coach: z.string().max(16).nullable().optional(),
-  seatPosition: z.enum(SEAT_POSITIONS).nullable().optional(),
+  // "" clears it: the app leaves out what it isn't changing, so it can't send a null.
+  seatPosition: z.preprocess((v) => (v === "" ? null : v), z.enum(SEAT_POSITIONS).nullable().optional()),
 });
 
 const StayEdit = z.object({

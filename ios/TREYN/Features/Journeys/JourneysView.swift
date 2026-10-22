@@ -525,7 +525,7 @@ struct UpcomingJourneyCard: View {
                         .treynDisplayTracking()
                         .multilineTextAlignment(.leading)
 
-                    Text(Fmt.dateRange(journey.start, journey.end))
+                    Text(journey.dates)
                         .font(Type.figureSmall)
                         .foregroundStyle(Palette.inkSecondary)
                 }
@@ -580,7 +580,7 @@ private struct NextStepRow: View {
                         .font(Type.code)
                         .foregroundStyle(Palette.ink)
                 }
-                Text(Fmt.dayMonth(segment.departure))
+                Text(Fmt.dayMonth(segment.departure, in: segment.departureTimezone))
                     .font(Type.caption)
                     .foregroundStyle(Palette.inkTertiary)
             }
@@ -601,7 +601,7 @@ struct PastJourneyRow: View {
                         .font(Type.place)
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.leading)
-                    Text(Fmt.dateRange(journey.start, journey.end))
+                    Text(journey.dates)
                         .font(Type.figureSmall)
                         .foregroundStyle(Palette.inkSecondary)
                 }

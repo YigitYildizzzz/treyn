@@ -114,8 +114,8 @@ enum TripNotifications {
                     // Named by its day, not its title: a trip called "Rome" missing the leg
                     // from Rome reads as a riddle.
                     body: more > 0
-                        ? String(localized: "Your trip on \(Fmt.dayMonth(journey.start)) has nothing yet from \(first.from.city) to \(first.to.city), and \(more) more. Tap to add it.")
-                        : String(localized: "Your trip on \(Fmt.dayMonth(journey.start)) has nothing yet from \(first.from.city) to \(first.to.city). Tap to add it."),
+                        ? String(localized: "Your trip on \(Fmt.dayMonth(journey.firstDay, in: "UTC")) has nothing yet from \(first.from.city) to \(first.to.city), and \(more) more. Tap to add it.")
+                        : String(localized: "Your trip on \(Fmt.dayMonth(journey.firstDay, in: "UTC")) has nothing yet from \(first.from.city) to \(first.to.city). Tap to add it."),
                     journeyId: journey.id,
                     gapId: first.id,
                 ))

@@ -256,7 +256,7 @@ private struct BookTrip: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 if !continued {
-                    Text(Fmt.dateRange(journey.start, journey.end))
+                    Text(journey.dates)
                         .font(.system(size: 11))
                         .foregroundStyle(Ink.secondary)
                 }
