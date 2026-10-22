@@ -23,7 +23,7 @@ export default defineRailway(() => {
     build: { builder: "NIXPACKS" },
     deploy: { startCommand: "npm start" },
     domains: ["api.treyn.app"],
-    env: { ANTHROPIC_API_KEY: preserve(), APPLE_ROOT_CERTS_BASE64: preserve(), APPLE_TEAM_ID: preserve(), DATABASE_URL: preserve(), EARLY_ACCESS_NOTIFY: preserve(), EARLY_ACCESS_SECRET: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), LOCATOR_HMAC_KEYS: preserve(), MAILGUN_SIGNING_KEY: preserve(), MAIL_FROM: preserve(), NODE_ENV: preserve(), PASS_CERTIFICATE_BASE64: preserve(), PASS_KEY_BASE64: preserve(), PASS_WWDR_BASE64: preserve(), RESEND_API_KEY: preserve(), REVIEW_CODE: preserve(), REVIEW_EMAIL: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
+    env: { ANTHROPIC_API_KEY: preserve(), APPLE_ROOT_CERTS_BASE64: preserve(), APPLE_TEAM_ID: preserve(), DATABASE_URL: preserve(), EARLY_ACCESS_NOTIFY: preserve(), EARLY_ACCESS_SECRET: preserve(), INBOUND_WEBHOOK_SECRET: preserve(), INTERNAL_STATS_TOKEN: preserve(), LOCATOR_HMAC_KEYS: preserve(), MAILGUN_SIGNING_KEY: preserve(), MAIL_FROM: preserve(), NODE_ENV: preserve(), PASS_CERTIFICATE_BASE64: preserve(), PASS_KEY_BASE64: preserve(), PASS_WWDR_BASE64: preserve(), RESEND_API_KEY: preserve(), REVIEW_CODE: preserve(), REVIEW_EMAIL: preserve(), SESSION_SECRET: preserve(), TOKEN_ENCRYPTION_KEYS: preserve(), TREYN_ROLE: preserve() },
   });
 
   return project("treyn", {
