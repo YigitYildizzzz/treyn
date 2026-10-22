@@ -117,6 +117,23 @@ nonisolated struct APIClient: Sendable {
         return list.items
     }
 
+    /// A flight by its number and day: nil when nobody knows it.
+    func lookUpFlight(_ number: String, on day: String) async throws(APIError) -> FlightLookupDTO? {
+        var components = URLComponents()
+        components.queryItems = [URLQueryItem(name: "number", value: number), URLQueryItem(name: "date", value: day)]
+        do {
+            return try await get("v1/flights/lookup?\(components.percentEncodedQuery ?? "")") as FlightLookupDTO
+        } catch .notFound {
+            return nil
+        }
+    }
+
+    /// An aircraft by its registration: what it is, the person's flights on it, its last week.
+    func aircraft(_ registration: String) async throws(APIError) -> AircraftDTO {
+        let path = registration.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? registration
+        return try await get("v1/flights/aircraft/\(path)")
+    }
+
     /// Reachability, and the only call that is meaningful without a token.
     func health() async throws(APIError) -> Bool {
         struct Health: Decodable { let ok: Bool }

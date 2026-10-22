@@ -134,6 +134,16 @@ nonisolated enum Fmt {
         )
     }
 
+    /// The reverse of `isoLocalMinute`: "2026-11-02T07:15" as that clock face on this
+    /// device, for a picker to show. Nil for anything else.
+    static func localMinute(fromISO iso: String) -> Date? {
+        let parts = iso.split(whereSeparator: { "-T:".contains($0) }).compactMap { Int($0) }
+        guard parts.count >= 5 else { return nil }
+        return gregorian.date(from: DateComponents(
+            year: parts[0], month: parts[1], day: parts[2], hour: parts[3], minute: parts[4],
+        ))
+    }
+
     /// The reverse: "2026-09-22" as the start of that day here.
     ///
     /// Never parsed as UTC midnight. West of Greenwich, UTC midnight on the 22nd is still

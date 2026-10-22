@@ -158,6 +158,11 @@ struct EditRecordView: View {
                 TextField("Aircraft registration", text: $draft.aircraftRegistration)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
+                if let registration = optional(draft.aircraftRegistration) {
+                    NavigationLink("About this aircraft") {
+                        AircraftView(registration: registration)
+                    }
+                }
             }
         }
 

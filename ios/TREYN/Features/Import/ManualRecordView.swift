@@ -54,6 +54,12 @@ struct ManualRecordView: View {
     @State private var checkOut: Date
     @State private var roomType = ""
 
+    /// Filling a flight in from its number: under way, and what came of it.
+    @State private var lookingUp = false
+    @State private var lookupNote: String?
+    /// Set while a looked-up flight's times go in, so the arrival is not moved with them.
+    @State private var keepArrival = false
+
     @State private var isSaving = false
     @State private var problem: String?
     @State private var alreadyInArchive = false
@@ -141,6 +147,10 @@ struct ManualRecordView: View {
             // The arrival moves with the departure, so fixing the day does not leave the
             // arrival behind on the old one.
             .onChange(of: departure) { old, new in
+                if keepArrival {
+                    keepArrival = false
+                    return
+                }
                 arrival = arrival.addingTimeInterval(new.timeIntervalSince(old))
             }
         }
@@ -199,6 +209,25 @@ struct ManualRecordView: View {
             TextField(serviceLabel, text: $serviceCode)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+            if kind == .flight {
+                // The number and the day are enough for most flights: where it went from
+                // and to, and when, filled in rather than typed.
+                Button {
+                    Task { await fillInFromFlightNumber() }
+                } label: {
+                    HStack {
+                        Label("Fill in from the flight number", systemImage: "wand.and.stars")
+                        Spacer()
+                        if lookingUp { ProgressView() }
+                    }
+                }
+                .disabled(lookingUp || flightNumber == nil)
+                if let lookupNote {
+                    Text(lookupNote)
+                        .font(Type.caption)
+                        .foregroundStyle(Palette.inkSecondary)
+                }
+            }
             Picker("Class", selection: $cabin) {
                 Text("Not set").tag(CabinClass?.none)
                 ForEach(classes, id: \.self) { Text($0.displayName).tag(CabinClass?.some($0)) }
@@ -262,6 +291,42 @@ struct ManualRecordView: View {
     }
 
     // MARK: Saving
+
+    /// What was typed as a flight number, if it is one: "TK 1343" is TK1343.
+    private var flightNumber: String? {
+        let number = serviceCode.uppercased().filter { $0.isLetter || $0.isNumber }
+        return number.wholeMatch(of: /[A-Z0-9]{2}[A-Z]?\d{1,4}[A-Z]?/) != nil ? number : nil
+    }
+
+    /// The route and the times of the flight on the day in "Departs".
+    private func fillInFromFlightNumber() async {
+        guard let number = flightNumber else { return }
+        lookingUp = true
+        defer { lookingUp = false }
+        do throws(APIError) {
+            guard let found = try await appSession.client.lookUpFlight(number, on: Fmt.isoDay(departure)) else {
+                lookupNote = String(localized: "We don't know \(number) on that day yet. Fill it in by hand.")
+                return
+            }
+            origin = PickedPlace(city: found.origin.city, code: found.origin.code)
+            destination = PickedPlace(city: found.destination.city, code: found.destination.code)
+            if let departs = Fmt.localMinute(fromISO: found.departureLocal),
+               let arrives = Fmt.localMinute(fromISO: found.arrivalLocal) {
+                keepArrival = departs != departure
+                departure = departs
+                arrival = arrives
+                timesApproximate = false
+            }
+            if carrier.isEmpty, let airline = found.carrier { carrier = airline }
+            serviceCode = number
+            lookupNote = found.sourceLine
+        } catch .rateLimited {
+            lookupNote = String(localized: "That's a lot of flights looked up today. Fill this one in by hand, or try again tomorrow.")
+        } catch {
+            appSession.handleExpiry(error)
+            lookupNote = String(localized: "Flights can't be looked up right now. Fill this one in by hand.")
+        }
+    }
 
     private func placeLabel(_ place: PickedPlace?) -> some View {
         let text: String = {

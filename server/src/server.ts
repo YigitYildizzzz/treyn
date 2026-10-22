@@ -18,6 +18,7 @@ import { connect } from "./routes/connect.ts";
 import { family } from "./routes/family.ts";
 import { earlyAccess } from "./routes/early-access.ts";
 import { internal } from "./routes/internal.ts";
+import { flights } from "./routes/flights.ts";
 
 const app = new Hono();
 
@@ -58,6 +59,7 @@ app.route("/v1/wallet", wallet);
 app.route("/v1/connect", connect);
 app.route("/v1/family", family);
 app.route("/v1/early-access", earlyAccess);
+app.route("/v1/flights", flights);
 // The team's figures. Unlinked, and empty without the team key.
 app.route("/internal", internal);
 
