@@ -338,35 +338,46 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 /// Which half of a date is being picked: the day, or the time.
-enum DatePart: Equatable {
+enum DatePart: Hashable, Identifiable {
     case date, time
+    var id: Self { self }
 }
 
 /// A date and a time as two chips that read the same everywhere — "10 Oct 2026", "14:05" —
-/// each opening its picker below.
+/// each opening its picker in a small bubble over the screen.
 ///
 /// Not the system's compact picker: that one prints today as "10 Oct 2026" and any other
 /// day as "11.10.2026", changes its mind when the screen redraws, and cuts the text short
-/// when squeezed, so two rows of one form read two different ways.
+/// when squeezed, so two rows of one form read two different ways. And not a picker opened
+/// inside the row: a row that grows moves its own label as it does.
 struct DateChips: View {
     @Binding var selection: Date
     var components: DatePickerComponents = [.date, .hourAndMinute]
-    @Binding var open: DatePart?
 
     @Environment(\.timeZone) private var timeZone
+    @State private var open: DatePart?
 
     var body: some View {
         HStack(spacing: 6) {
             chip(selection.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Fmt.appLocale, timeZone: timeZone)), .date)
             if components.contains(.hourAndMinute) {
-                chip(selection.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Fmt.appLocale, timeZone: timeZone)), .time)
+                chip(timeText, .time)
             }
         }
     }
 
+    /// Two digits for the hour, as on a ticket and everywhere else in the app: "00:00",
+    /// not "0:00" beside "22:00".
+    private var timeText: String {
+        var style = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)
+            .locale(Fmt.appLocale)
+        style.timeZone = timeZone
+        return selection.formatted(style)
+    }
+
     private func chip(_ text: String, _ part: DatePart) -> some View {
         Button {
-            withAnimation(.snappy(duration: 0.2)) { open = open == part ? nil : part }
+            open = part
         } label: {
             Text(text)
                 .font(Type.body.monospacedDigit())
@@ -376,43 +387,43 @@ struct DateChips: View {
                 .background(Color(.tertiarySystemFill), in: Capsule())
         }
         .buttonStyle(.plain)
+        .popover(isPresented: Binding(get: { open == part }, set: { if !$0 { open = nil } })) {
+            picker(for: part)
+                .environment(\.timeZone, timeZone)
+                .presentationCompactAdaptation(.popover)
+        }
     }
 
-    /// The picker for the open half, to be placed under the row.
     @ViewBuilder
-    static func picker(for part: DatePart?, selection: Binding<Date>) -> some View {
+    private func picker(for part: DatePart) -> some View {
         switch part {
         case .date:
-            DatePicker("", selection: selection, displayedComponents: .date)
+            DatePicker("", selection: $selection, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
+                .frame(width: 320)
+                .padding(Space.s)
         case .time:
-            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
+            DatePicker("", selection: $selection, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
-                .frame(maxWidth: .infinity)
-        case nil:
-            EmptyView()
+                .frame(width: 240)
+                .padding(Space.s)
         }
     }
 }
 
-/// A date in a form row: the label leading, the chips trailing, the picker under them.
-/// `from` is kept by moving the date: nothing before it can be chosen and stay.
+/// A date in a form row: the label leading, the chips trailing. `from` is kept by moving
+/// the date: nothing before it can be chosen and stay.
 struct FormDatePicker: View {
     let title: LocalizedStringKey
     @Binding var selection: Date
     var from: Date? = nil
     var components: DatePickerComponents = [.date, .hourAndMinute]
 
-    @State private var open: DatePart?
-
     var body: some View {
-        VStack(spacing: Space.s) {
-            LabeledContent(title) {
-                DateChips(selection: $selection, components: components, open: $open)
-            }
-            DateChips.picker(for: open, selection: $selection)
+        LabeledContent(title) {
+            DateChips(selection: $selection, components: components)
         }
         .onChange(of: selection) { keepAfterFrom() }
         .onChange(of: from) { keepAfterFrom() }

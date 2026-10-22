@@ -194,8 +194,6 @@ struct ReviewDraftView: View {
 private struct DraftRecordCard: View {
     let record: DraftRecordDTO
     @Binding var edit: DraftEdit
-    /// Which half of each missing time is being picked.
-    @State private var opened: [String: DatePart] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -361,7 +359,6 @@ private struct DraftRecordCard: View {
                     DateChips(
                         selection: wallTime(field),
                         components: record.isStay ? [.date] : [.date, .hourAndMinute],
-                        open: Binding(get: { opened[field] }, set: { opened[field] = $0 }),
                     )
                     if edit.estimated.contains(field) {
                         Text("≈")
@@ -371,7 +368,6 @@ private struct DraftRecordCard: View {
                     }
                     Spacer(minLength: 0)
                 }
-                DateChips.picker(for: opened[field], selection: wallTime(field))
             }
             // The ticket's own wall time: no zone, so nothing moves it.
             .environment(\.timeZone, DraftEdit.wallClock)
