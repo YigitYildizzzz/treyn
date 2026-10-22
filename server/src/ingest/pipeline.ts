@@ -16,6 +16,9 @@ import { normalise, resolvePlace, type PlaceHint } from "../domain/places.ts";
 import { zonedTimeToUtc } from "../lib/time.ts";
 import type { ImportSource } from "../domain/model.ts";
 
+export const SEAT_POSITIONS = ["window", "middle", "aisle", "cabin", "deck"] as const;
+export type SeatPosition = (typeof SEAT_POSITIONS)[number];
+
 export interface ConfirmedRecord {
   kind: "segment" | "stay";
   mode: "flight" | "train" | "bus" | "ferry" | "stay" | null;
@@ -36,6 +39,12 @@ export interface ConfirmedRecord {
   fareBrand?: string | null;
   /** The aircraft's registration — the machine, not the route. */
   aircraftRegistration?: string | null;
+  /** The seat as printed: "14A", "45". */
+  seat?: string | null;
+  /** A train's coach or car: "7". */
+  coach?: string | null;
+  /** Where the seat is: window, middle, aisle — or a ferry's cabin or deck. */
+  seatPosition?: SeatPosition | null;
   /** A stay's equivalent of a cabin class: "King Suite". */
   roomType?: string | null;
   lowConfidenceFields?: string[];
@@ -499,7 +508,9 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
               cabin_class = COALESCE($11::cabin_class, cabin_class),
               fare_brand = COALESCE($12, fare_brand),
               aircraft_registration = COALESCE($13, aircraft_registration),
-              evidence = $14, source = $15
+              evidence = $14, source = $15,
+              seat = COALESCE($16, seat), coach = COALESCE($17, coach),
+              seat_position = COALESCE($18, seat_position)
         WHERE id = $1`,
       [
         existing.id, ctx.importJobId,
@@ -507,6 +518,7 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
         arrival.utc, record.arrivalLocal, arrivalZone,
         record.carrier ?? null, record.serviceCode ?? null, record.cabinClass ?? null,
         record.fareBrand ?? null, registration, evidence, ctx.source,
+        cleanSeat(record.seat), cleanSeat(record.coach), record.seatPosition ?? null,
       ],
     );
     await recordEvidence(tx, "segment", existing.id, ctx.source, doubts, SEGMENT_FIELDS);
@@ -519,9 +531,9 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
         scheduled_departure, scheduled_departure_local, departure_timezone,
         scheduled_arrival, scheduled_arrival_local, arrival_timezone,
         carrier, service_code, evidence, source,
-        cabin_class, fare_brand, aircraft_registration)
+        cabin_class, fare_brand, aircraft_registration, seat, coach, seat_position)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-             $17::cabin_class, $18, $19)
+             $17::cabin_class, $18, $19, $20, $21, $22)
      RETURNING id`,
     [
       ctx.userId,
@@ -544,6 +556,9 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
       record.fareBrand ?? null,
       // Normalised for matching: airlines print TC-JJE, TCJJE and tc-jje for one aircraft.
       registration,
+      cleanSeat(record.seat),
+      cleanSeat(record.coach),
+      record.seatPosition ?? null,
     ],
   );
   if (!row) throw new Error("segment insert returned no row");
@@ -551,6 +566,12 @@ async function insertSegment(tx: Tx, ctx: InsertContext): Promise<Stored> {
   await recordEvidence(tx, "segment", row.id, ctx.source, doubts, SEGMENT_FIELDS);
 
   return { id: row.id, outcome: "insert", journeyId: ctx.journeyId };
+}
+
+/** "14 a " as "14A": seats and coaches are printed in capitals, and compared that way. */
+export function cleanSeat(value: string | null | undefined): string | null {
+  const clean = value?.trim().replace(/\s+/g, " ").toUpperCase();
+  return clean ? clean.slice(0, 16) : null;
 }
 
 const SEGMENT_FIELDS = [

@@ -18,7 +18,7 @@
  * a record that was shared does not vanish from under whoever it was shared with.
  */
 import type { Tx } from "../db.ts";
-import { upsertPlace } from "../ingest/pipeline.ts";
+import { cleanSeat, upsertPlace } from "../ingest/pipeline.ts";
 import { zonedTimeToUtc } from "../lib/time.ts";
 
 /**
@@ -33,7 +33,7 @@ const LOAD_BEARING = new Set([
   "departureLocal", "arrivalLocal", "mode",
   "property", "checkIn", "checkOut",
 ]);
-// Deliberately absent from LOAD_BEARING: cabinClass, fareBrand, aircraftRegistration and
+// Deliberately absent from LOAD_BEARING: cabinClass, fareBrand, aircraftRegistration, the seat and
 // roomType describe the ticket rather than the journey. Correcting "Buisness" to
 // "Business" does not stop the boarding pass supporting the flight.
 
@@ -51,6 +51,9 @@ export interface SegmentEdit {
   cabinClass?: string | null;
   fareBrand?: string | null;
   aircraftRegistration?: string | null;
+  seat?: string | null;
+  coach?: string | null;
+  seatPosition?: string | null;
 }
 
 export interface StayEdit {
@@ -84,6 +87,9 @@ interface SegmentRow {
   cabin_class: string | null;
   fare_brand: string | null;
   aircraft_registration: string | null;
+  seat: string | null;
+  coach: string | null;
+  seat_position: string | null;
   evidence: string;
   journey_id: string | null;
 }
@@ -103,6 +109,7 @@ export async function editSegment(
             s.departure_timezone, s.arrival_timezone,
             s.carrier, s.service_code,
             s.cabin_class::text AS cabin_class, s.fare_brand, s.aircraft_registration,
+            s.seat, s.coach, s.seat_position,
             s.evidence::text AS evidence, s.journey_id
        FROM segments s
        JOIN places o ON o.id = s.origin_id
@@ -127,6 +134,9 @@ export async function editSegment(
     cabinClass: row.cabin_class,
     fareBrand: row.fare_brand,
     aircraftRegistration: row.aircraft_registration,
+    seat: row.seat,
+    coach: row.coach,
+    seatPosition: row.seat_position,
   });
   if (changed.length === 0) return { ok: true, changed: [] };
 
@@ -181,7 +191,8 @@ export async function editSegment(
             scheduled_arrival = $8, scheduled_arrival_local = $9, arrival_timezone = $10,
             carrier = $11, service_code = $12,
             evidence = $13::evidence_level,
-            cabin_class = $14::cabin_class, fare_brand = $15, aircraft_registration = $16
+            cabin_class = $14::cabin_class, fare_brand = $15, aircraft_registration = $16,
+            seat = $17, coach = $18, seat_position = $19
       WHERE id = $1`,
     [
       segmentId,
@@ -198,6 +209,9 @@ export async function editSegment(
       edit.aircraftRegistration !== undefined
         ? edit.aircraftRegistration?.trim().toUpperCase() || null
         : row.aircraft_registration,
+      edit.seat !== undefined ? cleanSeat(edit.seat) : row.seat,
+      edit.coach !== undefined ? cleanSeat(edit.coach) : row.coach,
+      edit.seatPosition !== undefined ? edit.seatPosition : row.seat_position,
     ],
   );
 
@@ -214,6 +228,9 @@ export async function editSegment(
     cabinClass: row.cabin_class,
     fareBrand: row.fare_brand,
     aircraftRegistration: row.aircraft_registration,
+    seat: row.seat,
+    coach: row.coach,
+    seatPosition: row.seat_position,
   }, edit);
   return { ok: true, changed };
 }

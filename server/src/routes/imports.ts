@@ -7,6 +7,7 @@ import { chargeOne, quotaPeriodFor, releaseHeldImports, usedIn } from "../domain
 import { PARSER_VERSION } from "../ingest/extract.ts";
 import { hasFamily } from "../domain/family.ts";
 import { AI_PROVIDER, hasAiConsent } from "../domain/ai-consent.ts";
+import { SEAT_POSITIONS } from "../ingest/pipeline.ts";
 
 /**
  * The import pipeline's HTTP surface.
@@ -143,6 +144,10 @@ const ConfirmImport = z.object({
         fareBrand: z.string().max(80).nullable().optional(),
         aircraftRegistration: z.string().max(16).nullable().optional(),
         roomType: z.string().max(120).nullable().optional(),
+        // Where the person sat, as the ticket printed it or as they corrected it.
+        seat: z.string().max(16).nullable().optional(),
+        coach: z.string().max(16).nullable().optional(),
+        seatPosition: z.enum(SEAT_POSITIONS).nullable().optional(),
         // A time the document did not print and the person did not know, kept as the
         // estimate it is: stored with low confidence, shown as "≈", never passed off as
         // the ticket's. Only times: everything else on this screen is the person's word.

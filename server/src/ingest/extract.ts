@@ -85,6 +85,12 @@ const ExtractedRecord = z.object({
 
   /** "King Suite", "Standard Double" — a stay's equivalent of a cabin class. */
   room_type: z.string(),
+
+  /** The seat as printed — "14A", "45" — and a train's coach or car, "7". */
+  seat: z.string(),
+  coach: z.string(),
+  /** Where the seat is, only when the document says so: a train ticket's "Window". */
+  seat_position: z.enum(["window", "middle", "aisle", "cabin", "deck", "unknown"]),
   booking_reference: z.string().nullable(),
   traveller_name: z.string().nullable(),
 
@@ -121,7 +127,7 @@ const ExtractionSchema = z.object({
 export type ExtractedRecord = z.infer<typeof ExtractedRecord>;
 export type ExtractionResult = z.infer<typeof ExtractionSchema>;
 
-export const PARSER_VERSION = "extract-3";
+export const PARSER_VERSION = "extract-4";
 
 const SYSTEM_PROMPT = `You extract travel booking details from documents.
 
@@ -157,6 +163,12 @@ Rules:
   the flight number. Only report it if the document prints it; otherwise an empty string.
 - room_type is the room a stay was booked into, copied as written: "King Suite",
   "Standard Double". Empty string if the document does not say.
+- seat is the seat as printed on the boarding pass or ticket: "14A", "45", "112". coach
+  is a train's coach, car or wagon number ("Coach 7", "Wagen 12", "Vagon 3" give "7",
+  "12", "3"); a ferry's cabin number goes in seat. Empty strings when not printed.
+- seat_position is where the seat is only when the document says so in words —
+  "Window", "Aisle", "Fenster", "Pencere", "Cabin", "Deck" — never worked out from a
+  seat letter. "unknown" otherwise.
 - total_amount is what the whole booking cost, as digits with a full stop for the decimal
   separator and no thousands separator or currency symbol: "10000.00", "272.5". Read the
   grand total actually charged, not a per-passenger fare, a tax line or a per-leg
@@ -378,7 +390,8 @@ export function sanitise(result: ExtractionResult): ExtractionResult {
 
       // The wire conventions end here. Downstream, absent is null like everything else.
       if (clean.cabin_class === "unknown") clean.cabin_class = null as never;
-      for (const field of ["fare_brand", "aircraft_registration", "room_type"] as const) {
+      if (clean.seat_position === "unknown") clean.seat_position = null as never;
+      for (const field of ["fare_brand", "aircraft_registration", "room_type", "seat", "coach"] as const) {
         if (!clean[field]?.trim()) clean[field] = null as never;
       }
 

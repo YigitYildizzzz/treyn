@@ -22,6 +22,9 @@ const record = (over: Partial<ExtractionResult["records"][number]> = {}) => ({
   fare_brand: "",
   aircraft_registration: "",
   room_type: "",
+  seat: "",
+  coach: "",
+  seat_position: "unknown" as const,
   low_confidence_fields: [],
   ...over,
 });

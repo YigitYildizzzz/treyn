@@ -302,3 +302,29 @@ test("a stay typed in by hand is upgraded by its booking", options, async () => 
   assert.equal(stays[0]?.evidence, "document_supported");
   assert.equal(stays[0]?.check_out, "2026-11-05");
 });
+
+test("where somebody sat is kept: typed in, then the booking's seat where it prints one", options, async () => {
+  const someone = await newUser();
+  const typed = await typeIn(someone.token, { ...typedFlight, seat: " 14a ", seatPosition: "window" });
+  assert.equal(typed.status, 201);
+  const seated = async () => queryOne<{ seat: string | null; coach: string | null; seat_position: string | null }>(
+    `SELECT seat, coach, seat_position FROM segments WHERE owner_id = $1 AND deleted_at IS NULL`, [someone.id],
+  );
+  assert.deepEqual(await seated(), { seat: "14A", coach: null, seat_position: "window" });
+
+  // The boarding pass arrives: like every detail on it, its seat replaces the one
+  // remembered — seats move at check-in — and what it does not print stays as typed.
+  await forward(someone.id, [{ ...bookedFlight, departureLocal: "2026-11-02T08:00", seat: "22C", coach: null }]);
+  assert.deepEqual(await seated(), { seat: "22C", coach: null, seat_position: "window" });
+
+  // A train's coach and an aisle seat, from a document alone.
+  await forward(someone.id, [{
+    kind: "segment", mode: "train", originCity: "Paris", destinationCity: "London",
+    departureLocal: "2026-12-05T09:01", arrivalLocal: "2026-12-05T10:30",
+    carrier: "Eurostar", serviceCode: "9014", seat: "61", coach: "7", seatPosition: "aisle",
+  }]);
+  const train = await queryOne<{ seat: string; coach: string; seat_position: string }>(
+    `SELECT seat, coach, seat_position FROM segments WHERE owner_id = $1 AND service_code = '9014'`, [someone.id],
+  );
+  assert.deepEqual(train, { seat: "61", coach: "7", seat_position: "aisle" });
+});

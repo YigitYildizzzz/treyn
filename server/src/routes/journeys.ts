@@ -368,6 +368,10 @@ interface TimelineRow {
   carrier: string | null;
   service_code: string | null;
   property: string | null;
+  /** Where the person sat: "14A", a train's coach, and window, aisle and the like. */
+  seat?: string | null;
+  coach?: string | null;
+  seat_position?: string | null;
   /** The departure or arrival time is a guess the person never made. */
   times_guessed: boolean;
 }
@@ -396,7 +400,7 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             -- 07:15 in Istanbul whoever is reading it; showing it in the reader's own
             -- zone turns an itinerary into a puzzle.
             s.departure_timezone, s.arrival_timezone,
-            s.cabin_class::text, s.fare_brand, s.aircraft_registration,
+            s.cabin_class::text, s.fare_brand, s.aircraft_registration, s.seat, s.coach, s.seat_position,
             NULL::text AS room_type,
             NULL::text AS property,
             -- Times nobody gave: a filled gap's window, or "I don't remember the times".
@@ -424,7 +428,7 @@ async function loadTimelines(ownerId: string): Promise<(TimelineRow & { journey_
             -- A stay's dates are days, not instants, but the zone is what makes
             -- "checked in on the 2nd" mean the 2nd where the hotel is.
             p.timezone, p.timezone,
-            NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, NULL,
             st.room_type,
             st.property,
             false
@@ -454,7 +458,7 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             -- 07:15 in Istanbul whoever is reading it; showing it in the reader's own
             -- zone turns an itinerary into a puzzle.
             s.departure_timezone, s.arrival_timezone,
-            s.cabin_class::text, s.fare_brand, s.aircraft_registration,
+            s.cabin_class::text, s.fare_brand, s.aircraft_registration, s.seat, s.coach, s.seat_position,
             NULL::text AS room_type,
             NULL::text AS property,
             -- Times nobody gave: a filled gap's window, or "I don't remember the times".
@@ -482,7 +486,7 @@ async function loadTimeline(ownerId: string, journeyId: string): Promise<Timelin
             -- A stay's dates are days, not instants, but the zone is what makes
             -- "checked in on the 2nd" mean the 2nd where the hotel is.
             p.timezone, p.timezone,
-            NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, NULL,
             st.room_type,
             st.property,
             false

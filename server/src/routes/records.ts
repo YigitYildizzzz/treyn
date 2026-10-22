@@ -6,7 +6,7 @@ import { deleteRecord, editSegment, editStay } from "../domain/record-edits.ts";
 import { OverlapError, refuseOverlaps } from "../domain/overlaps.ts";
 import { clearPayment, loadPayments, setPayment, valuePayment } from "../domain/payments.ts";
 import { SUGGESTED_CURRENCIES } from "../domain/money.ts";
-import { materialise, type ConfirmedRecord } from "../ingest/pipeline.ts";
+import { materialise, type ConfirmedRecord, SEAT_POSITIONS } from "../ingest/pipeline.ts";
 
 /**
  * Correcting and removing filed records.
@@ -38,6 +38,9 @@ const SegmentEdit = z.object({
     .nullable().optional(),
   fareBrand: z.string().max(80).nullable().optional(),
   aircraftRegistration: z.string().max(16).nullable().optional(),
+  seat: z.string().max(16).nullable().optional(),
+  coach: z.string().max(16).nullable().optional(),
+  seatPosition: z.enum(SEAT_POSITIONS).nullable().optional(),
 });
 
 const StayEdit = z.object({
@@ -71,6 +74,9 @@ const ManualLeg = z.object({
   carrier: z.string().trim().max(120).nullable().optional(),
   serviceCode: z.string().trim().max(32).nullable().optional(),
   cabinClass: CABIN.nullable().optional(),
+  seat: z.string().trim().max(16).nullable().optional(),
+  coach: z.string().trim().max(16).nullable().optional(),
+  seatPosition: z.enum(SEAT_POSITIONS).nullable().optional(),
 });
 
 const ManualStay = z.object({
@@ -124,6 +130,9 @@ records.post("/", async (c) => {
           carrier: input.carrier || null,
           serviceCode: input.serviceCode || null,
           cabinClass: input.cabinClass ?? null,
+          seat: input.seat || null,
+          coach: input.coach || null,
+          seatPosition: input.seatPosition ?? null,
           lowConfidenceFields: input.timesApproximate ? ["departure_local", "arrival_local"] : [],
         }
       : {

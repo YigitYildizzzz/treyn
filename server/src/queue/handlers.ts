@@ -229,6 +229,9 @@ function toDraftRecord(
     fareBrand: record.fare_brand,
     aircraftRegistration: record.aircraft_registration,
     roomType: record.room_type,
+    seat: record.seat,
+    coach: record.coach,
+    seatPosition: record.seat_position === "unknown" ? null : record.seat_position,
     lowConfidenceFields: record.low_confidence_fields,
   };
 
