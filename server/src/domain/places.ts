@@ -565,7 +565,12 @@ export interface ResolvedPlace {
 }
 
 export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
-  const code = hint.code?.trim().toUpperCase() || null;
+  const mode = stationMode(hint.mode);
+  // On the ground a three-letter code is the operator's own, not an airport's: "ASD" on a
+  // Dutch train ticket is Amsterdam Centraal, and as an airport it is Andros Town in the
+  // Bahamas. Given a name, a train, bus or ferry goes by the name and keeps no code — a
+  // code stored with a place is taken for an airport's everywhere else.
+  const code = mode && hint.city?.trim() ? null : hint.code?.trim().toUpperCase() || null;
 
   if (code) {
     const known = BY_CODE.get(code);
@@ -575,7 +580,6 @@ export function resolvePlace(hint: PlaceHint): ResolvedPlace | null {
   }
 
   const city = hint.city?.trim() || null;
-  const mode = stationMode(hint.mode);
   const chosen = hint.station?.trim() || null;
   if (mode && (chosen || city)) {
     // The station somebody picked; or the name a ticket printed, when that names a station

@@ -171,3 +171,12 @@ test("stations are offered only when asked for by mode, after the city and befor
   assert.ok(istanbul.some((s) => /Bus Terminal/.test(s.station ?? "")));
   assert.ok(searchPlaces("St Pancras", "city", 10, "bus").every((s) => !s.station));
 });
+
+test("a train ticket's station code is not taken for an airport's", () => {
+  // ASD is Amsterdam Centraal to the Dutch railways, and Andros Town to the airlines.
+  const amsterdam = resolvePlace({ city: "Amsterdam Centraal", code: "ASD", mode: "train" })!;
+  assert.equal(amsterdam.city, "Amsterdam");
+  assert.equal(amsterdam.code, null);
+  // A flight's code is still the airport.
+  assert.equal(resolvePlace({ city: "Andros Town", code: "ASD", mode: "flight" })?.country, "Bahamas");
+});

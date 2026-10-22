@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>TREYN Data Bank</title>
+<style>
+  :root {
+    --paper: #FAF7F2; --surface: #FFFFFF; --sunken: #F1ECE3; --ink: #17191C; --ink-2: #5E5A53;
+    --ink-3: #8A8279; --rule: #E4DFD6; --navy: #17365E; --navy-lift: #204777; --brass: #8A5F22;
+    --bar: #DCE5F1; --alert: #9B2C2C;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --serif: ui-serif, "Iowan Old Style", "New York", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #131210; --surface: #1C1A16; --sunken: #0E0D0B; --ink: #F4F0E9; --ink-2: #A6A096;
+      --ink-3: #8A8279; --rule: #2C2822; --navy: #A3BEE6; --navy-lift: #BBD0F0; --brass: #CE9E52;
+      --bar: #26344A; --alert: #E7A0A0;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--sans); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font: 600 34px/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; }
+  h2 { font: 600 22px/1.2 var(--serif); margin: 40px 0 12px; }
+  h3 { font: 600 15px/1.3 var(--sans); margin: 0; }
+  .lede { color: var(--ink-2); margin: 8px 0 0; max-width: 62ch; }
+  .eyebrow { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+  header { display: grid; gap: 6px; padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 20px 0 0; }
+  .bar .grow { flex: 1 1 auto; }
+  select, input, button {
+    font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--rule);
+    background: var(--surface); padding: 8px 12px; min-height: 38px;
+  }
+  button { cursor: pointer; }
+  button.primary { background: var(--navy); border-color: var(--navy); color: var(--paper); font-weight: 600; }
+  button:hover { border-color: var(--navy-lift); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--navy-lift); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .lock { max-width: 420px; margin: 48px 0; display: grid; gap: 10px; }
+  .lock label { font-weight: 600; }
+  .lock .row { display: flex; gap: 8px; }
+  .lock input { flex: 1; font-family: var(--mono); }
+  .error { color: var(--alert); }
+  .muted { color: var(--ink-3); }
+
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px;
+            background: var(--rule); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; margin-top: 24px; }
+  .totals div { background: var(--surface); padding: 14px 16px; }
+  .totals b { display: block; font: 600 26px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+  .totals span { color: var(--ink-2); font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; min-width: 0; }
+  .card header { border: 0; padding: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .card header .muted { font-size: 12px; white-space: nowrap; }
+  .scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase;
+       color: var(--ink-3); padding: 6px 8px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--surface); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  td.rank { color: var(--ink-3); width: 2.5em; }
+  td .detail { display: block; color: var(--ink-3); font-size: 12px; }
+  .share { position: relative; }
+  .share i { position: absolute; inset: 3px auto 3px 0; background: var(--bar); border-radius: 4px; z-index: 0; }
+  .share span { position: relative; z-index: 1; }
+  .empty { color: var(--ink-3); font-size: 14px; padding: 8px 0 2px; }
+  footer { margin-top: 48px; color: var(--ink-3); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">Team only</span>
+    <h1>Data bank</h1>
+    <p class="lede">Where people go, how and in what, counted across every account. No figure that
+      fewer than <b id="min">10</b> travellers stand on is shown, nobody who objected is counted,
+      and nothing here names anyone.</p>
+  </header>
+
+  <form class="lock" id="lock" hidden>
+    <label for="key">Team key</label>
+    <div class="row">
+      <input id="key" type="password" autocomplete="off" spellcheck="false" required>
+      <button class="primary" type="submit">Open</button>
+    </div>
+    <p class="error" id="lock-error" hidden>That key doesn't open anything. Check it and try again.</p>
+  </form>
+
+  <section id="bank" hidden>
+    <div class="bar">
+      <label for="year" class="muted">Period</label>
+      <select id="year"></select>
+      <div class="chips" id="modes" role="group" aria-label="Way of travelling"></div>
+      <span class="grow"></span>
+      <button id="json" type="button">Download JSON</button>
+      <button id="csv" type="button">Download CSV</button>
+      <button id="forget" type="button" title="Forget the key in this tab">Lock</button>
+    </div>
+    <p class="error" id="load-error" hidden></p>
+    <div id="totals"></div>
+    <div id="sections"></div>
+    <footer id="footer"></footer>
+  </section>
+</main>
+
+<script>
+(() => {
+  const KEY = "treyn.team-key";
+  const modes = [["all", "All"], ["flight", "Air"], ["train", "Rail"], ["bus", "Road"], ["ferry", "Sea"]];
+  const groups = [
+    ["Where", ["cities", "countries", "hotels"]],
+    ["Routes", ["routes-"]],
+    ["Airports and stations", ["airports", "stations-"]],
+    ["Who carried them", ["operators-"]],
+    ["Classes and seats", ["classes-", "seats-"]],
+    ["When", ["months-"]],
+  ];
+  const modeName = { flight: "Air", train: "Rail", bus: "Road", ferry: "Sea" };
+  const nf = new Intl.NumberFormat("en-GB");
+  const $ = (id) => document.getElementById(id);
+  let mode = "all";
+  let stats = null;
+
+  const read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
+  const keep = (v) => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch {} };
+
+  const year = $("year");
+  const now = new Date().getFullYear();
+  year.append(new Option("All time", "all"));
+  for (let y = now + 1; y >= 2010; y--) year.append(new Option(String(y), String(y)));
+  year.value = String(now);
+
+  for (const [id, label] of modes) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.mode = id;
+    b.setAttribute("aria-pressed", String(id === mode));
+    b.addEventListener("click", () => { mode = id; render(); });
+    $("modes").append(b);
+  }
+
+  async function request(path) {
+    const key = read();
+    const res = await fetch(path, { headers: { authorization: `Bearer ${key}` }, cache: "no-store" });
+    if (res.status === 404) throw Object.assign(new Error("locked"), { locked: true });
+    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    return res;
+  }
+
+  async function load() {
+    $("load-error").hidden = true;
+    try {
+      stats = await (await request(`/internal/stats?year=${year.value}`)).json();
+      $("lock").hidden = true; $("bank").hidden = false;
+      render();
+    } catch (e) {
+      if (e.locked) { keep(null); showLock(true); return; }
+      $("load-error").textContent = `${e.message} Nothing was changed; try again in a moment.`;
+      $("load-error").hidden = false;
+    }
+  }
+
+  function showLock(failed) {
+    $("bank").hidden = true; $("lock").hidden = false;
+    $("lock-error").hidden = !failed;
+    $("key").value = ""; $("key").focus();
+  }
+
+  function render() {
+    for (const b of $("modes").children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    $("min").textContent = stats.minTravellers;
+
+    const t = stats.totals;
+    $("totals").replaceChildren();
+    if (t) {
+      const box = document.createElement("div"); box.className = "totals";
+      const cells = [["Travellers", t.travellers], ["Journeys", t.journeys]];
+      for (const [m, label] of Object.entries(modeName)) cells.push([`${label} legs`, t.legs[m] ?? 0]);
+      cells.push(["Stays", t.stays], ["Nights", t.nights]);
+      for (const [label, value] of cells) {
+        const d = document.createElement("div");
+        d.innerHTML = "<b></b><span></span>";
+        d.firstChild.textContent = nf.format(value); d.lastChild.textContent = label;
+        box.append(d);
+      }
+      $("totals").append(box);
+    } else {
+      const p = document.createElement("p"); p.className = "empty";
+      p.textContent = `Fewer than ${stats.minTravellers} travellers in this period: no totals, and nothing below.`;
+      $("totals").append(p);
+    }
+
+    $("sections").replaceChildren();
+    for (const [title, prefixes] of groups) {
+      const cats = stats.categories.filter((c) =>
+        prefixes.some((p) => p.endsWith("-") ? c.id.startsWith(p) : c.id === p) &&
+        (mode === "all" || !c.mode || c.mode === mode));
+      if (!cats.length) continue;
+      const h = document.createElement("h2"); h.textContent = title;
+      const grid = document.createElement("div"); grid.className = "grid";
+      for (const c of cats) grid.append(card(c));
+      $("sections").append(h, grid);
+    }
+    const when = new Date(stats.generatedAt);
+    $("footer").textContent = `Counted ${when.toLocaleString("en-GB")} · ${stats.period.year ?? "all time"} · ` +
+      `figures under ${stats.minTravellers} travellers held back`;
+  }
+
+  function card(c) {
+    const el = document.createElement("article"); el.className = "card";
+    const head = document.createElement("header");
+    const h = document.createElement("h3");
+    h.textContent = c.title;
+    const note = document.createElement("span"); note.className = "muted";
+    note.textContent = c.hidden ? `${nf.format(c.hidden)} held back` : "";
+    head.append(h, note); el.append(head);
+
+    if (!c.rows.length) {
+      const p = document.createElement("p"); p.className = "empty";
+      p.textContent = c.hidden ? "Every figure here stands on too few travellers yet." : "Nothing in this period.";
+      el.append(p); return el;
+    }
+    const nights = c.rows.some((r) => r.nights !== null);
+    const top = Math.max(...c.rows.map((r) => r.count));
+    const wrap = document.createElement("div"); wrap.className = "scroll";
+    const table = document.createElement("table");
+    table.innerHTML = `<thead><tr><th>#</th><th></th><th class="n">Travellers</th><th class="n"></th>${nights ? '<th class="n">Nights</th>' : ""}</tr></thead>`;
+    table.querySelector("th:nth-child(4)").textContent = c.unit;
+    const body = document.createElement("tbody");
+    c.rows.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      const cells = [
+        ["rank", String(i + 1)],
+        ["", null],
+        ["n", nf.format(r.travellers)],
+        ["n share", null],
+      ];
+      if (nights) cells.push(["n", nf.format(r.nights ?? 0)]);
+      for (const [cls, text] of cells) {
+        const td = document.createElement("td"); if (cls) td.className = cls;
+        if (text !== null) td.textContent = text;
+        tr.append(td);
+      }
+      const label = tr.children[1];
+      label.textContent = r.label;
+      if (r.detail) { const s = document.createElement("span"); s.className = "detail"; s.textContent = r.detail; label.append(s); }
+      const share = tr.children[3];
+      const bar = document.createElement("i"); bar.style.width = `${Math.round((r.count / top) * 100)}%`;
+      const n = document.createElement("span"); n.textContent = nf.format(r.count);
+      share.append(bar, n);
+      body.append(tr);
+    });
+    table.append(body); wrap.append(table); el.append(wrap);
+    return el;
+  }
+
+  async function download(kind) {
+    try {
+      const res = await request(kind === "csv" ? `/internal/stats.csv?year=${year.value}` : `/internal/stats?year=${year.value}`);
+      const blob = kind === "csv" ? await res.blob()
+        : new Blob([JSON.stringify(await res.json(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `treyn-figures-${year.value}.${kind}`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      if (e.locked) { keep(null); showLock(true); return; }
+      $("load-error").textContent = `${e.message} The file wasn't made; try again in a moment.`;
+      $("load-error").hidden = false;
+    }
+  }
+
+  $("lock").addEventListener("submit", (e) => {
+    e.preventDefault();
+    keep($("key").value.trim());
+    load();
+  });
+  year.addEventListener("change", load);
+  $("json").addEventListener("click", () => download("json"));
+  $("csv").addEventListener("click", () => download("csv"));
+  $("forget").addEventListener("click", () => { keep(null); stats = null; showLock(false); });
+
+  read() ? load() : showLock(false);
+})();
+</script>
+</body>
+</html>

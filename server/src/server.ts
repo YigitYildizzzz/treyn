@@ -17,6 +17,7 @@ import { wallet } from "./routes/wallet.ts";
 import { connect } from "./routes/connect.ts";
 import { family } from "./routes/family.ts";
 import { earlyAccess } from "./routes/early-access.ts";
+import { internal } from "./routes/internal.ts";
 
 const app = new Hono();
 
@@ -57,6 +58,8 @@ app.route("/v1/wallet", wallet);
 app.route("/v1/connect", connect);
 app.route("/v1/family", family);
 app.route("/v1/early-access", earlyAccess);
+// The team's figures. Unlinked, and empty without the team key.
+app.route("/internal", internal);
 
 const port = env().PORT;
 
