@@ -60,6 +60,7 @@ final class AppSession {
         session = nil
         SessionStore.clear()
         ArchiveCache.clear()
+        CardCache.clear()
         TripNotifications.clear()
     }
 

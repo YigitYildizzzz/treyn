@@ -4,11 +4,17 @@ import SwiftUI
 struct MembershipCardView: View {
     @Environment(Archive.self) private var archive
     @Environment(AppSession.self) private var appSession
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The card showed "Plus" to somebody on the free plan. A membership card that states
     /// a plan they do not have is the one thing on this screen that has to be right, so
     /// what it says now comes from the server.
     @State private var account: AccountDTO?
+    /// What the server said last time, shown while it cannot be asked: the card read
+    /// "———— ———— ————" and "Checking" for as long as somebody was without a signal.
+    @State private var saved: CardSnapshot?
+    /// The server could not be reached on the last try.
+    @State private var unreachable = false
     @State private var isFetchingPass = false
     @State private var walletError: String?
     @State private var pass: PKPass?
@@ -25,9 +31,13 @@ struct MembershipCardView: View {
                         holder: holderName,
                         memberNumber: memberNumber,
                         tier: tier,
-                        plan: account?.planLabel ?? "—"
+                        plan: account?.planLabel ?? saved?.planLabel ?? "—"
                     )
                     .padding(.horizontal, Space.gutter)
+
+                    if unreachable {
+                        offlineNote.padding(.horizontal, Space.gutter)
+                    }
 
                     walletButtons
                         .padding(.horizontal, Space.gutter)
@@ -48,6 +58,16 @@ struct MembershipCardView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .task { await loadAccount() }
+        // Asked again on coming back to the app, or the phone coming back online, when the
+        // last try failed: it used to be asked once, when the screen first appeared.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, account == nil || unreachable { Task { await loadAccount(again: true) } }
+        }
+        .task {
+            for await online in Connectivity.changes() where online && (account == nil || unreachable) {
+                await loadAccount(again: true)
+            }
+        }
         .sheet(isPresented: Binding(
             get: { pass != nil },
             set: { if !$0 { pass = nil } },
@@ -75,16 +95,41 @@ struct MembershipCardView: View {
         }
     }
 
-    private func loadAccount() async {
-        guard account == nil else { return }
-        // No error surface here on purpose: the card still draws without it, and the
-        // account screen is where a failure to reach us belongs. What this must never do
-        // is fill the gap with a plausible default.
-        account = try? await appSession.client.account()
-        // A name given on another phone reaches this one here.
-        if let name = account?.displayName, !name.isEmpty, name != appSession.session?.displayName {
-            appSession.updateDisplayName(name)
+    private func loadAccount(again: Bool = false) async {
+        guard account == nil || again, let userId = appSession.session?.userId else { return }
+        if saved == nil { saved = CardCache.load(for: userId) }
+        // What this must never do is fill a gap with a plausible default: without an
+        // answer it shows the last real one, says how old it is, or says it cannot check.
+        do throws(APIError) {
+            let fresh = try await appSession.client.account()
+            account = fresh
+            unreachable = false
+            CardCache.save(CardSnapshot(ownerId: userId, account: fresh))
+            // A name given on another phone reaches this one here.
+            if let name = fresh.displayName, !name.isEmpty, name != appSession.session?.displayName {
+                appSession.updateDisplayName(name)
+            }
+        } catch {
+            appSession.handleExpiry(error)
+            if error != .cancelled { unreachable = true }
         }
+    }
+
+    private var offlineNote: some View {
+        let note: String = if let saved, account == nil {
+            String(localized: "Can't reach TREYN · your card as of \(Fmt.dayMonth(saved.savedAt)), \(Fmt.time(saved.savedAt))")
+        } else {
+            String(localized: "Can't reach TREYN right now. Your card updates when it can.")
+        }
+        return Label(note, systemImage: "icloud.slash")
+            .font(Type.caption)
+            .foregroundStyle(Palette.inkSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// While nothing is known yet: still asking, or unable to ask.
+    private var waiting: String {
+        unreachable ? String(localized: "Can't check right now") : String(localized: "Checking")
     }
 
     /// The name the person gave for their card, from the session, which a change made on
@@ -100,7 +145,7 @@ struct MembershipCardView: View {
     /// membership with two numbers once the pass carried its own. The server's number is
     /// random, so a photo of the card joins to nothing.
     private var memberNumber: String {
-        account?.memberNumber ?? "———— ———— ————"
+        account?.memberNumber ?? saved?.memberNumber ?? "———— ———— ————"
     }
 
     /// The rung the server says this person is on.
@@ -111,17 +156,21 @@ struct MembershipCardView: View {
     /// account is still loading: showing somebody a tier above their own, even for a
     /// moment, is the error; showing the one below is merely incomplete.
     private var tier: MembershipTier {
-        account.flatMap { MembershipTier(rawValue: $0.status.tier) } ?? .passenger
+        account.flatMap { MembershipTier(rawValue: $0.status.tier) }
+            ?? saved.flatMap { MembershipTier(rawValue: $0.tier) }
+            ?? .passenger
     }
 
     /// Points, and what the next rung needs — the thing a person can actually act on.
     private var qualifyingJourneys: String {
-        guard let status = account?.status else { return "Checking" }
-        if let next = status.next.flatMap(MembershipTier.init(rawValue:)),
-           let remaining = status.pointsToNext {
-            return "\(status.points) points · \(remaining) to \(next.displayName)"
+        let points = account?.status.points ?? saved?.points
+        let next = account?.status.next ?? saved?.next
+        let remaining = account?.status.pointsToNext ?? saved?.pointsToNext
+        guard let points else { return waiting }
+        if let next = next.flatMap(MembershipTier.init(rawValue:)), let remaining {
+            return "\(points) points · \(remaining) to \(next.displayName)"
         }
-        return "\(status.points) points"
+        return "\(points) points"
     }
 
     private var header: some View {
@@ -146,7 +195,7 @@ struct MembershipCardView: View {
     /// then the button says so instead of accepting a tap and failing.
     private var walletButtons: some View {
         VStack(spacing: Space.s) {
-            if account?.capabilities.wallet == true {
+            if (account?.capabilities.wallet ?? saved?.wallet) == true {
                 Button {
                     addToWallet()
                 } label: {
@@ -161,7 +210,11 @@ struct MembershipCardView: View {
                 // Not "with the App Store release": what a pass waits on is the signing
                 // certificate, which exists as soon as the developer account does — in
                 // Xcode builds and TestFlight too, long before anything is released.
-                Label("Apple Wallet isn't available yet", systemImage: "wallet.bifold")
+                // Unknown is not "not yet": without an answer, it is the connection.
+                Label(account == nil && saved == nil && unreachable
+                      ? "Apple Wallet needs a connection"
+                      : "Apple Wallet isn't available yet",
+                      systemImage: "wallet.bifold")
                     .font(Type.callout)
                     .foregroundStyle(Palette.inkSecondary)
                     .frame(maxWidth: .infinity)
@@ -201,8 +254,8 @@ struct MembershipCardView: View {
             VStack(spacing: 0) {
                 IndicatorRow(
                     label: "Subscription",
-                    value: account?.planLabel ?? "—",
-                    detail: account?.planDetail ?? "Checking",
+                    value: account?.planLabel ?? saved?.planLabel ?? "—",
+                    detail: account?.planDetail ?? saved?.planDetail ?? waiting,
                     explanation: "The feature plan you bought",
                     tint: Palette.navy
                 )
