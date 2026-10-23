@@ -261,9 +261,11 @@ struct JourneysView: View {
             ? Fmt.time(copyFrom)
             : "\(Fmt.dayMonth(copyFrom)), \(Fmt.time(copyFrom))"
         return HStack(spacing: Space.s) {
-            Image(systemName: "wifi.slash")
+            Image(systemName: archive.copyIsOffline ? "wifi.slash" : "icloud.slash")
                 .font(.system(size: 12, weight: .semibold))
-            Text("Offline · your archive as of \(when)")
+            Text(archive.copyIsOffline
+                 ? "Offline · your archive as of \(when)"
+                 : "Can't reach TREYN · your archive as of \(when)")
                 .font(Type.caption)
         }
         .foregroundStyle(Palette.inkSecondary)

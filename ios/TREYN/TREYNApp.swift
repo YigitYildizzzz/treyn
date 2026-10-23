@@ -101,7 +101,21 @@ final class Archive {
     /// Set while the list on screen is the saved copy because the server could not be
     /// reached: when that copy was taken. Nil whenever the server has just answered.
     private(set) var showingCopyFrom: Date?
+    /// Why the saved copy is on screen: no connection at all, rather than a server that
+    /// did not answer. "Offline" is only said when it is true.
+    private(set) var copyIsOffline = true
     private var lastLoadedAt: Date?
+
+    /// Loaded again when the person comes back to the app or the phone comes back online,
+    /// if the list on screen is the saved copy or ten minutes old. Loading only when the
+    /// list first appeared left a moment without signal at that instant — a phone waking,
+    /// a plane landing — saying "Offline" until somebody thought to pull to refresh.
+    func refreshIfStale(using appSession: AppSession) async {
+        guard state != .loading, appSession.isSignedIn else { return }
+        let stale = lastLoadedAt.map { Date.now.timeIntervalSince($0) > 600 } ?? false
+        guard showingCopyFrom != nil || stale else { return }
+        await load(using: appSession, force: true)
+    }
 
     /// Whose archive is in memory, so a different sign-in on the same phone starts clean.
     private var ownerId: String?
@@ -192,6 +206,7 @@ final class Archive {
             // No signal, or the server is down, and there is something to show: show it,
             // and say how old it is, rather than an error over an archive the person has.
             if apiError.isRetryable, !journeys.isEmpty {
+                copyIsOffline = apiError == .offline
                 showingCopyFrom = snapshotDate ?? lastLoadedAt ?? showingCopyFrom ?? .now
                 state = .ready
                 return

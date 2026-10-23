@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppSession.self) private var appSession
+    @Environment(Archive.self) private var archive
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(NotificationRouter.self) private var router
     @State private var selection: Destination = .journeys
     @State private var isImporting = false
@@ -24,6 +26,15 @@ struct RootView: View {
         }
         .sheet(isPresented: $isImporting) {
             ImportFlowView()
+        }
+        // Back in the app, or back online: a saved copy or an old list is fetched again.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await archive.refreshIfStale(using: appSession) } }
+        }
+        .task {
+            for await online in Connectivity.changes() where online {
+                await archive.refreshIfStale(using: appSession)
+            }
         }
         // Once per person on this phone, over the archive rather than before it, so what
         // they are being asked about is right behind the question. Again whenever the
