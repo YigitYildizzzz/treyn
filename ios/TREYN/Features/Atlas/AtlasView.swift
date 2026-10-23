@@ -5,6 +5,9 @@ struct AtlasView: View {
     @Environment(Archive.self) private var archive
     @Environment(AppSession.self) private var appSession
     @State private var showingShare = false
+    /// Framed on every route the archive has, and again whenever that changes. Opening on
+    /// Europe left a trip to Tokyo off the edge, to be found by pinching every time.
+    @State private var camera: MapCameraPosition = .region(Self.europeRegion)
 
     /// Plus features on this screen are decided by the plan the server reported with the
     /// archive, never by a flag of the app's own.
@@ -113,29 +116,36 @@ struct AtlasView: View {
 
     private var map: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Map(initialPosition: .region(europeRegion), interactionModes: [.pan, .zoom]) {
-                ForEach(Array(routeLines.enumerated()), id: \.offset) { _, line in
-                    MapPolyline(coordinates: line.coordinates)
-                        .stroke(
-                            Palette.mode(line.mode).opacity(line.isUpcoming ? 0.32 : 0.75),
-                            style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [5, 4])
-                        )
-                }
-
-                ForEach(archive.allPlaces.filter(\.isLocated)) { place in
-                    Annotation(place.city, coordinate: place.coordinate) {
-                        Circle()
-                            .fill(Palette.ink)
-                            .frame(width: 7, height: 7)
-                            .overlay(Circle().strokeBorder(Palette.paper, lineWidth: 1.5))
+            // Drawn larger than the card and shrunk into it when the routes are wider than
+            // MapKit will zoom out to: on a phone it stops at about 140° of longitude, and
+            // Lisbon to Tokyo is more. The lines and dots grow by as much, so they look the
+            // same; only the map's own lettering comes out smaller.
+            GeometryReader { proxy in
+                let scale = mapScale
+                routesMap(scale: scale)
+                    .frame(width: proxy.size.width * scale, height: proxy.size.height * scale)
+                    .scaleEffect(1 / scale, anchor: .topLeading)
+            }
+            .onChange(of: archive.allPlaces.filter(\.isLocated).map(\.id), initial: true) {
+                camera = allRoutes
+            }
+            // Back to everything after zooming in on one corner of it.
+            .overlay(alignment: .bottomTrailing) {
+                if MKCoordinateRegion(fitting: archive.allPlaces) != nil {
+                    Button {
+                        withAnimation(.snappy) { camera = allRoutes }
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 34, height: 34)
+                            .background(.regularMaterial, in: Circle())
                     }
-                    .annotationTitles(.hidden)
+                    .buttonStyle(.plain)
+                    .padding(Space.s)
+                    .accessibilityLabel("Show all your routes")
                 }
             }
-            // Muted emphasis, no points of interest: the map is a backdrop for the user's
-            // own routes, not a place to go looking for restaurants. Standard emphasis
-            // fights the warm paper palette badly.
-            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
             .frame(height: 260)
             .clipShape(RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
             .overlay(
@@ -151,7 +161,44 @@ struct AtlasView: View {
         }
     }
 
-    private var europeRegion: MKCoordinateRegion {
+    /// Every place in the archive on screen; Europe while there is none yet.
+    private func routesMap(scale: CGFloat) -> some View {
+        Map(position: $camera, interactionModes: [.pan, .zoom]) {
+            ForEach(Array(routeLines.enumerated()), id: \.offset) { _, line in
+                MapPolyline(coordinates: line.coordinates)
+                    .stroke(
+                        Palette.mode(line.mode).opacity(line.isUpcoming ? 0.32 : 0.75),
+                        style: StrokeStyle(lineWidth: 1.6 * scale, lineCap: .round, dash: [5 * scale, 4 * scale])
+                    )
+            }
+
+            ForEach(archive.allPlaces.filter(\.isLocated)) { place in
+                Annotation(place.city, coordinate: place.coordinate) {
+                    Circle()
+                        .fill(Palette.ink)
+                        .frame(width: 7 * scale, height: 7 * scale)
+                        .overlay(Circle().strokeBorder(Palette.paper, lineWidth: 1.5 * scale))
+                }
+                .annotationTitles(.hidden)
+            }
+        }
+        // Muted emphasis, no points of interest: the map is a backdrop for the user's
+        // own routes, not a place to go looking for restaurants. Standard emphasis
+        // fights the warm paper palette badly.
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+    }
+
+    /// How much larger than the card the map is drawn: 1 while the routes fit as it is.
+    private var mapScale: CGFloat {
+        guard let region = MKCoordinateRegion(fitting: archive.allPlaces) else { return 1 }
+        return min(max(region.span.longitudeDelta / 140, 1), 2.6)
+    }
+
+    private var allRoutes: MapCameraPosition {
+        .region(MKCoordinateRegion(fitting: archive.allPlaces) ?? Self.europeRegion)
+    }
+
+    private static var europeRegion: MKCoordinateRegion {
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 47.5, longitude: 12.0),
             span: MKCoordinateSpan(latitudeDelta: 26, longitudeDelta: 34)

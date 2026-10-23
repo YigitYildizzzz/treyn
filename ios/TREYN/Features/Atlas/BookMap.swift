@@ -15,13 +15,13 @@ enum BookMap {
 
     static func image(for summary: TravelSummary, size: CGSize) async -> UIImage? {
         let places = summary.places
-        guard !places.isEmpty else { return nil }
+        guard let region = MKCoordinateRegion(fitting: places, margin: 1.5) else { return nil }
 
         let configuration = MKStandardMapConfiguration(emphasisStyle: .muted)
         configuration.pointOfInterestFilter = .excludingAll
         let options = MKMapSnapshotter.Options()
         options.preferredConfiguration = configuration
-        options.region = region(around: places)
+        options.region = region
         options.size = size
         // Three times the page's points: sharp when printed, not only on screen.
         options.scale = 3
@@ -61,19 +61,4 @@ enum BookMap {
         }
     }
 
-    /// The places with a margin around them, and never closer than a region a city sits in
-    /// comfortably: a weekend in one town still shows where in the world it was.
-    private static func region(around places: [Place]) -> MKCoordinateRegion {
-        let latitudes = places.map(\.latitude)
-        let longitudes = places.map(\.longitude)
-        let center = CLLocationCoordinate2D(
-            latitude: (latitudes.max()! + latitudes.min()!) / 2,
-            longitude: (longitudes.max()! + longitudes.min()!) / 2,
-        )
-        let span = MKCoordinateSpan(
-            latitudeDelta: min(max((latitudes.max()! - latitudes.min()!) * 1.5, 3), 170),
-            longitudeDelta: min(max((longitudes.max()! - longitudes.min()!) * 1.5, 3), 360),
-        )
-        return MKCoordinateRegion(center: center, span: span)
-    }
 }
