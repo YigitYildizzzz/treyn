@@ -21,3 +21,8 @@ build/
 
 # macOS
 .DS_Store
+
+# Working notes about the family, the bank and the launch: kept on this Mac, not on GitHub.
+docs/notes.html
+docs/launch-checklist.html
+docs/app-store-connect-guide.html

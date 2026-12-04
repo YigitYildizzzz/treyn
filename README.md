@@ -134,7 +134,7 @@ The server's own rules, layout and security notes are in [`server/README.md`](se
 | [`ios/`](ios) | The iPhone app: SwiftUI, Swift 6 with main-actor isolation, iOS 18+. No third-party packages. |
 | [`server/`](server) | The API and the worker: TypeScript run directly by Node 24, Hono, `pg`, plain SQL migrations. |
 | [`web/`](web) | [treyn.app](https://www.treyn.app): the landing page, privacy, terms and support. Static HTML on Vercel. |
-| [`docs/`](docs) | The App Store listing, privacy labels, economics and the launch checklist. |
+| [`docs/`](docs) | The App Store listing, the privacy labels and the economics. |
 
 ## Running it locally
 
@@ -181,4 +181,4 @@ are read with [Claude](https://www.anthropic.com/claude) by Anthropic.
 
 ---
 
-<p align="center"><sub>© 2026 TREYN. All rights reserved. This repository is private.</sub></p>
+<p align="center"><sub>© 2026 TREYN. All rights reserved. The source is published to be read, not licensed for reuse.</sub></p>
