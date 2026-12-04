@@ -69,8 +69,8 @@ and are left out.
 ## App Review Information
 
 - Sign-in required: on.
-- User name: `appreview@treyn.app`.
-- Password: the fixed code in `~/Desktop/TREYN-App-Review-Demo-Hesabi.txt`. Never pasted here.
+- User name and password: the demo account's address and fixed code, both in
+  `~/Desktop/TREYN-App-Review-Demo-Hesabi.txt`. Never pasted here.
 - Contact: name, phone, and `support@treyn.app`. Apple uses these only to reach us during review.
 - Notes:
 
